@@ -21,6 +21,7 @@
 #include "CvLuaPlot.h"
 #include "CvLuaUnit.h"
 #include "CvLuaPlayer.h"
+#include "CvLuaMajorCivIndex.h"
 #include "../CvGameCoreUtils.h"
 
 #pragma warning(disable:4800 ) //forcing value to bool 'true' or 'false'
@@ -754,6 +755,11 @@ int CvLuaPlot::lGetBuildTurnsTotal(lua_State* L)
 int CvLuaPlot::lGetBuildTypeNeededToImproveResource(lua_State* L)
 {
 	CvPlot* pkPlot = GetInstance(L); CHECK_PLOT_VALID(pkPlot);
+	if (pkPlot->getOwner() != NO_PLAYER && !CvLuaIsMajorCivIndex(L, pkPlot->getOwner(), "Plot", "GetBuildTypeNeededToImproveResource"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 	ImprovementTypes eImprovement = pkPlot->getImprovementTypeNeededToImproveResource(pkPlot->getOwner(),true,true);
 
 	for (int iBuildIndex = 0; iBuildIndex < GC.getNumBuildInfos(); iBuildIndex++)

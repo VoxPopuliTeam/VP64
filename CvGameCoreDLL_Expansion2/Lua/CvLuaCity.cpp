@@ -14,6 +14,7 @@
 #include "CvLuaCity.h"
 #include "CvLuaPlot.h"
 #include "CvLuaUnit.h"
+#include "CvLuaMajorCivIndex.h"
 #include "../CvInternalGameCoreUtils.h"
 
 #pragma warning(disable:4800 ) //forcing value to bool 'true' or 'false'
@@ -6107,6 +6108,11 @@ int CvLuaCity::lHasDiplomat(lua_State* L)
 	bool bResult = false;
 	CvCity* pkCity = GetInstance(L);
 	const PlayerTypes iPlayer = toValue<PlayerTypes>(L, 2);
+	if (iPlayer != NO_PLAYER && !CvLuaIsMajorCivIndex(L, iPlayer, "City", "HasDiplomat"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 	if(iPlayer != NO_PLAYER && pkCity->isCapital())
 	{
 		int iSpyIndex = pkCity->GetCityEspionage()->GetSpyAssignment(iPlayer);
@@ -6121,6 +6127,11 @@ int CvLuaCity::lHasSpy(lua_State* L)
 	bool bResult = false;
 	CvCity* pkCity = GetInstance(L);
 	const PlayerTypes iPlayer = toValue<PlayerTypes>(L, 2);
+	if (iPlayer != NO_PLAYER && !CvLuaIsMajorCivIndex(L, iPlayer, "City", "HasSpy"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 	if(iPlayer != NO_PLAYER)
 	{
 		int iSpyIndex = pkCity->GetCityEspionage()->GetSpyAssignment(iPlayer);
@@ -6134,6 +6145,11 @@ int CvLuaCity::lHasCounterSpy(lua_State* L)
 {
 	bool bResult = false;
 	CvCity* pkCity = GetInstance(L);
+	if (!CvLuaIsMajorCivIndex(L, pkCity->getOwner(), "City", "HasCounterSpy"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 	bResult = (pkCity->GetCityEspionage()->GetSpyAssignment(pkCity->getOwner()) != -1);
 	lua_pushboolean(L, bResult);
 	return 1;
@@ -6142,6 +6158,11 @@ int CvLuaCity::lHasCounterSpy(lua_State* L)
 int CvLuaCity::lGetCounterSpy(lua_State* L)
 {
 	CvCity* pkCity = GetInstance(L);
+	if (!CvLuaIsMajorCivIndex(L, pkCity->getOwner(), "City", "GetCounterSpy"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 	lua_pushinteger(L, pkCity->GetCityEspionage()->GetSpyAssignment(pkCity->getOwner()));
 	return 1;
 }
@@ -6522,6 +6543,10 @@ int CvLuaCity::lDoCityEventChoice(lua_State* L)
 	const CityEventChoiceTypes eEventChoice = (CityEventChoiceTypes)lua_tointeger(L, 2);
 	const int iSpyID = luaL_optint(L, 3, -1);
 	const PlayerTypes eSpyOwner = (PlayerTypes)luaL_optint(L, 4, -1);
+	if (eSpyOwner != NO_PLAYER && !CvLuaIsMajorCivIndex(L, eSpyOwner, "City", "DoCityEventChoice"))
+	{
+		return 1;
+	}
 	pkCity->DoEventChoice(eEventChoice, NO_EVENT_CITY, true, iSpyID, eSpyOwner);
 	return 1;
 }

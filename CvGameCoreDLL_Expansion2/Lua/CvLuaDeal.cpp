@@ -13,6 +13,7 @@
 #include "../CvDiplomacyAI.h"
 #include "CvLuaSupport.h"
 #include "CvLuaDeal.h"
+#include "CvLuaMajorCivIndex.h"
 
 #pragma warning(disable:4800 ) //forcing value to bool 'true' or 'false'
 
@@ -217,6 +218,11 @@ int CvLuaDeal::lGetRenewDealMessage(lua_State* L)
 	CvDeal* pkDeal = GetInstance(L);
 	const PlayerTypes eFromPlayer = (PlayerTypes)lua_tointeger(L, 2);
 	const PlayerTypes eOtherPlayer = (PlayerTypes)lua_tointeger(L, 3);
+	if (!CvLuaIsMajorCivIndex(L, eOtherPlayer, "Deal", "GetRenewDealMessage"))
+	{
+		lua_pushstring(L, "");
+		return 1;
+	}
 
 	int iDealValueToMe = 0;
 	bool bCantMatchOffer = false;

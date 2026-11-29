@@ -22,6 +22,7 @@
 #include "CvLuaPlot.h"
 #include "CvLuaUnit.h"
 #include "CvLuaLeague.h"
+#include "CvLuaMajorCivIndex.h"
 
 #include "../CvGame.h"
 #include "../CvGameCoreUtils.h"
@@ -1918,6 +1919,10 @@ int CvLuaGame::lDoMinorPledgeProtection(lua_State* L)
 	const int iMajor = lua_tointeger(L, 1);
 	const int iMinor = lua_tointeger(L, 2);
 	const bool bProtect = lua_toboolean(L, 3);
+	if (!CvLuaIsMajorCivIndex(L, (PlayerTypes)iMajor, "Game", "DoMinorPledgeProtection"))
+	{
+		return 1;
+	}
 	GC.getGame().DoMinorPledgeProtection((PlayerTypes)iMajor, (PlayerTypes)iMinor, bProtect);
 
 	return 1;
@@ -1939,6 +1944,10 @@ int CvLuaGame::lDoMinorGiftGold(lua_State* L)
 //void DoMinorGiftTileImprovement(int iMajorCivID, int iMinorCivID, iPlotX, iPlotY);
 int CvLuaGame::lDoMinorGiftTileImprovement(lua_State* L)
 {
+	if (!CvLuaIsMajorCivIndex(L, (PlayerTypes)lua_tointeger(L, 1), "Game", "DoMinorGiftTileImprovement"))
+	{
+		return 0;
+	}
 	return BasicLuaMethod(L, &CvGame::DoMinorGiftTileImprovement);
 }
 //------------------------------------------------------------------------------
@@ -1947,6 +1956,10 @@ int CvLuaGame::lDoMinorBullyGold(lua_State* L)
 {
 	const int iBully = lua_tointeger(L, 1);
 	const int iMinor = lua_tointeger(L, 2);
+	if (!CvLuaIsMajorCivIndex(L, (PlayerTypes)iBully, "Game", "DoMinorBullyGold"))
+	{
+		return 1;
+	}
 	GC.getGame().DoMinorBullyGold((PlayerTypes)iBully, (PlayerTypes)iMinor);
 
 	return 1;
@@ -1957,6 +1970,10 @@ int CvLuaGame::lDoMinorBullyUnit(lua_State* L)
 {
 	const int iBully = lua_tointeger(L, 1);
 	const int iMinor = lua_tointeger(L, 2);
+	if (!CvLuaIsMajorCivIndex(L, (PlayerTypes)iBully, "Game", "DoMinorBullyUnit"))
+	{
+		return 1;
+	}
 	GC.getGame().DoMinorBullyUnit((PlayerTypes)iBully, (PlayerTypes)iMinor);
 
 	return 1;
@@ -2265,6 +2282,16 @@ int CvLuaGame::lGetResearchAgreementCost(lua_State* L)
 {
 	const PlayerTypes ePlayer1 = (PlayerTypes) lua_tointeger(L, 1);
 	const PlayerTypes ePlayer2 = (PlayerTypes) lua_tointeger(L, 2);
+	if (ePlayer1 != MAX_MAJOR_CIVS && !CvLuaIsMajorCivIndex(L, ePlayer1, "Game", "GetResearchAgreementCost"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
+	if (ePlayer2 != MAX_MAJOR_CIVS && !CvLuaIsMajorCivIndex(L, ePlayer2, "Game", "GetResearchAgreementCost"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 	int iCost = GC.getGame().GetResearchAgreementCost(ePlayer1, ePlayer2);
 	lua_pushinteger(L, iCost);
 
@@ -2661,6 +2688,16 @@ int CvLuaGame::lGetRenewDeal(lua_State* L)
 {
 	const PlayerTypes ePlayer1 = (PlayerTypes)lua_tointeger(L, 1);
 	const PlayerTypes ePlayer2 = (PlayerTypes)lua_tointeger(L, 2);
+	if (!CvLuaIsMajorCivIndex(L, ePlayer1, "Game", "GetRenewDeal"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
+	if (!CvLuaIsMajorCivIndex(L, ePlayer2, "Game", "GetRenewDeal"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 	const int iDealID = GC.getGame().GetGameDeals().GetRenewDealID(ePlayer1, ePlayer2);
 	lua_pushinteger(L, iDealID);
 	return 1;
@@ -2671,6 +2708,16 @@ int CvLuaGame::lGetRenewDealGoldPerTurn(lua_State* L)
 	const PlayerTypes ePlayer1 = (PlayerTypes)lua_tointeger(L, 1);
 	const PlayerTypes ePlayer2 = (PlayerTypes)lua_tointeger(L, 2);
 	const PlayerTypes eFrom = (PlayerTypes)lua_tointeger(L, 3);
+	if (!CvLuaIsMajorCivIndex(L, ePlayer1, "Game", "GetRenewDealGoldPerTurn"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
+	if (!CvLuaIsMajorCivIndex(L, ePlayer2, "Game", "GetRenewDealGoldPerTurn"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 	CvDeal* pRenewDeal = GC.getGame().GetGameDeals().GetRenewDeal(ePlayer1, ePlayer2);
 	int iGPT = pRenewDeal ? pRenewDeal->GetGoldPerTurnTrade(eFrom) : 0;
 	lua_pushinteger(L, iGPT);
@@ -2683,6 +2730,16 @@ int CvLuaGame::lGetRenewDealResourceCount(lua_State* L)
 	const PlayerTypes ePlayer2 = (PlayerTypes)lua_tointeger(L, 2);
 	const PlayerTypes eFrom = (PlayerTypes)lua_tointeger(L, 3);
 	const ResourceTypes eResource = (ResourceTypes)lua_tointeger(L, 4);
+	if (!CvLuaIsMajorCivIndex(L, ePlayer1, "Game", "GetRenewDealResourceCount"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
+	if (!CvLuaIsMajorCivIndex(L, ePlayer2, "Game", "GetRenewDealResourceCount"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 	CvDeal* pRenewDeal = GC.getGame().GetGameDeals().GetRenewDeal(ePlayer1, ePlayer2);
 	int iCount = pRenewDeal ? pRenewDeal->GetNumResourcesInDeal(eFrom, eResource) : 0;
 	lua_pushinteger(L, iCount);

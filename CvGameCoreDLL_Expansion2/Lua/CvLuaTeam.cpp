@@ -19,6 +19,7 @@
 #include "CvLuaTeam.h"
 #include "CvLuaTeamTech.h"
 #include "CvLuaArea.h"
+#include "CvLuaMajorCivIndex.h"
 
 #pragma warning(disable:4800 ) //forcing value to bool 'true' or 'false'
 
@@ -1563,12 +1564,22 @@ int CvLuaTeam::lCanSetVassalTax(lua_State *L)
 // int GetVassalTax(PlayerTypes ePlayer)
 int CvLuaTeam::lGetVassalTax(lua_State *L)
 {
+	if (!CvLuaIsMajorCivIndex(L, (PlayerTypes)lua_tointeger(L, 2), "Team", "GetVassalTax"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 	return BasicLuaMethod(L, &CvTeam::GetVassalTax);
 }
 // ---------------------------------------------------------------------
 // void GetNumTurnsSinceVassalTaxSet(PlayerTypes ePlayer)
 int CvLuaTeam::lGetNumTurnsSinceVassalTaxSet(lua_State *L)
 {
+	if (!CvLuaIsMajorCivIndex(L, (PlayerTypes)lua_tointeger(L, 2), "Team", "GetNumTurnsSinceVassalTaxSet"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 	return BasicLuaMethod(L, &CvTeam::GetNumTurnsSinceVassalTaxSet);
 }
 // ---------------------------------------------------------------------
