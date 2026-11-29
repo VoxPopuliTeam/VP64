@@ -9022,7 +9022,9 @@ static bool IsLuaMajorCivIndex(lua_State* L, PlayerTypes eMajor, const char* szF
 	if (s_iNumLogged < iMaxLogged)
 	{
 		s_iNumLogged++;
-		luaL_where(L, 1);
+		// Level 2: lua_pushcclosure registers each binding behind protectedWrapperAux (CvLuaSupport.cpp), which calls
+		// it through lua_pcall, so level 1 is that C wrapper and level 2 is the Lua function that made the call.
+		luaL_where(L, 2);
 		const char* szWhere = lua_tostring(L, -1);
 		CUSTOMLOG("Player.%s: %d is not a major civ index (0 to %d); call refused, called from %s%s", szFunction, (int)eMajor, MAX_MAJOR_CIVS - 1,
 			(szWhere && *szWhere) ? szWhere : "(unknown)", (s_iNumLogged == iMaxLogged) ? " (later refusals are not logged)" : "");
