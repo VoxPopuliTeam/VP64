@@ -9034,6 +9034,30 @@ int CvLuaPlayer::lIsPlayerHasOpenBordersAutomatically(lua_State* L)
 	return 1;
 }
 //------------------------------------------------------------------------------
+// Many CvMinorCivAI functions take the index of a major civ and start with PRECONDITION(ePlayer < MAX_MAJOR_CIVS),
+// which stops the game in release builds too. Lua can pass any number (a city state's ID, NO_PLAYER), so the bindings
+// that reach such a function check the index first: outside [0, MAX_MAJOR_CIVS) they make no call and return what the
+// function returns for a major it has no record of (false, 0, -1 or an empty string). The first refusals are logged,
+// with the Lua caller's position, to find the script that made the call.
+static bool IsLuaMajorCivIndex(lua_State* L, PlayerTypes eMajor, const char* szFunction)
+{
+	if (eMajor >= 0 && eMajor < MAX_MAJOR_CIVS)
+		return true;
+
+	static int s_iNumLogged = 0;
+	const int iMaxLogged = 20;
+	if (s_iNumLogged < iMaxLogged)
+	{
+		s_iNumLogged++;
+		luaL_where(L, 1);
+		const char* szWhere = lua_tostring(L, -1);
+		CUSTOMLOG("Player.%s: %d is not a major civ index (0 to %d); call refused, called from %s%s", szFunction, (int)eMajor, MAX_MAJOR_CIVS - 1,
+			(szWhere && *szWhere) ? szWhere : "(unknown)", (s_iNumLogged == iMaxLogged) ? " (later refusals are not logged)" : "");
+		lua_pop(L, 1);
+	}
+	return false;
+}
+//------------------------------------------------------------------------------
 int CvLuaPlayer::lGetFriendshipChangePerTurnTimes100(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
@@ -9048,6 +9072,11 @@ int CvLuaPlayer::lGetMinorCivFriendshipWithMajor(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetMinorCivFriendshipWithMajor"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetEffectiveFriendshipWithMajor(ePlayer);
 	lua_pushinteger(L, iResult);
@@ -9073,6 +9102,11 @@ int CvLuaPlayer::lGetMinorCivFriendshipAnchorWithMajor(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetMinorCivFriendshipAnchorWithMajor"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetFriendshipAnchorWithMajor(eMajor);
 	lua_pushinteger(L, iResult);
@@ -9183,6 +9217,11 @@ int CvLuaPlayer::lGetRestingPointChange(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetRestingPointChange"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetRestingPointChange(ePlayer);
 	lua_pushinteger(L, iResult);
@@ -9194,6 +9233,8 @@ int CvLuaPlayer::lChangeRestingPointChange(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	int iChange = lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "ChangeRestingPointChange"))
+		return 1;
 
 	pkPlayer->GetMinorCivAI()->ChangeRestingPointChange(ePlayer, iChange);
 	return 1;
@@ -9204,6 +9245,8 @@ int CvLuaPlayer::lSetRestingPointChange(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	int iValue = lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "SetRestingPointChange"))
+		return 1;
 
 	pkPlayer->GetMinorCivAI()->SetRestingPointChange(ePlayer, iValue);
 	return 1;
@@ -9220,6 +9263,11 @@ int CvLuaPlayer::lIsMinorCivActiveQuestForPlayer(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "IsMinorCivActiveQuestForPlayer"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 
 	const int bResult = pkPlayer->GetMinorCivAI()->IsActiveQuestForPlayer(ePlayer, eType);
 	lua_pushboolean(L, bResult);
@@ -9234,6 +9282,8 @@ int CvLuaPlayer::lSetMinorCivActiveQuestForPlayer(lua_State* L)
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes)lua_tointeger(L, 3);
 	const int iTurn = lua_tointeger(L, 4);
 	const PlayerTypes eCallingPlayer = (PlayerTypes)luaL_optint(L, 5, NO_PLAYER);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "SetMinorCivActiveQuestForPlayer"))
+		return 0;
 
 	pkPlayer->GetMinorCivAI()->AddQuestForPlayer(ePlayer, eType, iTurn, eCallingPlayer);
 	return 0;
@@ -9244,6 +9294,11 @@ int CvLuaPlayer::lGetMinorCivNumActiveQuestsForPlayer(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetMinorCivNumActiveQuestsForPlayer"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetNumActiveQuestsForPlayer(ePlayer);
 	lua_pushinteger(L, iResult);
@@ -9255,6 +9310,11 @@ int CvLuaPlayer::lIsMinorCivDisplayedQuestForPlayer(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "IsMinorCivDisplayedQuestForPlayer"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 
 	const int bResult = pkPlayer->GetMinorCivAI()->IsDisplayedQuestForPlayer(ePlayer, eType);
 	lua_pushboolean(L, bResult);
@@ -9265,6 +9325,11 @@ int CvLuaPlayer::lGetMinorCivNumDisplayedQuestsForPlayer(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetMinorCivNumDisplayedQuestsForPlayer"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetNumDisplayedQuestsForPlayer(ePlayer);
 	lua_pushinteger(L, iResult);
@@ -9276,6 +9341,11 @@ int CvLuaPlayer::lGetQuestData1(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetQuestData1"))
+	{
+		lua_pushinteger(L, CvMinorCivQuest::NO_QUEST_DATA);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetQuestData1(ePlayer, eType);
 	lua_pushinteger(L, iResult);
@@ -9287,6 +9357,11 @@ int CvLuaPlayer::lGetQuestData2(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetQuestData2"))
+	{
+		lua_pushinteger(L, CvMinorCivQuest::NO_QUEST_DATA);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetQuestData2(ePlayer, eType);
 	lua_pushinteger(L, iResult);
@@ -9298,6 +9373,11 @@ int CvLuaPlayer::lGetQuestData3(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetQuestData3"))
+	{
+		lua_pushinteger(L, CvMinorCivQuest::NO_QUEST_DATA);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetQuestData3(ePlayer, eType);
 	lua_pushinteger(L, iResult);
@@ -9310,6 +9390,11 @@ int CvLuaPlayer::lGetQuestTurnsRemaining(lua_State* L)
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
 	const int iGameTurn = lua_tointeger(L, 4);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetQuestTurnsRemaining"))
+	{
+		lua_pushinteger(L, CvMinorCivQuest::NO_TURN);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetQuestTurnsRemaining(ePlayer, eType, iGameTurn);
 	lua_pushinteger(L, iResult);
@@ -9321,6 +9406,11 @@ int CvLuaPlayer::lGetRewardString(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetRewardString"))
+	{
+		lua_pushstring(L, "");
+		return 1;
+	}
 
 	CvString sResult = pkPlayer->GetMinorCivAI()->GetRewardString(ePlayer, eType);
 	lua_pushstring(L, sResult);
@@ -9341,6 +9431,11 @@ int CvLuaPlayer::lGetExplorePercent(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetExplorePercent"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetExplorePercent(ePlayer, eType);
 	lua_pushinteger(L, iResult);
@@ -9352,6 +9447,11 @@ int CvLuaPlayer::lGetXQuestBuildingRemaining(lua_State* L)
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
 	const BuildingTypes eBuilding = (BuildingTypes) lua_tointeger(L, 4);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetXQuestBuildingRemaining"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 	int iNeeded = pkPlayer->GetMinorCivAI()->GetQuestData2(ePlayer, eType);
 	int iBuilt = 0;
 	int iLoop = 0;
@@ -9374,6 +9474,11 @@ int CvLuaPlayer::lGetQuestSpyMissionString(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetQuestSpyMissionString"))
+	{
+		lua_pushstring(L, "");
+		return 1;
+	}
 	const CityEventChoiceTypes eSpyMission = (CityEventChoiceTypes)pkPlayer->GetMinorCivAI()->GetQuestData1(ePlayer, eType);
 	CvModEventCityChoiceInfo* pkMissionInfo = GC.getCityEventChoiceInfo(eSpyMission);
 	const char* strMissionName = pkMissionInfo->getEventDescription();
@@ -9385,6 +9490,11 @@ int CvLuaPlayer::lQuestSpyActionsRemaining(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "QuestSpyActionsRemaining"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 	const PlayerTypes eTargetPlayer = (PlayerTypes)pkPlayer->GetMinorCivAI()->GetQuestData1(ePlayer, eType);
 	int iNeeded = pkPlayer->GetMinorCivAI()->GetQuestData2(ePlayer, eType);
 	int iDone = GET_PLAYER(ePlayer).GetEspionage()->GetNumSpyActionsDone(eTargetPlayer);
@@ -9399,7 +9509,12 @@ int CvLuaPlayer::lIsMinorCivContestLeader(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
-	
+	if (!IsLuaMajorCivIndex(L, ePlayer, "IsMinorCivContestLeader"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
+
 	const bool bResult = pkPlayer->GetMinorCivAI()->IsContestLeader(ePlayer, eType);
 	lua_pushboolean(L, bResult);
 	return 1;
@@ -9420,6 +9535,11 @@ int CvLuaPlayer::lGetMinorCivContestValueForPlayer(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
 	const MinorCivQuestTypes eType = (MinorCivQuestTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "GetMinorCivContestValueForPlayer"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetContestValueForPlayer(ePlayer, eType);
 	lua_pushinteger(L, iResult);
@@ -9430,6 +9550,11 @@ int CvLuaPlayer::lIsMinorCivUnitSpawningDisabled(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "IsMinorCivUnitSpawningDisabled"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 
 	const bool bResult = pkPlayer->GetMinorCivAI()->IsUnitSpawningDisabled(ePlayer);
 	lua_pushboolean(L, bResult);
@@ -9470,6 +9595,11 @@ int CvLuaPlayer::lIsMinorCivRouteEstablishedWithMajor(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, ePlayer, "IsMinorCivRouteEstablishedWithMajor"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 
 	const bool bResult = pkPlayer->GetMinorCivAI()->IsRouteConnectionEstablished(ePlayer);
 	lua_pushboolean(L, bResult);
@@ -9532,6 +9662,11 @@ int CvLuaPlayer::lGetFriendshipFromGoldGift(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	const PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
 	const int iGold = lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetFriendshipFromGoldGift"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetFriendshipFromGoldGift(eMajor, iGold);
 	lua_pushinteger(L, iResult);
@@ -9676,6 +9811,8 @@ int CvLuaPlayer::lDoMinorLiberationByMajor(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eLiberator = (PlayerTypes) lua_tointeger(L, 2);
 	TeamTypes eConquerorTeam = (TeamTypes) lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, eLiberator, "DoMinorLiberationByMajor"))
+		return 1;
 
 	pkPlayer->GetMinorCivAI()->DoLiberationByMajor(eLiberator, eConquerorTeam);
 	return 1;
@@ -9731,6 +9868,11 @@ int CvLuaPlayer::lGetTurnLastPledgedProtectionByMajor(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetTurnLastPledgedProtectionByMajor"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 
 	const int iValue = pkPlayer->GetMinorCivAI()->GetTurnLastPledgedProtectionByMajor(eMajor);
 	lua_pushinteger(L, iValue);
@@ -9742,6 +9884,11 @@ int CvLuaPlayer::lGetTurnLastPledgeBrokenByMajor(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetTurnLastPledgeBrokenByMajor"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 
 	const int iValue = pkPlayer->GetMinorCivAI()->GetTurnLastPledgeBrokenByMajor(eMajor);
 	lua_pushinteger(L, iValue);
@@ -9790,6 +9937,11 @@ int CvLuaPlayer::lGetPledgeProtectionInvalidReason(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes)lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetPledgeProtectionInvalidReason"))
+	{
+		lua_pushstring(L, "");
+		return 1;
+	}
 
 	const CvString sResult = pkPlayer->GetMinorCivAI()->GetPledgeProtectionInvalidReason(eMajor);
 	lua_pushstring(L, sResult);
@@ -9810,6 +9962,11 @@ int CvLuaPlayer::lCanMajorBullyGold(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "CanMajorBullyGold"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 	const bool bResult = pkPlayer->GetMinorCivAI()->CanMajorBullyGold(eMajor);
 	lua_pushboolean(L, bResult);
 	return 1;
@@ -9820,6 +9977,11 @@ int CvLuaPlayer::lGetMajorBullyGoldDetails(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetMajorBullyGoldDetails"))
+	{
+		lua_pushstring(L, "");
+		return 1;
+	}
 
 	const CvString sResult = pkPlayer->GetMinorCivAI()->GetMajorBullyGoldDetails(eMajor);
 	lua_pushstring(L, sResult);
@@ -9832,6 +9994,11 @@ int CvLuaPlayer::lCanMajorBullyUnit(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
 	int iTargetVal = (PlayerTypes)luaL_optint(L, 3, 0);
+	if (!IsLuaMajorCivIndex(L, eMajor, "CanMajorBullyUnit"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 
 	if (iTargetVal > 0)
 	{
@@ -9853,6 +10020,11 @@ int CvLuaPlayer::lGetMajorBullyUnitDetails(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetMajorBullyUnitDetails"))
+	{
+		lua_pushstring(L, "");
+		return 1;
+	}
 
 	const CvString sResult = pkPlayer->GetMinorCivAI()->GetMajorBullyUnitDetails(eMajor);
 	lua_pushstring(L, sResult);
@@ -9865,6 +10037,11 @@ int CvLuaPlayer::lGetMajorBullyAnnexDetails(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes)lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetMajorBullyAnnexDetails"))
+	{
+		lua_pushstring(L, "");
+		return 1;
+	}
 
 	const CvString sResult = pkPlayer->GetMinorCivAI()->GetMajorBullyAnnexDetails(eMajor);
 	lua_pushstring(L, sResult);
@@ -9890,6 +10067,11 @@ int CvLuaPlayer::lGetUnitSpawnCounter(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "GetUnitSpawnCounter"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 
 	const int iResult = pkPlayer->GetMinorCivAI()->GetUnitSpawnCounter(eMajor);
 	lua_pushinteger(L, iResult);
@@ -9901,6 +10083,8 @@ int CvLuaPlayer::lSetUnitSpawnCounter(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
 	const int iValue = lua_tointeger(L, 3);
+	if (!IsLuaMajorCivIndex(L, eMajor, "SetUnitSpawnCounter"))
+		return 0;
 
 	pkPlayer->GetMinorCivAI()->SetUnitSpawnCounter(eMajor, iValue);
 	return 0;
@@ -9976,6 +10160,11 @@ int CvLuaPlayer::lCanMajorGiftTileImprovement(lua_State* L)
 {
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eMajor = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaMajorCivIndex(L, eMajor, "CanMajorGiftTileImprovement"))
+	{
+		lua_pushboolean(L, false);
+		return 1;
+	}
 
 	const bool bResult = pkPlayer->GetMinorCivAI()->CanMajorGiftTileImprovement(eMajor);
 	lua_pushboolean(L, bResult);
