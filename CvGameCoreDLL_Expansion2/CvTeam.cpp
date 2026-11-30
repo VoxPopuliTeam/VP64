@@ -238,7 +238,7 @@ void CvTeam::uninit()
 		m_aiNumTurnsSinceVassalEnded[i] = -1;
 	}
 
-	for(int i = 0; i < MAX_PLAYERS; i++)
+	for(int i = 0; i < REALLY_MAX_PLAYERS; i++)
 	{
 		m_abHasFoundPlayersTerritory[i] = false;
 	}
