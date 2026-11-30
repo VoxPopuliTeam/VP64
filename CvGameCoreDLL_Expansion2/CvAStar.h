@@ -203,6 +203,15 @@ public:
 	// the enemy-reach cache (VP64SpeedDanger.h): the nodes the last search closed, read for an entry's region
 	const std::vector<CvAStarNode*>& VP64ClosedNodes() const { return m_closedNodes; }
 #endif
+#if defined(VP64_SPEED_MISSIONARY)
+	// ticket 0965 (c5-64bit-patch): the missionary target choice reads the plots its failed searches closed. True when
+	// the last search ran and ended with its open list empty (FindPathWithCurrentConfiguration's "search exhausted"):
+	// m_pBest is NULL then and the closed list holds the start node at least; a search refused before its start node
+	// (no valid destination, a refused configuration) leaves the closed list empty, a found path leaves m_pBest set.
+	bool VP64MissionaryLastSearchExhausted() const { return m_pBest == NULL && !m_closedNodes.empty(); }
+	const std::vector<CvAStarNode*>& VP64MissionaryClosedNodes() const { return m_closedNodes; }
+#endif
+#line 206
 
 	//--------------------------------------- PROTECTED FUNCTIONS -------------------------------------------
 protected:
