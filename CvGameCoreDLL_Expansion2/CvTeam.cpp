@@ -215,7 +215,9 @@ void CvTeam::uninit()
 		m_aiExtraMoves[i] = 0;
 	}
 
-	for(int i = 0; i < MAX_TEAMS; i++)
+	// Every team array below has REALLY_MAX_TEAMS entries and is saved whole: set them all, so that the entries
+	// past MAX_TEAMS (never used) are not saved from uninitialised memory.
+	for(int i = 0; i < REALLY_MAX_TEAMS; i++)
 	{
 		m_aiTechShareCount[i] = 0;
 		m_paiTurnMadePeaceTreatyWithTeam[i] = -1;
@@ -372,7 +374,7 @@ void CvTeam::reset(TeamTypes eID, bool bConstructorCall)
 			m_pabTradeTech[i] = false;
 		}
 
-		for(int i = 0; i < MAX_TEAMS; i++)
+		for(int i = 0; i < REALLY_MAX_TEAMS; i++)
 		{
 			m_aiTurnTeamMet[i] = -1;
 			m_aiTurnWarStarted[i] = -1;
