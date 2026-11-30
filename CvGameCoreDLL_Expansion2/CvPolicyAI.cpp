@@ -121,7 +121,7 @@ void CvPolicyAI::AddFlavorWeights(FlavorTypes eFlavor, int iWeight, int iPropaga
 
 /// Choose a player's next policy purchase (could be opening a branch)
 int CvPolicyAI::ChooseNextPolicy(CvPlayer* pPlayer)
-{
+{	VP64_POLICY_DECISION_SCOPE(pPlayer) // VP64SpeedPolicy.h: nothing without VP64_SPEED_POLICY
 	if (!pPlayer->isMajorCiv())
 		return 0;
 
@@ -3795,7 +3795,7 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 
 		if (pPlayer->getCapitalCity())
 		{
-			int iBaseValue = pPlayer->getCapitalCity()->GetCityStrategyAI()->GetUnitProductionAI()->CheckUnitBuildSanity(eUnit, false, 10, true, true);
+			int iBaseValue = VP64_POLICY_UNIT_SANITY(pPlayer, eUnit); // the capital's CheckUnitBuildSanity(eUnit, false, 10, true, true): VP64SpeedPolicy.h
 
 			if (PolicyInfo->IsFaithPurchaseUnitClass(eUnitClass, /*INDUSTRIAL*/ GD_INT_GET(RELIGION_GP_FAITH_PURCHASE_ERA)) != 0)
 			{
@@ -5368,3 +5368,8 @@ CvString CvPolicyAI::GetLogFileName(CvString& playerName) const
 
 	return strLogName;
 }
+
+#if defined(VP64_SPEED_POLICY)
+// the policy choice's unit sanity values, once per decision: VP64SpeedPolicy.h
+#include "VP64SpeedPolicy.inl"
+#endif

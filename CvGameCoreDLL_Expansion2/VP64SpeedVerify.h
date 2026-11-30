@@ -208,6 +208,18 @@ namespace vp64speed
 #if defined(VP64_SPEED_DANGER_DG7_SPOIL_EVERY)
 			fprintf(f, "define VP64_SPEED_DANGER_DG7_SPOIL_EVERY=%d\n", (int)(VP64_SPEED_DANGER_DG7_SPOIL_EVERY));
 #endif
+#if defined(VP64_SPEED_POLICY)
+			fprintf(f, "define VP64_SPEED_POLICY\n");
+#endif
+#if defined(VP64_SPEED_POLICY_VERIFY)
+			fprintf(f, "define VP64_SPEED_POLICY_VERIFY\n");
+#endif
+#if defined(VP64_SPEED_POLICY_SPOIL)
+			fprintf(f, "define VP64_SPEED_POLICY_SPOIL=%d\n", (int)(VP64_SPEED_POLICY_SPOIL));
+#endif
+#if defined(VP64_SPEED_POLICY_SPOIL_EVERY)
+			fprintf(f, "define VP64_SPEED_POLICY_SPOIL_EVERY=%d\n", (int)(VP64_SPEED_POLICY_SPOIL_EVERY));
+#endif
 			// A package adds its own three lines here, in its own #if blocks.
 			fclose(f);
 		}
