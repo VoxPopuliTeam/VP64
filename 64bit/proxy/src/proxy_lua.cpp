@@ -17,6 +17,7 @@
 #include "proxy_ifaces.gen.h"
 #include "proxy_local.h"
 #include "proxy_luaexec.h"  // ticket 0805: ProxyLuaExec::InertImageValues
+#include "proxy_luamultret.h"  // kRtE_LuaCall with LUA_MULTRET: every result kept
 #include "proxy_purity.h"
 #include "proxy_ui_bridge_rt.h"
 #include "proxy_session.h"  // ticket 0765: the Exe table's GetBuildName
@@ -2102,7 +2103,17 @@ bool ServeLuaCall(vpipc::Reader& args0, vpipc::Writer& ret, vpipc::Channel& ch)
 		lua_settop(T, base);
 		return ProxyRt::DispatchFail(ch, ret, vpw::kStatusFailed, "LuaCall: no engine script system (SetDLLIFace not seen)");
 	}
-	const bool ok = ss->CallFunction(T, nargs, nret);
+	// The engine's CallFunction loses the last result of a LUA_MULTRET call when it finds an error handler
+	// (proxy_luamultret.h): such a call goes through Pack and is asked for one result, a table of all of them.
+	const bool all = nret == (uint32_t)LUA_MULTRET;
+	if (all) ProxyLuaMultret::Wrap(T, base + 1);
+	bool ok = ss->CallFunction(T, all ? nargs + 1 : nargs, all ? 1 : nret);
+	const char* failed = "CallFunction failed";
+	if (ok && all && !ProxyLuaMultret::Unpack(T, base + 1))
+	{
+		ok = false;
+		failed = "LuaCall: the results of the call could not be put on the Lua stack";
+	}
 	const int top = lua_gettop(T);
 	if (ok)
 	{
@@ -2113,7 +2124,7 @@ bool ServeLuaCall(vpipc::Reader& args0, vpipc::Writer& ret, vpipc::Channel& ch)
 	}
 	else
 	{
-		const char* m = (top > base && lua_isstring(T, -1)) ? lua_tostring(T, -1) : "CallFunction failed";
+		const char* m = (top > base && lua_isstring(T, -1)) ? lua_tostring(T, -1) : failed;
 		ret.u32(1);
 		ret.str(m);
 	}
