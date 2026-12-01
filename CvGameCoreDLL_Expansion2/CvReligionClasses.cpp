@@ -7017,6 +7017,9 @@ bool CvReligionAI::DoReligionDefenseInCities()
 {
 	ReligionTypes eDesired = m_pPlayer->GetReligionAI()->GetReligionToSpread(true);
 	UnitTypes eInquisitor = m_pPlayer->GetSpecificUnitType("UNITCLASS_INQUISITOR");
+	if (eInquisitor == NO_UNIT)
+		return false;
+
 	bool bResult = false;
 
 	//Sort by faith production
@@ -7163,7 +7166,7 @@ bool CvReligionAI::DoFaithPurchases()
 	//exceptions from the rule
 	static UnitClassTypes eUnitClassMissionary = (UnitClassTypes)GC.getInfoTypeForString("UNITCLASS_MISSIONARY");
 	int iMaxMissionaries = /*2 in CP, 3 in VP*/ GD_INT_GET(RELIGION_MAX_MISSIONARIES);
-	if(m_pPlayer->GetPlayerTraits()->NoTrain(eUnitClassMissionary)) //india
+	if (m_pPlayer->GetPlayerTraits()->NoTrain(eUnitClassMissionary) || m_pPlayer->GetSpecificUnitType(eUnitClassMissionary) == NO_UNIT) //india, or no missionary unit
 	{
 		iMaxMissionaries = 0;
 	}
@@ -11039,7 +11042,7 @@ int CvReligionAI::ScoreCityForMissionary(CvCity* pCity, CvUnit* pUnit, ReligionT
 	int iScore = max(0, 50 - iDistToHolyCity - iDistToUnit);
 
 	UnitTypes eMissionary = m_pPlayer->GetSpecificUnitType("UNITCLASS_MISSIONARY");
-	CvUnitEntry* pkUnitInfo = GC.getUnitInfo(eMissionary);
+	CvUnitEntry* pkUnitInfo = eMissionary != NO_UNIT ? GC.getUnitInfo(eMissionary) : NULL;
 	//assume we spread multiple times with same strength for simplicity
 	int iMissionaryStrength = pkUnitInfo ? pkUnitInfo->GetReligiousStrength()*pkUnitInfo->GetReligionSpreads() : 1;
 
@@ -11205,7 +11208,7 @@ int CvReligionAI::ScoreCityForInquisitorDefensive(CvCity* pCity, CvUnit* pUnit, 
 	//how vulnerable is the city to foreign missionaries trying to flip it?
 	//assume their missionaries are same strength as ours
 	UnitTypes eMissionary = m_pPlayer->GetSpecificUnitType("UNITCLASS_MISSIONARY");
-	CvUnitEntry* pkMissionaryInfo = GC.getUnitInfo(eMissionary);
+	CvUnitEntry* pkMissionaryInfo = eMissionary != NO_UNIT ? GC.getUnitInfo(eMissionary) : NULL;
 	//assume we spread multiple times with same strength for simplicity
 	//note that we do not consider number of foreign followers here; that is done in offensive scoring
 	int iMissionaryStrength = pkMissionaryInfo ? pkMissionaryInfo->GetReligiousStrength()*pkMissionaryInfo->GetReligionSpreads() : 1;
@@ -11275,6 +11278,9 @@ bool CvReligionAI::AreAllOurCitiesHaveFaithBuilding(ReligionTypes eReligion, boo
 bool CvReligionAI::HaveNearbyConversionTarget(ReligionTypes eReligion, bool bCanIncludeReligionStarter, bool bHeathensOnly) const
 {
 	UnitTypes eMissionary = m_pPlayer->GetSpecificUnitType("UNITCLASS_MISSIONARY");
+	if (eMissionary == NO_UNIT)
+		return false;
+
 	int iMissionaryMoves = GC.getUnitInfo(eMissionary)->GetMoves();
 	int iMaxRange = iMissionaryMoves * /*20*/ GD_INT_GET(RELIGION_MISSIONARY_RANGE_IN_TURNS);
 
@@ -11324,7 +11330,7 @@ bool CvReligionAI::CanHaveInquisitors(ReligionTypes eReligion) const
 		return false;
 
 	UnitTypes eInquisitor = m_pPlayer->GetSpecificUnitType("UNITCLASS_INQUISITOR");
-	CvUnitEntry* pkUnitInfo = GC.getUnitInfo(eInquisitor);
+	CvUnitEntry* pkUnitInfo = eInquisitor != NO_UNIT ? GC.getUnitInfo(eInquisitor) : NULL;
 	const CvReligion* pMyReligion = GC.getGame().GetGameReligions()->GetReligion(eReligion, m_pPlayer->GetID());
 	if (pMyReligion == NULL || pkUnitInfo == NULL)
 		return false;
