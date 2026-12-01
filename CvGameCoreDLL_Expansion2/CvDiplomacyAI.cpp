@@ -36914,6 +36914,10 @@ void CvDiplomacyAI::DoMakeDemand(PlayerTypes ePlayer)
 /// Initiate diplo screen with default state
 void CvDiplomacyAI::DoBeginDiploWithHuman()
 {
+	// The barbarians have no leader screen; VP's non-EUI city banner asks for one when a barbarian-held city is clicked.
+	if (GetPlayer()->isBarbarian())
+		return;
+
 	if(!GC.getGame().isOption(GAMEOPTION_ALWAYS_WAR))
 	{
 		if(GC.getGame().isReallyNetworkMultiPlayer() && MOD_ACTIVE_DIPLOMACY)

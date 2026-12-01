@@ -40,6 +40,7 @@
 
 // CvLuaIsMajorCivIndex for the Player bindings (defined with it below)
 static bool IsLuaMajorCivIndex(lua_State* L, PlayerTypes eMajor, const char* szFunction);
+static bool IsLuaCivPlayerIndex(lua_State* L, PlayerTypes ePlayer, const char* szFunction);
 
 //------------------------------------------------------------------------------
 void CvLuaPlayer::CreateFunctable(lua_State* L)
@@ -7318,6 +7319,11 @@ int CvLuaPlayer::lGetMilitaryStrengthComparedToUs(lua_State* L)
 {
 	CvPlayer* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaCivPlayerIndex(L, ePlayer, "GetMilitaryStrengthComparedToUs"))
+	{
+		lua_pushinteger(L, -1); // no assessment: LeaderHeadRoot adds no strength line
+		return 1;
+	}
 	const int iResult = pkPlayer->GetDiplomacyAI()->GetMilitaryStrengthComparedToUs(ePlayer);
 	lua_pushinteger(L, iResult);
 	return 1;
@@ -7326,6 +7332,11 @@ int CvLuaPlayer::lGetEconomicStrengthComparedToUs(lua_State* L)
 {
 	CvPlayer* pkPlayer = GetInstance(L);
 	const PlayerTypes ePlayer = (PlayerTypes) lua_tointeger(L, 2);
+	if (!IsLuaCivPlayerIndex(L, ePlayer, "GetEconomicStrengthComparedToUs"))
+	{
+		lua_pushinteger(L, -1);
+		return 1;
+	}
 	const int iResult = pkPlayer->GetDiplomacyAI()->GetEconomicStrengthComparedToUs(ePlayer);
 	lua_pushinteger(L, iResult);
 	return 1;
@@ -9101,6 +9112,25 @@ bool CvLuaIsMajorCivIndex(lua_State* L, PlayerTypes eMajor, const char* szClass,
 		const char* szWhere = lua_tostring(L, -1);
 		CUSTOMLOG("%s.%s: %d is not a major civ index (0 to %d); call refused, called from %s%s", szClass, szFunction, (int)eMajor, MAX_MAJOR_CIVS - 1,
 			(szWhere && *szWhere) ? szWhere : "(unknown)", (s_iNumLogged == iMaxLogged) ? " (later refusals are not logged)" : "");
+		lua_pop(L, 1);
+	}
+	return false;
+}
+// The sibling of CvLuaIsMajorCivIndex for functions whose PRECONDITION is ePlayer < MAX_CIV_PLAYERS: city states pass,
+// the barbarians (MAX_CIV_PLAYERS) and NO_PLAYER do not. Same refusal log, first 20 calls.
+static bool IsLuaCivPlayerIndex(lua_State* L, PlayerTypes ePlayer, const char* szFunction)
+{
+	if (ePlayer >= 0 && ePlayer < MAX_CIV_PLAYERS)
+		return true;
+
+	static int s_iNumLogged = 0;
+	if (s_iNumLogged < 20)
+	{
+		s_iNumLogged++;
+		luaL_where(L, 2);
+		const char* szWhere = lua_tostring(L, -1);
+		CUSTOMLOG("Player.%s: %d is not a civ player index (0 to %d); call refused, called from %s", szFunction, (int)ePlayer,
+			MAX_CIV_PLAYERS - 1, (szWhere && *szWhere) ? szWhere : "(unknown)");
 		lua_pop(L, 1);
 	}
 	return false;
@@ -12017,6 +12047,11 @@ int CvLuaPlayer::lGetNumWarsFought(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eWithPlayer = (PlayerTypes) lua_tointeger(L, 2);
 
+	if (!IsLuaCivPlayerIndex(L, eWithPlayer, "GetNumWarsFought"))
+	{
+		lua_pushinteger(L, 0);
+		return 1;
+	}
 	const int iNum = pkPlayer->GetDiplomacyAI()->GetNumWarsFought(eWithPlayer);
 
 	lua_pushinteger(L, iNum);
@@ -12029,6 +12064,11 @@ int CvLuaPlayer::lGetLandDisputeLevel(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eOtherPlayer = (PlayerTypes) lua_tointeger(L, 2);
 
+	if (!IsLuaCivPlayerIndex(L, eOtherPlayer, "GetLandDisputeLevel"))
+	{
+		lua_pushinteger(L, DISPUTE_LEVEL_NONE);
+		return 1;
+	}
 	const int iValue = pkPlayer->GetDiplomacyAI()->GetLandDisputeLevel(eOtherPlayer);
 
 	lua_pushinteger(L, iValue);
@@ -17635,7 +17675,7 @@ int CvLuaPlayer::lIsTradeSanctioned(lua_State* L)
 	const PlayerTypes eOtherPlayer = (PlayerTypes) lua_tointeger(L, 2);
 	bool bResult = false;
 
-	if (!MOD_BALANCE_VP)
+	if (!MOD_BALANCE_VP || !IsLuaCivPlayerIndex(L, eOtherPlayer, "IsTradeSanctioned") || pkThisPlayer->isBarbarian())
 	{
 		lua_pushboolean(L, bResult);
 		return 1;
@@ -18616,6 +18656,11 @@ int CvLuaPlayer::lGetMilitaryAggressivePosture(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	PlayerTypes eOtherPlayer = (PlayerTypes) lua_tointeger(L, 2);
 
+	if (!IsLuaCivPlayerIndex(L, eOtherPlayer, "GetMilitaryAggressivePosture"))
+	{
+		lua_pushinteger(L, AGGRESSIVE_POSTURE_NONE);
+		return 1;
+	}
 	lua_pushinteger(L, pkPlayer->GetDiplomacyAI()->GetMilitaryAggressivePosture(eOtherPlayer));
 	return 1;
 }
