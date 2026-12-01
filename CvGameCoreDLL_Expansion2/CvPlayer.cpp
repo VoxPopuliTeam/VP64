@@ -12269,6 +12269,29 @@ void CvPlayer::disband(CvCity* pCity)
 	}
 }
 
+/// Does GoodyHutCanResearch let a goody hut give this tech? (true without listeners)
+bool CvPlayer::IsGoodyTechAllowed(TechTypes eTech)
+{
+	if (MOD_EVENTS_GOODY_TECH)
+		return GAMEEVENTINVOKE_TESTALL(GAMEEVENT_GoodyHutCanResearch, GetID(), eTech) != GAMEEVENTRETURN_FALSE;
+
+	ICvEngineScriptSystem1* pkScriptSystem = gDLL->GetScriptSystem();
+	if (pkScriptSystem)
+	{
+		CvLuaArgsHandle args;
+		args->Push(GetID());
+		args->Push(eTech);
+
+		// Attempt to execute the game events.
+		// Will return false if there are no registered listeners.
+		bool bScriptResult = false;
+		if (LuaSupport::CallTestAll(pkScriptSystem, "GoodyHutCanResearch", args.get(), bScriptResult))
+			return bScriptResult;
+	}
+
+	return true;
+}
+
 /// Is a Particular Goody ID a valid Goody for a certain plot?
 bool CvPlayer::canReceiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit)
 {
@@ -12612,33 +12635,10 @@ bool CvPlayer::canReceiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit)
 		{
 			const TechTypes eTech = static_cast<TechTypes>(iI);
 			CvTechEntry* pkTech = GC.getTechInfo(eTech);
-			if (pkTech != NULL && pkTech->IsGoodyTech() && GetPlayerTechs()->CanResearch(eTech))
+			if (pkTech != NULL && pkTech->IsGoodyTech() && GetPlayerTechs()->CanResearch(eTech) && GetPlayerTechs()->GetCurrentResearch() != eTech && IsGoodyTechAllowed(eTech))
 			{
-				if (GetPlayerTechs()->GetCurrentResearch() != eTech)
-				{
-					bool bUseTech = true;
-					ICvEngineScriptSystem1* pkScriptSystem = gDLL->GetScriptSystem();
-					if (pkScriptSystem)
-					{
-						CvLuaArgsHandle args;
-						args->Push(GetID());
-						args->Push(eTech);
-
-						// Attempt to execute the game events.
-						// Will return false if there are no registered listeners.
-						bool bScriptResult = false;
-						if (LuaSupport::CallTestAll(pkScriptSystem, "GoodyHutCanResearch", args.get(), bScriptResult))
-						{
-							bUseTech = bResult;
-						}
-					}
-
-					if (bUseTech)
-					{
-						bTechFound = true;
-					}
-					break;
-				}
+				bTechFound = true;
+				break;
 			}
 		}
 
@@ -13403,33 +13403,7 @@ void CvPlayer::receiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit)
 			{
 				if(GetPlayerTechs()->CanResearch(eTech))
 				{
-					bool bUseTech = true;
-
-					if (MOD_EVENTS_GOODY_TECH)
-					{
-						if (GAMEEVENTINVOKE_TESTALL(GAMEEVENT_GoodyHutCanResearch, GetID(), iI) == GAMEEVENTRETURN_FALSE)
-						{
-							bUseTech = false;
-						}
-					}
-					else
-					{
-						ICvEngineScriptSystem1* pkScriptSystem = gDLL->GetScriptSystem();
-						if (pkScriptSystem)
-						{
-							CvLuaArgsHandle args;
-							args->Push(GetID());
-							args->Push(eTech);
-
-							// Attempt to execute the game events.
-							// Will return false if there are no registered listeners.
-							bool bScriptResult = false;
-							if (LuaSupport::CallTestAll(pkScriptSystem, "GoodyHutCanResearch", args.get(), bScriptResult))
-							{
-								bUseTech = bScriptResult;
-							}
-						}
-					}
+					bool bUseTech = IsGoodyTechAllowed(eTech);
 
 					//Are we already researching a tech? No value here.
 					if(GetPlayerTechs()->GetCurrentResearch() == eTech)
