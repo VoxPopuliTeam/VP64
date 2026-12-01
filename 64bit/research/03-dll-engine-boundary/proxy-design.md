@@ -472,13 +472,16 @@ From `proxy/model/interfaces.json` for all 75 interfaces, into a build directory
   tables over the limits) cross as `kLUnsupported`: nil on arrival, logged once, counted, listed.
   *(Added 2026-12-01: the results of such a call.)* The stub asks for every result (`nret` = `LUA_MULTRET`), and
   the engine's `CallFunction` does not keep every result of such a call when it finds an error handler. It looks in
-  the thread's globals for the function `quicktraceback`, else for `debug.traceback` (there with
-  `EnableLuaDebugLibrary = 1`), puts it below the callee, calls `lua_pcall`, and takes the handler off at the index
+  the thread's globals for the function `quicktraceback`, else for `debug.traceback`, puts it
+  below the callee, calls `lua_pcall`, and takes the handler off at the index
   `-1 - nRet`. For `LUA_MULTRET` that is index 0, where `lua_remove` takes the top value off: the last result is lost
-  and the handler arrives as the first one. With no handler nothing is removed and the results are whole. Seen on
-  build 26577625 with VP 5.5 (Linux, Proton): with the debug library on, a map script's `GetMapInitData` table did not
-  reach the DLL, which then kept the world size's own grid (stock `Europe.lua`, Huge: 128 x 80 for 85 x 68;
-  `GetGameInitialItemsOverrides` goes the same way). `ServeLuaCall` therefore never gives the engine `LUA_MULTRET`:
+  and the handler arrives as the first one. With no handler nothing is removed and the results are whole, but a
+  game has one: seen on build 26577625 with VP 5.5 (Linux, Proton) with `EnableLuaDebugLibrary = 1` and with 0, a
+  map script's `GetMapInitData` table did not reach the DLL, which then kept the world size's own grid and wrap
+  (stock `Europe.lua`: 128 x 80 for 85 x 68 on Huge, 80 x 52 wrapping for 55 x 44 on Standard;
+  `GetGameInitialItemsOverrides` goes the same way). A script that hides both names from its globals while it
+  runs gets its grid. Once the grid arrives, a map that does not wrap fails in the server renderer's fog (plot
+  table W x H, the field's map W+4 x H): that fault was hidden by this one and has to be fixed with it. `ServeLuaCall` therefore never gives the engine `LUA_MULTRET`:
   the callee is called by a C function that returns its results as one table, the engine is asked for one result,
   and the table is unpacked (`proxy/src/proxy_luamultret.h`, test `proxy/tests/luamultret`). The engine's own call
   stays, with its lock, its handler and its `Runtime Error` line in Lua.log.

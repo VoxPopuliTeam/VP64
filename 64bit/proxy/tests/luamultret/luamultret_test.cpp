@@ -104,7 +104,7 @@ const char* const kFunctions =
 	"function many() local t = {} for i = 1, 200 do t[i] = i * 2 end return unpack(t) end\n"
 	"function fails() error('map script error') end\n";
 
-// Every check once in a state with the handler (bHandler: the debug library, as EnableLuaDebugLibrary = 1 gives it)
+// Every check once in a state with the handler (bHandler: debug.traceback is there, as in a game)
 // and once without (debug = nil, no quicktraceback).
 void Run(bool bHandler)
 {

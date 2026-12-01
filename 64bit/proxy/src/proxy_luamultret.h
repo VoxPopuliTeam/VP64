@@ -2,14 +2,14 @@
 // nret = LUA_MULTRET, which is what the server's engine-function stub always asks for). Hand-written.
 //
 // The engine's ICvEngineScriptSystem1::CallFunction(L, nArgs, nRet) looks for an error handler in the thread's
-// globals (the function quicktraceback, else debug.traceback, present when config.ini has EnableLuaDebugLibrary = 1),
-// puts it below the callee, calls lua_pcall and then takes the handler off the stack at the index -1 - nRet. For a
-// fixed nRet that index is the handler's. For LUA_MULTRET (-1) it is index 0, and lua_remove(L, 0) takes the value
-// on TOP off instead: the last result is lost and the handler stays below the others as if it were the first result.
+// globals (the function quicktraceback, else debug.traceback), puts it below the callee, calls lua_pcall and then
+// takes the handler off the stack at the index -1 - nRet. For a fixed nRet that index is the handler's. For
+// LUA_MULTRET (-1) it is index 0, and lua_remove(L, 0) takes the value on TOP off instead: the last result is lost
+// and the handler stays below the others as if it were the first result.
 // A function that returns one table (a map script's GetMapInitData, GetGameInitialItemsOverrides) then comes back
 // as the handler function alone, and the DLL, finding no table, uses its defaults (the world size's own grid).
-// With no handler to find the engine removes nothing and every result arrives, which is why this was only seen with
-// the debug library on (research/03-dll-engine-boundary/proxy-design.md, 11.5).
+// With no handler to find the engine removes nothing and every result arrives. A handler is found in a normal game:
+// seen with EnableLuaDebugLibrary = 1 and with 0 (research/03-dll-engine-boundary/proxy-design.md, 11.5).
 //
 // So LUA_MULTRET is never given to the engine. The callee is called by Pack below, which puts its results into one
 // table; the engine is asked for one result; the table is unpacked onto the stack. The engine's own call is kept:
