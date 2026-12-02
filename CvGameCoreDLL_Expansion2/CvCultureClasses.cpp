@@ -2847,7 +2847,20 @@ void CvPlayerCulture::DoArchaeologyChoice(ArchaeologyChoiceType eChoice)
 	CvCity *pHousingCity = NULL;
 	CvPlot *pPlot = NULL;
 	CvUnit *pUnit = GetNextDigCompleteArchaeologist(&pPlot);
-	
+
+	// No finished dig to choose for (an archaeology choice from a multiplayer peer out of step, or a modded UI): the
+	// artifact below would be read from a NULL plot. Refused without effect; the first 20 logged.
+	if (pPlot == NULL)
+	{
+		static int s_iNumLogged = 0;
+		if (s_iNumLogged < 20)
+		{
+			s_iNumLogged++;
+			CUSTOMLOG("ArchaeologyChoice %d from player %d refused: no finished dig", (int)eChoice, (int)m_pPlayer->GetID());
+		}
+		return;
+	}
+
 	GreatWorkSlotType eArtArtifactSlot = CvTypes::getGREAT_WORK_SLOT_ART_ARTIFACT();
 	GreatWorkSlotType eWritingSlot = CvTypes::getGREAT_WORK_SLOT_LITERATURE();
 	GreatWorkType eGreatArtifact = CultureHelpers::GetArtifact(pPlot);
