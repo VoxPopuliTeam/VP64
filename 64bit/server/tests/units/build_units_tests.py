@@ -13,6 +13,8 @@ server/src/units/srv_units_seed.cpp does not exist (issue 4453), feed_units_doub
 CopyUnits (issue 4452); the build prints which ones it took.
 Normal: clang-cl x64 /std:c++14 /W3 /WX /O2 /MD. --asan: MSVC cl /fsanitize=address into DIR/bin-asan with the ASan
 runtime copied beside the binary (issue 0149).
+Ticket 5080 (2026-12-01): the same objects also link test_units_missing_art.exe (server/tests/units/
+test_units_missing_art.cpp in place of test_scene_units.cpp; run by run_units_missing_art_test.py) into the same bin folder.
 Exit 0 built, 1 a step failed (last line `build_units_tests: FAILED: <why>`), 3 the launch gate refused.
 """
 import argparse
@@ -31,6 +33,9 @@ INCLUDES = [REPO / 'server' / 'src' / 'render', REPO / 'server' / 'src', REPO / 
             REPO / 'render' / 'include', REPO / 'options' / 'include', REPO / 'models' / 'include']
 LIBS = ['d3d11.lib', 'dxgi.lib', 'dxguid.lib', 'd3dcompiler.lib', 'windowscodecs.lib', 'ole32.lib', 'psapi.lib', 'user32.lib',
         'advapi32.lib', 'kernel32.lib', 'shell32.lib', 'bcrypt.lib']
+# The test programs: each links every shared object plus its own main source. sources() keeps naming test_scene_units.cpp
+# alone (build_units_extras_tests.py takes it and drops that one file); main() adds the others (ticket 5080).
+MAINS = ['test_scene_units', 'test_units_missing_art']
 ASAN_RUNTIME = ['clang_rt.asan_dynamic-x86_64.dll', 'clang_rt.asan_dynamic-x86_64.pdb']
 
 
@@ -100,6 +105,7 @@ def main():
               '/D_CRT_SECURE_NO_WARNINGS']
         link = [str(x64build.CLANG_CL), '-m64', '/nologo', '/MD', '/Zi', '-fuse-ld=lld']
     srcs, doubles = sources()
+    srcs += [HERE / (m + '.cpp') for m in MAINS if m != 'test_scene_units']
     print('build_units_tests: test doubles: ' + (', '.join(d.name for d in doubles) or 'none (4452 and 4453 merged)'), flush=True)
     stems = [s.stem for s in srcs]
     dup = sorted({s for s in stems if stems.count(s) > 1})
@@ -125,14 +131,17 @@ def main():
             objs.append(obj)
     if not ok:
         fail('compile errors')
-    exe = bdir / 'test_scene_units.exe'
-    cmd = link + [f'/Fe{exe}'] + [str(o) for o in objs] + ['/link', '/DEBUG'] + [str(l) for l in libs] + LIBS
-    cp = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, errors='replace', creationflags=NOWIN, env=env,
-                        cwd=str(odir))
-    if (cp.stdout + cp.stderr).strip():
-        print((cp.stdout + cp.stderr).rstrip()[-6000:], flush=True)
-    if cp.returncode != 0 or not exe.exists():
-        fail('link test_scene_units.exe')
+    shared = [o for o in objs if o.stem not in MAINS]
+    for m in MAINS:
+        exe = bdir / (m + '.exe')
+        cmd = link + [f'/Fe{exe}'] + [str(o) for o in shared] + [str(odir / (m + '.obj')), '/link', '/DEBUG'] + \
+            [str(l) for l in libs] + LIBS
+        cp = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, errors='replace', creationflags=NOWIN, env=env,
+                            cwd=str(odir))
+        if (cp.stdout + cp.stderr).strip():
+            print((cp.stdout + cp.stderr).rstrip()[-6000:], flush=True)
+        if cp.returncode != 0 or not exe.exists():
+            fail(f'link {m}.exe')
     if a.asan:
         for name in ASAN_RUNTIME:
             src = Path(cl).parent / name
@@ -140,7 +149,7 @@ def main():
                 shutil.copy2(src, bdir / name)
             elif name.endswith('.dll'):
                 fail(f'{src} missing')
-    print(f'build_units_tests: OK: {exe}', flush=True)
+    print('build_units_tests: OK: ' + ', '.join(str(bdir / (m + '.exe')) for m in MAINS), flush=True)
 
 
 if __name__ == '__main__':

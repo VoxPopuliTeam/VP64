@@ -56,14 +56,14 @@ install read at run time, the scene library); no game client in the loop until 4
 | Id | Child | Hours | Needs | After | Offline? | Oracle |
 |---|---|---|---|---|---|---|
 | 4870 | **Premises P1-P4, P3b, P3c, P8 offline** (section 4) on the 83 exports of 3907/3910: every draw of the BuildingShader programs named by material (shaderdump's index), per target, per object of 3910's `index.csv`; slot-1 content; the identity rule (index-buffer content hash and range against the server's own repack of the `.gr2`); the per-draw constants; walls in 3907 (none walled: names the gap); the filter table draft `city_programs` (digests only, D83). Evidence scripts in `render/evidence/0561/4870/` | 4-6 | none | C1 | yes | the exports |
-| 4871 | **Live captures P6, P4-walls** on one test instance: one capture of a road and a railroad across a river (P6), one capture of a walled, damaged city (P4, and 0337's tower count `floor(length / 12)`), exported with `rdc-export`. *(P5 moved to 4874 on 2026-11-18 by lead-0561: the filter's path 2 checks each program's create site and handle global (`unit-draw-filter.md` 3.2), so the test key `unit_filter_table` cannot show P5 without code.)* | 2-4 | 1 game instance when a place is free (0398 / 0559 first) | none | no | the captures |
+| 4871 | **Live captures P6, P4-walls** on one Goldberg instance: one capture of a road and a railroad across a river (P6), one capture of a walled, damaged city (P4, and 0337's tower count `floor(length / 12)`), exported with `rdc-export`. *(P5 moved to 4874 on 2026-11-18 by lead-0561: the filter's path 2 checks each program's create site and handle global (`unit-draw-filter.md` 3.2), so the test key `unit_filter_table` cannot show P5 without code.)* | 2-4 | 1 game instance when a place is free (0398 / 0559 first) | none | no | the captures |
 | 4872 | **The model library**: every BuildingShader model the EXE can draw, read from the install at run time: `ArtDefine_Landmarks` rows (667 rows, 514 models) and their `.fxsxml`, wonder art (`WonderArtInfo`, 76 types, cultural/era/random forms), the seven wall files plus the Great Wall pieces, the 25 city sets (7 cultures x 4 era slots, blocks by class, the ground plane meshes); meshes repacked to the EXE's slot-0 vertex forms (32, 20 or 28 bytes, section 2.1), the identity key of each mesh (4870's rule), textures by material; lazy residency by key | 6-10 | model reader (`models/`) | 4870 (key rule) | yes | the exports' index and vertex buffers, byte-equal |
 | 4873 | **The draw layer and the offline harness**: the four programs (materials 3, 4, 5, 6; VS/PS from the EXE by digest, as terrain does, D13) with the captures' states; `ModelScene` -> draws; the tap-frame file form `.mtap` and the resolved scene `.c5models`; `render/tools/cityscene/`: capture export -> tap frame -> server draw -> compare with the captured scene target on the object's pixels (median, p95, max, difference image, COMMON 25) | 8-14 | 4872 | 4872 | yes | 3907/3910 captures at their own cameras |
 | 4874 | **The compositor's recogniser, filter and tap** (shell, outside touches, Q3): P5 first (the create sites and handle globals of the BuildingShader programs from the create-site table, offline, then one live load with path 2's counters); the units' filter generalised to one table per mode bit (one set of draw hooks, so it must be one recogniser); per class the drop rule (PS + VS pair, then the identity set of 4875); the tap: Unmap copy of the slot-1 instance buffers (deferred contexts included), index-buffer identity at creation (or the 4870 fallback), the constants of P3c; the per-frame section `Local\VPShellModelTap.<exe pid>` with a seqlock and an ack, as the decal tap; `filterState` per bit (section 3.4); stand-in tests (`unit_filter_host` extended) for every refusal and the D118 path | 11-17 | none (stand-in) | 4870 (table) | yes (stand-in) | the stand-in; 4878 live |
 | 4875 | **The server's side**: the tap reader (copy-then-check, refusals counted, last good frame kept), the scene source for `exe` and `own` (own empty until 4880/4881), the identity-set publication to the compositor, the mode writer for `VPMODE_CITIES` / `VPMODE_LANDMARKS` (ready per module, latched per frame, D118 per bit through `filterState`), the two options, the bundle member *(feed kind 34 `kWonderCreated`, section 2.3, moved 2026-11-18 by lead2-0561 to the parked `own` children 4880/4881, MC noted #6134: the `exe` source does not need it)* (the tap frames' file form, D137; scene-bundle rule A), fog from the server's own fog texture in the draws (ends D136's white mask for these models) | 10-16 | 4873, 4874 interfaces | 4873 | yes (bundle replay) | the bundle replays; 4878 live |
 | 4876 | *Closed 2026-11-18 by the MC (#6446), absorbed: 4874 taps the skinned palette and 4873 draws material 6 with it (3910 Lanc07 and Sanc01 at 1.00000); the live checks went to 4878.* **Animated landmarks** (22 models; VS `7a9e17f6`, palette buffer): either the EXE's palette taken by the tap (exact, cheap) or the units' pose layer (Q6) | 3-6 | 4873; Q6 | 4873 | yes | captured palettes (3910) |
 | 4877 | **Bridges**: road and rail bridges (what stock draws at a road across a river, P6); pontoon bridges are landmark rows and come with 4872/4873 | 2-8 (sized after P6) | 4871's capture | 4871, 4873 | yes after P6 | the P6 capture |
-| 4878 | **Acceptance**: the offline catalogue compare at the C1 tolerance (section 6); live on test instances, D112 acceptance pictures with D114 popups closed; the mixes all off, all on, each option alone, ServerUnits on and off for one (Architect 4); shadows between server- and EXE-drawn models looked at; memory and load time with the options on against off; P7 the filter's and tap's cost on oldpc (PERFORMANCE.md, S3's method, driver named, D175); no crash or box in the acceptance loads (D155, COMMON 30); `docs/OPTIONS.md` rows | 8-12 | game instances, oldpc | all above | no | stock catalogue, live stock |
+| 4878 | **Acceptance**: the offline catalogue compare at the C1 tolerance (section 6); live on Goldberg instances, D112 acceptance pictures with D114 popups closed; the mixes all off, all on, each option alone, ServerUnits on and off for one (Architect 4); shadows between server- and EXE-drawn models looked at; memory and load time with the options on against off; P7 the filter's and tap's cost on oldpc (PERFORMANCE.md, S3's method, driver named, D175); no crash or box in the acceptance loads (D155, COMMON 30); `docs/OPTIONS.md` rows | 8-12 | game instances, oldpc | all above | no | stock catalogue, live stock |
 | 4879 | **CPU-built meshes** (added 2026-11-18 by lead-0561 after 4870 #6040): the Great Wall and, if 4871 confirms, the walls are world-space meshes built by the EXE per frame or per city, with no file to key; the tap copies their geometry at run time from the player's process (D83: nothing committed), or they stay with the EXE (outside the identity set) | sized after 4871 | 4874 | 4871, 4874 | yes (captures) | W01 draws 469/617; 4871's walled city |
 | (lead) | **Bundle re-record at format 9** (added 2026-11-18 18:45 by lead2-0561 on MC #6158): 4875's `modeltap/` member raises `kFormatVersion` 8 -> 9 (rules A and B, `offline-scene-harness.md` 24), which refuses every v8 bundle; the epic re-records the offline library once on the epic branch after the last bundle-changing child has merged and before the MERGE-REQUEST; if main reaches 9 first, the number moves to main's + 1 at the rebase and the record is made again | 1-3 | the recorder, an instance only if the library's recipe needs one | 4875 and every later bundle change | per the library's recipe | the library's own checks |
 | | **Path total** | **54-93** (+1-3 re-record) | | | | |
@@ -479,7 +479,7 @@ stand-in host, `[L]` the game, `[I]` inferred.
 ### 10.1 P5 offline: the create sites [C]
 
 `p5_sites.py` (2026-11-18 18:05 EST) reads `render/src/shaders/create_sites_table.inc`, the llvm-objdump listing of build
-4390913 (`<work folder>/2900/2903/dx11.asm`) and the EXE file read-only (a test copy whose `.text` equals the
+4390913 (`<work folder>/2900/2903/dx11.asm`) and the EXE file read-only (a Goldberg copy whose `.text` equals the
 Steam EXE's, `../02-exe-internals/addresses.md`), output `p5_sites.txt` (numbers and digests only, D83):
 
 It finds the create sites of the 10 programs of the model classes: six vertex and four pixel programs for
@@ -666,7 +666,7 @@ numbers a port can use.
 
 ### 10.8 P5 live (c5h-c, 2026-11-18) [L]
 
-Setup: the claimed test instance c5h-c (workstation, `mods548`, Vibrant Textures present, D94), the product path of
+Setup: the claimed Goldberg instance c5h-c (workstation, `mods548`, Vibrant Textures present, D94), the product path of
 3308's prep through `render/evidence/0561/4874/chain_4874.sh` (4757's driver: layout installed and backed up by hash,
 VP64Options.ini `[Renderer] ServerRenderer = 1, ServerUnits = 0`, config.ini the product's D33 list), layout = a copy of
 the pinned `x64-c29442e8-p58724e0` (x64 DLL `2B56A1CD...`, server.exe `FC73E60E...`, proxy `3DFD7521...`, never edited) with
@@ -816,11 +816,9 @@ layer unopened, so the install bound takes the same D118 route as with units on 
 
 ### 11.5 Options and server.cfg keys
 
-`[Renderer] ServerCities` id 12, `[Renderer] ServerLandmarks` id 13 (K4), 0/1, default 0. A reserved id (a row with
-an empty key, such as ids 19-21 today; id 11 was one on this branch until epic 0504's `GameEventsOneCrossing` landed)
-is never returned by `FindKey`, and the default file, the documentation test and both processes' option lists
-(`LogValues` in the proxy and the server) leave it out [C] (ticket 4931, 2026-12-01; corrected 2026-12-01, was: "the
-processes' option lists print it as `[Performance]  = 0`").
+`[Renderer] ServerCities` id 12, `[Renderer] ServerLandmarks` id 13 (K4), 0/1, default 0. Id 11 is not on this
+branch (epic 0504's `GameEventsOneCrossing`): a reserved row with an empty key that `FindKey` never returns and that
+the default file and the documentation test leave out; the processes' option lists print it as `[Performance]  = 0`.
 The proxy (`ModelLines`) writes `render_cities=1` / `render_landmarks=1` only when this boot writes the render lines,
 else one `shell: [Renderer] ServerCities = 1: ...` line says why. No compositor line: 4874's `model_filter` defaults to
 `auto` (the mode word decides). Server keys (`ParseHostConfig`): `render_cities`, `render_landmarks` (0/1),
@@ -910,7 +908,7 @@ MSVC ASan: 19 passed [C].
 
 ### 11.11 The live smoke of 4875 (ticket 4879 step 0, worker-4879, 2026-11-18) [L]
 
-Setup: claimed test instance c5h-c (workstation, `mods548`, Vibrant Textures), the product path of 3308's prep through
+Setup: claimed Goldberg instance c5h-c (workstation, `mods548`, Vibrant Textures), the product path of 3308's prep through
 `render/evidence/0561/4879/chain_4879.sh` / `run_4879_smoke.py` (4874's pattern: 4757's driver, layout installed and
 backed up by SHA-256, restored by hash after the run), VP64Options.ini `[Renderer] ServerRenderer = 1, ServerUnits = 0,
 ServerCities = 1, ServerLandmarks = 1`, config.ini the product's D33 list, no composite test key (`model_filter=auto`);
@@ -1493,7 +1491,7 @@ the per-frame cost while the EXE draws far more family draws (a bigger city view
 ### 12.6 Item 2: the live mixes (c5h-e, c5h-b, 2026-11-19; DLL pin batch 4, before batch 5's MC #6989) [L]
 
 Method (driver `render/evidence/0561/4878/run_4878_live.py` on 4882's, chain `chain_4878.sh`; grant #6809): the
-test instance c5h-e (F:, `mods548`, Vibrant Textures; `provision.py align548` and `verify` rc 0 at 03:26-03:27; F:'s
+Goldberg instance c5h-e (F:, `mods548`, Vibrant Textures; `provision.py align548` and `verify` rc 0 at 03:26-03:27; F:'s
 read latency 03:27:27: median 0.83 ms, p90 1.69 ms over 40 random 64 KB reads, `f_latency.py`), the product path of
 4882's live run (layout = the pin `x64-c29442e8-p58724e0`'s x64 DLL 2b56a1cd with server.exe 0fcb39b5, proxy e0cf4668
 and composite 8e70c73f of `task-4878-acceptance` at the team branch ca5a6ee7c), one prep of the Tiny copy
@@ -1869,7 +1867,7 @@ Built 2026-11-19 17:44-17:46 EST (release, `build_server.py --deps`): server.exe
 `FCC3F674...` and composite `D6A5CADA...` of the same tree (shell/ and proxy/ unchanged by the patch); x64 DLL batch 5
 `78355A75...` from 0551's layout; the fork source at the batch-5 pin 1fd51353e; the stub libraries of batch 4's release
 build_all, whose three stub DLLs are byte-equal to the batch-5 layout's (`setup_0579.sh deps` checks the SHA-256).
-Live: c5h-a (C:, `mods548`, Vibrant Textures; granted by MC-B #7143), the product path of 4884's driver
+Live: Goldberg c5h-a (C:, `mods548`, Vibrant Textures; granted by MC-B #7143), the product path of 4884's driver
 (`run_0579_live.py`, `chain_0579.sh`: prep and restore by SHA-256, `frontend.py restore` after the prep, D155 watcher),
 the huge save copy C5H-0579-HUGE_0350 of C5H-VP8P-HUGE_0350 (`c499d3c6...`, turn 350; the save of 4887's TBPP-HUGE_0350),
 camera at plot (85, 31) (4887's camera 1), ServerUnits 0, no AI turn, the sampler's window 240 s after the mark; arms off
@@ -2997,7 +2995,7 @@ fell from 0.77 to 0.20 us per item; the buffers per pass went from `CreateBuffer
 ### 14.5 Live: the DIAGNOSTIC A/B on c5h-c [L, 2026-11-19 11:19-11:55 EST]
 
 `server/evidence/0561/4884/chain_4884.sh` / `run_4884_live.py` (4882's driver copied; `live_table.py` prints the table):
-c5h-c (C:, `mods548`, Vibrant Textures), the product path of 4882 (layout and options backed up by SHA-256 and
+Goldberg c5h-c (C:, `mods548`, Vibrant Textures), the product path of 4882 (layout and options backed up by SHA-256 and
 restored by hash; `frontend.py restore` and `status` after the prep and at the end; D155 watcher per launch); the pinned
 `x64-c29442e8-p58724e0` x64 DLL (`2B56A1CD...`), the proxy (`63F24332...`) and composite (`DB0DDD04...`) of the team
 branch ca5a6ee7c; VP64Options.ini `[Renderer] ServerRenderer = 1, ServerUnits = 1, ServerCities = 1, ServerLandmarks =
@@ -3079,7 +3077,7 @@ PE stamp 0x546CD0A8; never the Steam install), the three builders that copy the 
 | `0x75a220` (the walls' material entries, cities-and-landmarks.md 1.1) | `movzx edx, word [4*ecx + 0xd90e88]` at `0x75a5f5`, ecx = draw object `+0x4d4` | `[4*edx + 0xd90e60]` at `0x75a64a` | the style of the record's `+0x24` value (clamped 1-4 at creation: America, Asia, Africa, Europe in the table order of asset-pipeline.md 3.5); the TerrainFOW volume of the same style as t9 |
 
 The table is `0xd90e4c + type * 0x14 + style * 4` with Buildings = type 3 (asset-pipeline.md 3.5), so `0xd90e88` is
-Buildings Generic. **Bytes**: on c5h-d's install (test copy, Vibrant Textures present) the five
+Buildings Generic. **Bytes**: on c5h-d's install (Goldberg copy, Vibrant Textures present) the five
 `Assets/colorkeys/Buildings_<Style>_ColorKey.tga` files are byte-equal (SHA-256 `baf5e23ad8d86009...`, also equal to
 `Terrain_{Generic,America,Asia}`), and the five TerrainFOW files are byte-equal (`fc9b869406264f62...`), as 4303 found on
 ten installs (terrain-surface.md 12.2). So the server's `InstallInputs` (t6 = `Buildings_Generic_ColorKey.tga`, t9 =
@@ -3393,7 +3391,7 @@ can stall the thread.)*
   code whose behaviour changed) do not run there (11.4); `ModelsOptions`' hold default is read only by them. No bundle
   member and no `render_config` key changed; the scene library was not re-run [C, by construction].
 
-### 16.5 Live (c5h-d, F:, EXE build 4390913 stamp 0x546CD0A8; 2026-11-21 13:04-13:23 EST) [L]
+### 16.5 Live (c5h-d, F:, Goldberg, EXE build 4390913 stamp 0x546CD0A8; 2026-11-21 13:04-13:23 EST) [L]
 
 Grant MC-B 12:42 (window until 13:45). Layout: `server/evidence/0600/lay.py` prep with this branch's release server.exe
 (`cb193a97...`) and proxy (`0b099198...`), the stage layout's composite (`x64-1b87dd18-pa4c1c84`, `f8f44aa2...`); a TEST
@@ -3560,7 +3558,7 @@ left open until the replay (17.8) is a recorded camera jump of more than a quart
 
 ### 17.5 Live on build 4390913: the fault and the fix (c5h-c, 2026-11-21 17:52-18:24 EST) [L]
 
-Instance c5h-c (C:, mods form, EXE build 4390913 stamp 0x546CD0A8, Vibrant Textures), MC-B grant #9611. Save:
+Instance c5h-c (C:, Goldberg, mods form, EXE build 4390913 stamp 0x546CD0A8, Vibrant Textures), MC-B grant #9611. Save:
 copy `C5H-0652-L43` of `HI-0580-LARGE-M43-SCENE` (`96b54368...`). Driver: scratch `C:/c5-64bit-work/0652/live.sh`
 (0649's newb.sh method). Stock: the instance DLL set to the 43-civ instance-aware `i0ship-f33fc46a-m43-ia`
 (`ba520010...`), put back to `e589306e...` after. Product: the 0.1b rehearsal 43-civ TEST installer
@@ -3594,7 +3592,7 @@ and the fix draws the models from both sides of the seam. (The far views' models
 
 ### 17.6 The acceptance pair on build 26577625 (c5h-new-b, 2026-11-21 18:25-18:38 EST) [L]
 
-Instance c5h-new-b (C:, mods form, Steam build 26577625, Vibrant Textures), MC-B's (C) window. The same save
+Instance c5h-new-b (C:, Goldberg, mods form, Steam build 26577625, Vibrant Textures), MC-B's (C) window. The same save
 copy, driver and installer as 17.5 (the installer laid m43 / i3 / mods form, exit 0; installed `VP64/server.exe`
 `f946bd10...`, composite `db4bcd44...`, manifest `747dfb01...`, all three backed up and put back by hash); the after arm
 only (the before state is 0649's run of 21.5 in `terrain-decals.md`, the same layout and server): server.exe
@@ -3692,7 +3690,7 @@ lag as at the edge of any pan.
 At the tests' own view (half-width about 717 world units, W / 4 = 1,392), a far jump always moves the old models off
 screen.
 
-**Live on build 4390913 (c5h-a, C:, mods form, Vibrant Textures; MC-B GO #10158, 2026-11-22 09:17-09:33)
+**Live on build 4390913 (c5h-a, C:, Goldberg, mods form, Vibrant Textures; MC-B GO #10158, 2026-11-22 09:17-09:33)
 [L], DIAGNOSTIC.**
 - Save: 4985's Tiny kit copy `C5H-4985-SMKK_0009` (`74fc7428...`, 56 columns, W = 3,583, W / 4 = 896).
 - Product layout: this branch at 76f18b115 on the 0.1b pins (server.exe `8e67e742...`, composite `b439ed3b...`), laid
@@ -3858,7 +3856,7 @@ position. Drivers that compare cameras should compare the position or the view r
 > that frame shows NO fog at all (its fog mask is empty), not the old view's fog; the purple is open-sea tiles in the
 > terrain's material fallback colour. Fixes: tickets 0665 (F1) and 0666 (F2).
 
-Instance c5h-new-a (C:, mods form, Steam build 26577625, Vibrant Textures), MC-B's GO of 04:23 (grant #10043).
+Instance c5h-new-a (C:, Goldberg, mods form, Steam build 26577625, Vibrant Textures), MC-B's GO of 04:23 (grant #10043).
 Layout: 4985's build of main 328fd71f3 on the 0.1b pins (server.exe `9286e3e5...`, composite `f6c73a9f...`; main
 9bbad438a differs only in the road extras, default off), laid by `lay.py prep` + `helper on` (not the installer), backed
 up and restored by hash (`restore ok`, saves put back, `provision.py verify --quick` 0, released 04:41). Save: the 4985

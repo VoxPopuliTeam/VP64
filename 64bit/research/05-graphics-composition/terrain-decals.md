@@ -195,7 +195,7 @@ handles are per session (the same texture has handle 1975 in one process and 176
 variant category, or for a direct key "direct-n", the n-th direct key in handle order (the class sizes show the order
 is the same in both sessions).
 
-Instance c5h-i (F:, VT installed as on every pool instance, D94), DLL i2-shell-test-26234371 (deps/
+Instance c5h-i (Goldberg, F:, VT installed as on every pool instance, D94), DLL i2-shell-test-26234371 (deps/
 i2-shell-test.lock, SHA-256 EB8D26C0...BE932) in both arms, so the arms differ only by config: **stock** = the
 instance's own `[DisableSystems]` (OverlayDebug, ColorKeyEdit off) and no marker; **D33** = `darkred.py config --arm
 d33` (OverlayDebug, Decal, Forest, River, Combat, Particle, Projectile, FOW, FluidFOW, YieldIcons, DistanceFog,
@@ -328,7 +328,7 @@ read only; behaviour in words, D83), `[I]` inferred.
 
 ### 4.0 Set-up and captures [L]
 
-- Test instance c5h-g (F:, pool claim `0166-4109`), CP/VP/EUI, 32-bit DLL pin `i0ship-26234371-ia` (3C2F47DA...),
+- Goldberg instance c5h-g (F:, pool claim `0166-4109`), CP/VP/EUI, 32-bit DLL pin `i0ship-26234371-ia` (3C2F47DA...),
   stock `config.ini` (terrain pass on, no D33 key, no viewmask marker), RenderDoc 1.47 preloaded by the harness, frame
   cap 30, 2554 x 1411, RTX 4080 (the workstation's driver as of 2026-11-15). Save `C5H-0166-TINY_SETUP` (copy of
   `C5H-3000-TINY-SETUP`, SHA-256 8ce90063..., Tiny 56 x 36, turn 18; 4 farms, 10 roads, 3 railroads, 21 other
@@ -948,7 +948,7 @@ CPU line; the suite is now 22 tests. Results 2026-11-15 04:38-05:01 (`shell/evid
 
 ### 9.3 Live: the image against the census, a road (2026-11-15) [L]
 
-Instance c5h-i (F:, VT installed, D94), **in-process route**: the pinned shell test DLL
+Instance c5h-i (Goldberg, F:, VT installed, D94), **in-process route**: the pinned shell test DLL
 `i2-shell-test-26234371` (deps/i2-shell-test.lock, SHA-256 EB8D26C0...) loads the composite through
 `crashlogs\shell.helper`; D33 by `darkred.py config --arm d33` (config.ini + viewmask marker `clear=0x1`); the composite
 of `shell/build.cmd` (this branch) in `mode=passthrough` with `tap`, `bake_tap`, `water_tap`, `overlay_tap` 0 and
@@ -1074,7 +1074,7 @@ Task 4110, 2026-11-15 04:16-05:10 EST, branch `task-4110-tap-split-research`. Co
   third change exactly; the next build finds the same set ("no change of the content set"), no generation 2.
   Before the read split, the largest Present was a batch read of 1.4-2.7 ms (the vertex hash of ~0.33 MB per batch);
   after it, the largest steps are 0.1-0.35 ms on the host.
-- **Live** [L, indications, COMMON 23]: c5h-i (F:, VT installed, D94), route as 9.3 (the pinned shell test DLL
+- **Live** [L, indications, COMMON 23]: c5h-i (Goldberg, F:, VT installed, D94), route as 9.3 (the pinned shell test DLL
   `i2-shell-test-26234371` EB8D26C0..., D33 by darkred.py, the composite in passthrough with the other taps off,
   `decal_budget_ms=2`, no server: the driver makes the main section and acknowledges as the server would), save
   `C5H-0166-HUGE_0350`; arm **before** = 4102's tap (`epic-0166-decals` e2cc0123, composite B162935D...), arm **after**
@@ -1527,7 +1527,7 @@ Task 4105, 2026-11-15 04:16-05:20 EST, branch `task-4105-decal-wiring` (from `ep
 
 ### 12.6 Live: a joined load of Tiny on the product path, and a road (2026-11-15 04:55-04:59) [L]
 
-Instance c5h-g (F:, VT installed, D94), save `C5H-0166-4105-TINY` (copy of `C5H-0166-TINY_SETUP`, 8ce90063...,
+Instance c5h-g (Goldberg, F:, VT installed, D94), save `C5H-0166-4105-TINY` (copy of `C5H-0166-TINY_SETUP`, 8ce90063...,
 turn 18, 56 x 40 plots), driver `shell/evidence/0166/4105/live_4105.py` (run_3308's prep and restore; product path:
 `ServerRenderer = 1`, the composite beside the proxy with its manifest, D33 minus Overlay, ring + fence, lockstep, depth;
 the shipped composite ini, `decal_tap=1`; server.cfg written by the proxy, `render_decals` at its default). Builds: the
@@ -1570,7 +1570,7 @@ Task 4106, 2026-11-15 04:16-05:05 EST (worker 4106, branch `task-4106-decal-comp
 
 ### 13.1 Recording [L]
 
-- One **stock** session per save on c5h-i (F:; install with VT, folder hash `45b3b43359279105` by 9047's
+- One **stock** session per save on c5h-i (Goldberg, F:; install with VT, folder hash `45b3b43359279105` by 9047's
   `vthash.py`, TerrainDef.csv `ce16f7e0...`, the same as 9047's), the owner's workstation, RTX 4080, driver 32.0.16.1088.
   Pinned shell test DLL `i2-shell-test-26234371` (SHA-256 `eb8d26c0...`; loads the composite through
   `crashlogs/shell.helper`), game config stock (no darkred, no viewmask marker: the EXE bakes and draws its own decals,
@@ -1760,7 +1760,7 @@ and asserted by its tests, or read in the EXE's code (behaviour only, D83).
   `srvrender::DecalAreaAt` (the bit, else 4105's rule "the tile has decals"), `DecalChange::areaTiles` (tiles whose
   state changed between the previous set and this one: the bits, or the rule where one side has no block), counters
   `areaSets`, `areaTilesChanged`, `areaSet`. The .dtap file form carries the block unchanged (the image bytes).
-- **Live, stock** [L, 2026-11-15 05:43-05:55, c5h-f (F:, VT present), pinned shell test DLL
+- **Live, stock** [L, 2026-11-15 05:43-05:55, c5h-f (Goldberg, F:, VT present), pinned shell test DLL
   `i2-shell-test-26234371` (eb8d26c0...), stock game config, the composite of this branch (4bd5cd65...) in passthrough
   with `bake_tap`, `decal_tap` on; driver `shell/evidence/0166/4111/live_4111.py` = 4106's driver with this task's
   folders; saves `C5H-0166-4111-TINY_0008` (b2ceb663..., = 4106's) and `C5H-0166-4111-HUGE_0350` (c499d3c6..., =
@@ -1971,7 +1971,7 @@ instruction with the operand 0x300 listed and the tile-object ones kept):
 **Live [L]** (`run_0367.py`, `load_watch.py`: ReadProcessMemory only, no debugger: every 0.05 s on Tiny / 0.25 s on
 huge the pointer, the renderer's frame counter `[0x3010570]+0x33F74` (the value 0x4387D0 stamps into +0x1CC), the decal
 counter signal of 5.2 and, while the pointer is set, every tile's +0x300 and +0x1CC; a decal census whenever the signal
-moved, at most every 0.2 s / 1 s; at the end `layer_probe` and `decal_probe`'s census). Instance c5h-f (F:,
+moved, at most every 0.2 s / 1 s; at the end `layer_probe` and `decal_probe`'s census). Instance c5h-f (Goldberg, F:,
 VT present), the pinned shell test DLL `i2-shell-test-26234371` (eb8d26c0..., the DLL that applies D33's viewmask
 marker; 4111's D33 run used it), CP/VP/EUI, no composite; copies `C5H-0367-TINY_0008` (b2ceb663..., = 4106's and 4111's)
 and `C5H-0367-HUGE_0350` (c499d3c6...); stock = the instance's own config, D33 = `darkred.py config --arm d33`; files
@@ -2071,7 +2071,7 @@ at the hand-back). Marks as above.
 
 ### 15.0 Method (written before the results)
 
-- **D, the parity pair** (0178's method, `proxy-design.md` 24.5): `live_4112.py parity` on a test instance on the
+- **D, the parity pair** (0178's method, `proxy-design.md` 24.5): `live_4112.py parity` on a Goldberg instance on the
   product path of 12.6 (run_3308's prep: `ServerRenderer = 1`, the composite beside the proxy with its manifest, D33 by
   `darkred.py` minus Overlay, ring + fence, lockstep, depth; the composite's shipped ini; WhiteFogMask at its default 1,
   D136), save `C5H-0166-4112-TINY` (a copy of `C5H-0166-TINY_SETUP`, 8ce90063..., turn 18), the same build in every arm.
@@ -2162,7 +2162,7 @@ The four failures are timing assertions on the loaded machine, in tests outside 
 
 ### 15.3 D: the parity pair [L, 2026-11-15]
 
-Instance c5h-g (F:, VT installed, D94), the product path of 15.0; save `C5H-0166-4112-TINY` (8ce90063...,
+Instance c5h-g (Goldberg, F:, VT installed, D94), the product path of 15.0; save `C5H-0166-4112-TINY` (8ce90063...,
 turn 18); 30 AI turns, 18 -> 48; machine with 8-9 heavy jobs of other teams (quietlock not quiet; no timing is claimed).
 Driver `live_4112.py parity --orders --grant-wheel`, chain `parity_chain.sh`, comparison `eq_pair.sh`; results
 `F:/c5-64bit-work/0166/4112/tiny/<arm>/` (`arm.json`, `stats-load.txt`, `stats-end.txt`, logs) and
@@ -2201,7 +2201,7 @@ Arms 07:16-07:39 (fin), 06:50-07:15 (pre); every arm rc 0, the harness's stop rc
 
 ### 15.4 E: 30 AI turns on the huge save, decals on against off [L, 2026-11-15]
 
-Instance c5h-e (F:, VT installed), the product path of 15.0, save `C5H-0166-HUGE_0350` (c499d3c6...), turns
+Instance c5h-e (Goldberg, F:, VT installed), the product path of 15.0, save `C5H-0166-HUGE_0350` (c499d3c6...), turns
 350 -> 380 (30 AI turns), driver `live_4112.py turns` (run_3308's run: memory after the load and per turn, the
 composite's lockstep per turn; `esum` and `e_table.py` for the figures, `gen_timeline.py` for the per-generation
 latency); results `F:/c5-64bit-work/0166/4112/huge/<arm>/` (`out/run.json`, `esum.json`, the logs) and
@@ -2596,7 +2596,7 @@ committed); suite builds on `C:/c5-64bit-work/0166/4113/<pass>` (removed at the 
 
 ### 17.3 The obelisk ground (16.4): the stock record, and when stock re-bakes its tiles [L, 2026-11-15]
 
-Set-up: test instance c5h-g (F:, VT installed, D94), the pin `i0ship-26234371-ia` (3C2F47DA...), CP/VP/EUI, stock
+Set-up: Goldberg instance c5h-g (F:, VT installed, D94), the pin `i0ship-26234371-ia` (3C2F47DA...), CP/VP/EUI, stock
 `config.ini` (terrain pass on, `darkred.py config --arm stock`, no viewmask marker), RenderDoc 1.47 preloaded through
 the harness's wrapper (0302's, built in this worktree), frame cap 30, 2554 x 1411; save `C5H-0166-4113-TINY` (a copy of
 `C5H-0166-TINY_SETUP`, 8ce90063..., turn 18, 56 x 36). Instance set-up and restore: `setup_inst.sh` / `restore_inst.sh`
@@ -2812,7 +2812,7 @@ a large decal is its node index with bit 31 set.
 
 ### 18.5 Live: fresh stock recordings, the walk block against the EXE's index [L, 2026-11-15 13:59-14:14]
 
-4106's method (13.1): c5h-f (F:, VT present, D94), claimed by 0366; the pinned shell test DLL
+4106's method (13.1): c5h-f (Goldberg, F:, VT present, D94), claimed by 0366; the pinned shell test DLL
 `i2-shell-test-26234371` (eb8d26c0...), stock game config (no darkred, no viewmask marker), CP/VP/EUI; the composite of
 this branch (`shell/build.cmd`, the tap of d0190ece, unchanged since; shell_composite.dll `0c690232...`) in passthrough with `tap=1
 tap_byte_layer=1 bake_tap=1 decal_tap=1`, the other taps off, `lockstep=0`, main section `Local\VPShellSection_0366` made
@@ -3223,7 +3223,7 @@ How many had a bake on the live load: 20.4.
   (OK in 160 s), the layout = the pinned `x64-04b1211b-pfdee656/bin` (DLL 29F58E17...) with this server.exe, the
   composite `shell\build.cmd`, c5render, the checker (`recorder_test`) and the player (`sceneshot`, smoke OK). SHA-256:
   server.exe e3efadcd..., proxy 1ee4b4bb..., composite 8fd17453..., recorder_test 87b7de60..., sceneshot 6aca999b....
-- **Recording** (c5h-g on F:, VT present, claimed by 0393): 3904's `recorder_live.py` on the product path
+- **Recording** (c5h-g, Goldberg on F:, VT present, claimed by 0393): 3904's `recorder_live.py` on the product path
   (ServerRenderer = 1, D33 with Overlay on, `render_decals` / `render_shadow` / `render_ice` / `render_fow` 1), save copy
   C5H-0301-HUGE_0350 of c5h-g's C5H-VP8P-HUGE_0350 (c499d3c6...), `--after 900 --frames 8 --dump all`. In game 04:28:24;
   bundle `C5H-0301-HUGE_0350_20261116-042357_workstation`: format version 3, frames 1659-1788, 8 dumped at 2554 x 1411,
@@ -3408,7 +3408,7 @@ wrapped map where a route runs to the last column), seen on two maps, rare per s
 
 ### 21.5 Live: the save loads on build 26577625 with the fix [L, 2026-11-21 16:06-16:15 EST]
 
-Instance c5h-new-b (C:, mods form, Steam build 26577625, Vibrant Textures), player's state = the 5.4.8 tag's
+Instance c5h-new-b (C:, Goldberg, mods form, Steam build 26577625, Vibrant Textures), player's state = the 5.4.8 tag's
 43-civ DLL `01451bd7...` (`set-dll`), the rehearsal's 43-civ TEST installer (`VP64-Patch-0.1b-rehearsal-for-VP5.4.8-TEST.exe`,
 `42497629...`; "install 0.1b-rehearsal (m43, i3, mods form)", exit 0), then the installed `shell_composite.dll`
 (`db4bcd44...`) replaced by this branch's build (`9714fb42...`) and the `composite` line of `shell_composite.sha256`

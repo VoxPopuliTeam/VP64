@@ -186,7 +186,7 @@ in process through `VirtualQuery` first, so an unreadable page is a mismatch, ne
 
 **Every consumer rebases on the running module's base** [C, code read by the third lead-0590 on the merged state
 f21029f6a, 2026-11-20 05:55 EST; prompted by epic 0042's spike 4798, which saw build 4390913's EXE loaded at base
-0x00970000 on a test instance and crashed a prototype that used a 0x400000-based VA unrebased]. The table holds VAs
+0x00970000 on a Goldberg instance and crashed a prototype that used a 0x400000-based VA unrebased]. The table holds VAs
 at ImageBase 0x400000; the EXE is relocated live, so no table value may be used as a pointer. Checked: `VpExeRebase` /
 `VpExeAddr` (`va - VPEXE_IMAGE_BASE + moduleBase`), `ProxyExe::Addr`, `ShellExeAddr` and `ShellExeLay`, exe_camera.h's
 `VPExeCheckSigs` / `VPExeLaySigs` (own constant `VPCAM_IMAGE_BASE`; corrected 2026-11-24, ticket 0603: that constant and
@@ -1076,7 +1076,7 @@ branch at 02:40 (not used).
 
 ### Not verified (2026-11-20)
 
-- No live run on either build: the taps ran only on fake images and the stand-in hosts (the end smoke on a test
+- No live run on either build: the taps ran only on fake images and the stand-in hosts (the end smoke on a Goldberg
   instance is optional and MC-B's).
 - `shell/tests/unit_filter_host.cpp` (`--fake-exe`) still lays out a build-4390913 image of its own; making it table-driven
   needs 4964's camera conversion (the composite validates the fake image with `exe_camera.h`'s patterns first).

@@ -558,7 +558,7 @@ ASan, its runner 6/6, seed allocator, feed, remote feed (stand-in DLL) plain + A
 plain + 47 ASan, water scene 19 + 19 ASan, render units + unitanim 24/24 plain + ASan; 0 ASan reports.
 *Corrected 2026-11-16 (ticket 0443):* `c5r_units_test_model` skipped on the pool installs because VP's knight_turkey.gr2 is in the instance's MODS, not in the install, and the test read the install only. Since 0443 (`render/tests/units/units_mods.h`, `unit-renderer.md` 10.1's file table) it reads a pool instance's MODS folders (every folder, from `<install>/../instance.json`'s `user_dir`) and runs: 11 run, 0 skipped on all nine pool installs c5h-a..i [L, 2026-11-16]; the units + unitanim suites 29/29 plain on c5h-d and on the default copy and 29/29 under MSVC ASan on c5h-d, 0 skipped, 0 ASan reports (with VP's files found, `test_art_cache` took 191 s and `test_pose_catalogue` 321 s under ASan on the busy workstation). (Was: "skips on the pool installs (knight_turkey.gr2 absent; untouched test)".)
 
-**Live on the product path [L]** (2026-11-16 02:16-02:29 EST, pool instance c5h-d (F:, Vibrant Textures
+**Live on the product path [L]** (2026-11-16 02:16-02:29 EST, pool instance c5h-d (Goldberg, F:, Vibrant Textures
 present), claimed by 0375; layout: the pin layout `x64-04b1211b-pfdee656`'s bin (DLL 29F58E17...) with server.exe of
 this branch (run 3: FF368B69... at e64d6897, run 4: 17BDF4D1... at 1b4798b3, `dirty=0`), proxy 7A193D95... / 373DBBD2...,
 composite 5F38A59D...; ServerRenderer = 1, D33 with Overlay on, `vpproxy.ini server_cfg_extra=` (TEST ONLY, issue 0307:
@@ -613,7 +613,7 @@ all three: `server/evidence/0375/4461/build_4461.sh` (03:08-03:15 EST): server.e
 `repo_dirty=0`, release, the fork at the pin 04b1211b8 by `git archive`, 9045's build_all deps), proxy 88860726..., vp64helper
 7D251B12..., composite 302D135C..., in the pin layout `x64-04b1211b-pfdee656`'s bin (x64 DLL 29F58E17...). Run data on
 `F:/c5-64bit-work/0375/4461/`; drivers in `server/evidence/0375/4461/`.
-- **Method, F (1)** (`parity_4461.sh`, 0178's method as 0168/3957's `parity.sh`): pool instance c5h-e (F:, VT
+- **Method, F (1)** (`parity_4461.sh`, 0178's method as 0168/3957's `parity.sh`): pool instance c5h-e (F:, Goldberg, VT
   present), product path by 4460's prep (`live_4461.py prep --kind tiny`), Tiny copy `C5H-0375-4461-TINY_0018` of
   `C5H-3000-TINY-T0018` (E337244C), two arms of `proxy/tools/live/arm.py` (30 AI turns each with the harness checklist, the
   shipped composite ini), **u1** = vpproxy.ini `server_cfg_extra=` naming only `render_units=1`, **u0** = only
@@ -829,7 +829,7 @@ all three: `server/evidence/0375/4461/build_4461.sh` (03:08-03:15 EST): server.e
   `logcount.py` (LOUD lines by kind, FeedOutOfOrder, every KnownCreation line, the `units 1s` fields `fog=` and
   `fog_hidden=`). Expected: every unit equal at every check (4458's 6 carried differences of turns 29 and 35 gone by
   rule (d)), 0 FeedOutOfOrder, 0 KnownCreation, `fog=on` with `fog_hidden` > 0 while other players' units stand in the fog.
-  **Result [L] (2026-11-16 07:39-08:09 EST, pool instance c5h-f (F:, VT present), claimed by W-4465):**
+  **Result [L] (2026-11-16 07:39-08:09 EST, pool instance c5h-f (F:, Goldberg, VT present), claimed by W-4465):**
   - **30 AI turns (18 -> 48), a check after each: 30 checks, 1,949 unit comparisons, 1,949 equal, 0 differences**, no
     key on one side only, the Lua unit list equal to the reader's and to the server's table at every check (load 35/35;
     `server/evidence/0375/4465/checks_total_c30.txt`). The AI turns are deterministic (12.7.10): 4458's episodes came
@@ -901,7 +901,7 @@ all three: `server/evidence/0375/4461/build_4461.sh` (03:08-03:15 EST): server.e
   its runner 7 plain and ASan (ASan line: see the F (3) item's correctness row). **Indication** (workstation, COMMON 23,
   not a result): the catalogue scene's pose requests 27 ms per frame against 63-67 ms by the per-mesh path (229 units,
   1,635 requests per frame); the old tree's own module 69-81 ms in the same file.
-- **F (2) rerun (4466) [L] (2026-11-16 07:14-07:45 EST, pool c5h-g (F:, VT present), `huge_4466.sh` = 4461's F2
+- **F (2) rerun (4466) [L] (2026-11-16 07:14-07:45 EST, pool c5h-g (F:, Goldberg, VT present), `huge_4466.sh` = 4461's F2
   step through `live_4466.py run-plain`).** Build `build_4466.sh` (07:05-07:13): server.exe **06BEC3C5** (repo 66891da69 =
   the team branch after the fix wave 4462-4464, `repo_dirty=0`, release; the art cache, no pose memo: the memo changes no
   row, previous item), proxy 468B4C74, composite ADEB3C11, the pin layout `x64-04b1211b-pfdee656` (x64 DLL 29F58E17).
@@ -1099,7 +1099,7 @@ all three: `server/evidence/0375/4461/build_4461.sh` (03:08-03:15 EST): server.e
     (`ClipGraphFactory::readDurations`, the same read as bind's) and the render thread seeds the factory before the
     scene is ready (`seed`); bind reads only what it lacks (`lazyReads`, in the first-frame line).
   - **Item 3 (b): the huge save with `render_units=1`, three launches on the final build [L]** (server.exe 7D455FE7 =
-    a669d00d, x64 DLL 29F58E17, proxy 58FD046A, composite 33605D7D; pool c5h-d (F:, VT present), 13:52-14:12
+    a669d00d, x64 DLL 29F58E17, proxy 58FD046A, composite 33605D7D; pool c5h-d (F:, Goldberg, VT present), 13:52-14:12
     EST, `huge_4468.sh c5h-d 3 1 2 huge2`: prep with `render_units=1` only, each run a fresh launch of the copy
     `C5H-0375-4468-HUGE_0350` (C499D3C6) through the load, the unit scene ready, camera 1 of DoD E (85, 31), the
     harness's stop; restore by SHA-256 ok, `provision.py verify` 0; `start_check.py` per render.log):
@@ -1227,7 +1227,7 @@ all three: `server/evidence/0375/4461/build_4461.sh` (03:08-03:15 EST): server.e
     names per roll, the graph's input look-ups by name, two walks per ECComplete, program copies, per-mesh mask
     resolves), byte-equal; `unit-controller.md` 19 has what moved and the live series.)*
 - **The era rule and the embarked art live (4469, 2026-11-16, branch `task-4469-era-embarked`) [L; pictures DIAGNOSTIC].**
-  Pool instance c5h-e (F:, VT present), claimed by W-4469 11:07, released 12:12; drivers
+  Pool instance c5h-e (F:, Goldberg, VT present), claimed by W-4469 11:07, released 12:12; drivers
   `server/evidence/0375/4469/` (`build_4469.sh`, `run.sh`, `live_4469.py` plan1 / plan2 / plan2b, `lua/`); save copies
   `C5H-0375-4469-CAT_0009-r1` / `-r2` of `REL548-TINY_0008` (b2ceb663); both restores by SHA-256 ok, `provision.py
   verify` 0, leftovers clean.
@@ -1347,7 +1347,7 @@ checks, 0 failed; `test_remote_feed` 140 checks, 0 failed (each runner's negativ
 `test_scene_units` 42/42 (peak commit 1,195 MB) and its runner 7 passed, `test_feed` and `test_remote_feed` all checks
 passed with the canary caught; 0 skipped anywhere.
 
-**The coverage scene live, product against stock (2026-11-16, c5h-g, F:, VT present; DIAGNOSTIC pictures)
+**The coverage scene live, product against stock (2026-11-16, c5h-g, F:, Goldberg, VT present; DIAGNOSTIC pictures)
 [L].** Drivers `server/evidence/0439/` (`build_0439.sh`, `cover.sh` -> `live_0439.py` over 0375's `live_4465.py`,
 `cover_arm.py`, `lua/*.lua`, `cover_compare.py`). Build: server.exe f2c3f340 (repo 0d0f414c4, release, the x64 pin
 04b1211b8 with 0325's deps-release), proxy 645262a8, composite 9ed3dff5, the pin layout `x64-04b1211b-pfdee656`'s bin;
@@ -2154,7 +2154,7 @@ What was built differs from the table above in these points (the table is the C1
 
 ### 11.2 DoD B live: the server's dump against the replay of its recording (4456, 2026-11-16 03:54-04:51 EST) [L]
 
-**Setup.** Pool instance c5h-b (C:, Vibrant Textures present), claimed by 0375; the product path as 4460's
+**Setup.** Pool instance c5h-b (Goldberg, C:, Vibrant Textures present), claimed by 0375; the product path as 4460's
 (`server/evidence/0375/4456/live_4456.py`, prep/restore of `live_4460.py`: ServerRenderer = 1, D33 with Overlay on,
 vpproxy.ini `server_cfg_extra=` TEST ONLY); pin layout `x64-04b1211b-pfdee656` bin (DLL 29F58E17...) with server.exe of
 `task-4456-controller` (run 1 CC9AC859..., runs 2-3 E6BF45CC...), proxy of the same build, composite 7A59FFCE...;
@@ -2464,7 +2464,7 @@ that dump per plot with 4458's capture of the same state (`drawn_rerun.py`, 4458
 EXE's instances per plot); item 3 compares the pictures (`e_compare.py`: figures, the 40 px band around them where the
 reflection lands, open water; J1 and J0 against S with S's own A2 as the ceiling; the reflection's signal A - B per arm).
 
-Runs (2026-11-16, pool instance c5h-f, F:, VT present): J1 08:11-08:18, J0 08:18-08:26, S 08:26-08:33 EST
+Runs (2026-11-16, pool instance c5h-f, F:, Goldberg, VT present): J1 08:11-08:18, J0 08:18-08:26, S 08:26-08:33 EST
 (`e.sh`); **J2** 08:33-08:44 (`era.sh`: J1's settings again with `render_test_units_dump_max=1000000`, then the era steps
 of 3.4). Every product arm's restore by SHA-256 ok and `provision.py verify` 0; the stock arm's standard files restored
 by hash, verify clean; the save copies removed. In every arm the four water plots and the units' ids came out the same
@@ -2549,7 +2549,7 @@ takes in the figure and the strongest part of its reflection; the band = 2-40 px
 Branch `task-0442-units-doe-diagnostics` (account B), main 27785c80f. Build `server/evidence/0442/build_0442.sh`:
 server.exe ec91e1cd, proxy 414b707c, composite 54602782 over the pin layout `x64-04b1211b-pfdee656`'s bin (repo
 27785c80f, release, the x64 pin 04b1211b8). Stock = the 32-bit pin `i0ship-26234371-ia`. Pool instance c5h-g (F:,
-VT present), `provision.py align548` and `verify` rc 0 first (MC #2549); every arm restored by SHA-256 and
+Goldberg, VT present), `provision.py align548` and `verify` rc 0 first (MC #2549); every arm restored by SHA-256 and
 verified 0. Drivers `server/evidence/0442/` (`live_0442.py` over 4465's `live_4465.py`, `scene_arm.py`, `tiny.sh`,
 `huge_0442.py`, `huge.sh`, `s18_arm.py`, `s18.sh`, `chain.sh`, `lua/`), analysis `render/evidence/0442/`; data
 `F:/c5-64bit-work/0442/`. Every picture is a diagnostic: the product arm runs in **state (ii)** (`[DisableSystems]
@@ -2726,7 +2726,7 @@ inject exits 1), MSVC ASan 141 checks 0 failed, no report.
 **The live check [L], drivers `server/evidence/0449/`** (`build_0449.sh`, `live_0449.py` over 0442's `live_0442.py`,
 `scene_0449.py`, `run_0449.sh`, `head_compare.py`, `record_0449.sh`, `lua/`): build of 2026-11-16 22:50-22:55 EST,
 server.exe 3ec6ef65 (repo 628c3ca38, release, x64 pin 04b1211b8), proxy c04eb6f0, composite dc13c8dd over the pin layout
-`x64-04b1211b-pfdee656`'s bin; stock = the 32-bit pin `i0ship-26234371-ia`. Instance c5h-g (F:, VT): MC
+`x64-04b1211b-pfdee656`'s bin; stock = the 32-bit pin `i0ship-26234371-ia`. Instance c5h-g (F:, Goldberg, VT): MC
 #2549's `align548` rc 0 and `verify` rc 0 before, the product arm restored by SHA-256 (`backup_restore_ok` true,
 `provision_verify_rc` 0), `verify` rc 0 at the end, claim released. Save: a copy of 0442's `REL548-TINY_0008` (B2CEB663,
 turn 9, Polynesia), the save of the ecd9 case; quick movement **on** (the launch reports `quick_movement: true`; the
@@ -3030,7 +3030,7 @@ Results: 17.5.
 **Setup.** Driver `server/evidence/0040/5/live_4755.py`, run by `run_live_4755.sh c5h-c r1 3500`; 4754's product path
 (0375's prep through 4460's `prep_or_restore`: ServerRenderer = 1, the composite and its manifest, D33 with Overlay on,
 vpproxy.ini `server_cfg_extra=` TEST ONLY), the positions-only bridge by the TEST ONLY `VPPROXY_TEST_UI_POSITIONS=1`.
-Pool instance c5h-c (C:, Vibrant Textures present; claim W-4755; import wrapper reinstalled, 0473), save copy
+Pool instance c5h-c (Goldberg, C:, Vibrant Textures present; claim W-4755; import wrapper reinstalled, 0473), save copy
 `C5H-0040-4755-TINY_0018` of `C5H-3000-TINY-T0018` (E337244C), turn 18, player 0. Build (`build_4755.sh`, own inputs:
 the pin 04b1211b8 by git archive, a copy of 4662's deps-release) at 6a60f08ae: server.exe `49b9a4a4...`, proxy
 `4eaf2b3c...`, composite `3114706b...`, in the pin layout `x64-04b1211b-pfdee656`'s bin (x64 DLL 29F58E17...). server.cfg
@@ -3457,7 +3457,7 @@ behaviour is written here (D83). The DLL read at the x64 pin 4f4daac70.
 
 ### 18.2 What stock draws for a caravan, and the server at the same camera [L; DIAGNOSTIC]
 
-Runs 2026-11-17 17:52-18:12 EST on c5h-c (workstation, Vibrant Textures present; claim impl-B-0502), save
+Runs 2026-11-17 17:52-18:12 EST on c5h-c (workstation, Goldberg, Vibrant Textures present; claim impl-B-0502), save
 copy `C5H-0502-HUGE_0350` of `C5H-VP8P-HUGE_0350` (C499D3C6, turn 350, Egypt human), driver
 `server/evidence/0502/cams_0502.py` over 4758's (`chain_0502.sh`); stock = the 32-bit pin `i0ship-39f17f75-ia`; u1 = the
 product path with `[Renderer] ServerUnits = 1` built from this branch at 38373523c (server.exe d00fd9a2, proxy cc2195bd,

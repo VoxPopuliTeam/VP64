@@ -62,6 +62,14 @@ void Install(bool on, const char* offWhy);
 bool OnUnload(char* line, size_t cap);
 }
 
+namespace ProxyExeBox  // proxy_exe_box.h (ticket 5109, K46): the EXE's modal boxes for the server's install waits
+{
+typedef void (*LineFn)(const char* line);
+const char* Start(DWORD mainTid, LineFn log);
+void StopOrderly(char* line, size_t cap);
+bool OnUnload(char* line, size_t cap);
+}
+
 namespace ProxyPurity
 {
 // proxy_purity.cpp (issue 3503): the two loads of a pack=0 boot (issue 3504 calls them; not in proxy_purity.h)
@@ -2439,6 +2447,11 @@ void Shutdown()
 		// before the loader lock, joined on their handles; DllMain's detach then has nothing of theirs left to stop.
 		const std::string title = ProxyPack::StopTitleKeeperOrderly();
 		if (!title.empty()) Log("shutdown: %s", title.c_str());
+		{
+			char box[700];  // ticket 5109: the watch of the EXE's boxes
+			ProxyExeBox::StopOrderly(box, sizeof(box));
+			if (box[0]) Log("shutdown: %s", box);
+		}
 		char line[600];
 		ProxyShell::OnShutdown(line, sizeof(line));
 		Log("shutdown: worker threads: %s", line);
@@ -2925,15 +2938,36 @@ void* EngineResolve(vpipc::Handle h, uint32_t kind)
 	return const_cast<void*>(p);
 }
 
+// Ticket 5108: the engine utility's handle is never forgotten while the engine still holds the object. The EXE's engine
+// utility (vftable 0x9EA718) answers QueryInterface with `this` (++[this+4]) and its Destroy (slot 1, 0x4C0FB0) only
+// decrements a count above 1 and never frees; the object lives until the EXE's SetEngineUtility (0x42E810) after
+// SetDLLIFace(NULL) (research/02-exe-internals/addresses.md). The server answers QueryInterface locally with the same
+// wrapper, so when the EXE calls SetDLLIFace again with the same utility (LoadCvGameCoreDLL's same-DLL path: a mod
+// activation on the VP modpack form), the DLL's Destroy of its old QueryInterface result (CvDllContext.cpp
+// SetDLLIFace) is a Destroy of the wrapper its new pointer is: forgetting the handle there left every later engine
+// utility call 'bad handle' (an empty map, the fog end, a divide by zero in getMinutesPlayed).
+volatile LONG g_engUtilKept = 0;
+
 void EngineForget(vpipc::Handle h)
 {
-	Lock l(g_lock);
-	if (!vpw::IsEngine(h.type) || h.id <= 0 || (uint32_t)h.id > g_eng.size()) return;
-	EngEntry& e = g_eng[h.id - 1];
-	if (!e.live) return;
-	e.live = false;
-	g_engIndex.erase(e.p);
-	g_engSlots.Free((uint32_t)h.id - 1);
+	const void* kept = NULL;
+	{
+		Lock l(g_lock);
+		if (!vpw::IsEngine(h.type) || h.id <= 0 || (uint32_t)h.id > g_eng.size()) return;
+		EngEntry& e = g_eng[h.id - 1];
+		if (!e.live) return;
+		if (g_engineUtility && e.p == static_cast<const void*>(g_engineUtility))
+			kept = e.p;
+		else
+		{
+			e.live = false;
+			g_engIndex.erase(e.p);
+			g_engSlots.Free((uint32_t)h.id - 1);
+		}
+	}
+	if (kept && InterlockedIncrement(&g_engUtilKept) <= 5)
+		Log("engine utility: a Destroy of the engine utility %p (handle {0x%08X, %d}) keeps its handle: the EXE never "
+		    "frees it before SetDLLIFace(NULL) (ticket 5108; %ld so far)", kept, h.type, h.id, g_engUtilKept);
 }
 
 const char* Intern(const char* s)
@@ -3394,6 +3428,8 @@ extern "C" ICvGameContext1* DllGetGameContext()
 				const Vp64Opt::ExtraState wheel = ProxyRtInt::ProxyOptions().Extra(Vp64Opt::kFixSmoothWheel);
 				ProxyWheel::Install(wheel.on, wheel.why == Vp64Opt::kExtraCategoryOff ? "EnableBugfixes = 0" : "FixSmoothWheel = 0");
 			}
+			// Ticket 5109 (K46): the watch of this (main) thread's modal boxes; the server's install waits leave their time out
+			Log("boot: %s", ProxyExeBox::Start(GetCurrentThreadId(), TitleLog));
 			// Ticket 0680: the patch runs: [Shell] WindowTitlePrefix in front of the game window's title (proxy_pack.h)
 			Log("boot: %s", ProxyPack::StartTitleKeeper(ProxyRtInt::ProxyOptions().WindowTitlePrefix(), 1000, TitleLog).c_str());
 		}
@@ -3438,6 +3474,10 @@ void DetachOnUnload()
 	{
 		char line[600];  // ticket 0755: the PeekMessageW import slot back to its previous value (nothing when not installed)
 		if (ProxyWheel::OnUnload(line, sizeof(line))) Log("detach: %s", line);
+	}
+	{
+		char line[600];  // ticket 5109: the watch of the EXE's boxes (nothing left when Shutdown stopped it)
+		if (ProxyExeBox::OnUnload(line, sizeof(line))) Log("detach: %s", line);
 	}
 	{
 		char line[400];  // ticket 4783 (MC #8582 condition 3): route S's Combat bit back as found

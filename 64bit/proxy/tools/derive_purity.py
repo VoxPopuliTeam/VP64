@@ -87,7 +87,12 @@ FORMAT_HEADER = '# vp64-purity 1'
 # move): the derivation keeps all 169 rows and drops none at each of the three commits (they change CvGame.cpp/.h,
 # CvLuaGame.cpp/.h and CvTeam.cpp, no audited row's cited text); nothing to re-audit by hand. Was
 # 79e4e810066d7a0c12007f0427eb7b93e28e54f0.
-AUDITED_AT = '126d6de1a5a19f3cd556a7045314a57be31c8ffa'
+# Re-baselined 2026-12-01 at the hotfix 0.1b6h1 pin d351d20b3 (ticket 0996's commit: CvDiplomacyAI.cpp, and six
+# Lua/CvLuaPlayer.cpp bindings guarded by a new IsLuaCivPlayerIndex; ticket 5087's pin move): the derivation keeps 168
+# rows and drops one, Player.IsMinorCivDisplayedQuestForPlayer, whose one citation of CvLuaIsMajorCivIndex and its
+# wrapper now holds the new function between them; re-audited by hand (both unchanged, still pure), the citation split
+# in two, `[cited at d351d20b3]`. Was 126d6de1a5a19f3cd556a7045314a57be31c8ffa.
+AUDITED_AT = 'd351d20b35da48724feca9b41e5b0059d3ade4a4'
 # One-off 9087 (D286): the lists of the VP 5.4.8 builds (proxy/model-vp-5.4.8, C5_VP_RELEASE=5.4.8) are audited at the
 # 5.4.8 pin (deps/vp-5.4.8/dll.lock); --make-baseline there uses this commit. Re-baselined 2026-11-27 at x64-548-backport
 # e11d5b9ef (1b87dd185 + 7 upstream crash fixes): the derivation keeps all 169 rows there, so beta 4's audit (1b87dd185,

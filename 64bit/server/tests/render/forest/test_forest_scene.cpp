@@ -1858,6 +1858,105 @@ bool WaitProgressCase(bool ids, ProgressKind kind, std::string& why)
 	return true;
 }
 
+// Ticket 5109 (K46): one wait (cut or ids, a 200-ms bound, reads not counted: C5_RENDER_LOAD_PROGRESS_PID=0) while the
+// EXE shows a modal box for 1.5 s (a box block in memory attached as the proxy's: srvbox::Attach; open from the wait's
+// start, its watch fresh at every step). The wait stands still while the box is up (one "the EXE shows a box" note naming
+// the wait), then ends 200 ms after the box is gone (not a progress hold: no 1-s hold after it), fatal once, the text naming
+// the box time not counted; one "showed a box" note.
+bool WaitBoxCase(bool ids, std::string& why)
+{
+	ProgressEnv env("0");
+	ForestFeatureIdsReset();
+	VPShellExeBox blk = {};
+	struct Restore
+	{
+		VPShellExeBox* b;
+		~Restore() { srvbox::Detach(b); }
+	} restore{&blk};
+	ForestSceneOptions o = Opts();
+	if(ids)
+	{
+		o.idsWaitMs = 200;
+		o.cutTap = false;
+	}
+	else
+	{
+		o.cutWaitMs = 200;
+		o.cutControlName = L"Local\\VPShellCutTapForestTest.box5109";   // ABSENT: no control block
+	}
+	Rig r(o, !ids, true);
+	CHECK(r.ok, "rig: " + r.why);
+	Target t;
+	CHECK(t.make(), "target");
+	ID3D11ShaderResourceView* ovl = Texture(0);
+	struct OvlBack
+	{
+		ID3D11ShaderResourceView*& s;
+		~OvlBack() { SafeRelease(s); }
+	} ovlBack{ovl};
+	r.f->setExePid(GetCurrentProcessId());
+	const char* want = ids ? "were not published within 200 ms of the first plot table" : "no cut-mask grid from the cut tap within 200 ms";
+	const char* waitName = ids ? "forest: the EXE shows a box (\"Texture Load Error\", box 1; its main thread stands in the box "
+	                             "until the player answers it): the feature-ids wait stands still"
+	                           : "forest: the EXE shows a box (\"Texture Load Error\", box 1; its main thread stands in the box "
+	                             "until the player answers it): the cut-tap wait stands still";
+	std::string w;
+	auto step = [&]() {
+		r.f->poll();
+		if(ids && !r.f->failed(w))
+			IdsStage(*r.f, t, ovl);
+		return r.f->failed(w);
+	};
+	LARGE_INTEGER q;
+	QueryPerformanceCounter(&q);
+	const int64_t openQpc = q.QuadPart;
+	auto write = [&](bool open) {
+		LARGE_INTEGER n;
+		QueryPerformanceCounter(&n);
+		VPShellExeBox s = {};
+		s.version = VPSHELL_EXEBOX_VERSION;
+		s.boxes = 1;
+		s.open = open ? 1u : 0u;
+		s.openQpc = open ? openQpc : 0;
+		s.closedTicks = open ? 0 : n.QuadPart - openQpc;
+		s.watchQpc = n.QuadPart;
+		strcpy_s(s.title, sizeof(s.title), "Texture Load Error");
+		VpExeBoxWrite(&blk, s);
+	};
+	write(true);
+	srvbox::Attach(&blk);
+	const ULONGLONG t0 = GetTickCount64();
+	while(GetTickCount64() - t0 < 1500)
+	{
+		write(true);
+		if(step())
+			break;
+		Sleep(40);
+	}
+	CHECK(!r.f->failed(w), "ended while the EXE showed a box, after " + S((long long)(GetTickCount64() - t0)) + " ms: " + w);
+	CHECK(CountLog(waitName) == 1, "no single note that the wait stands still (" + S(CountLog("the EXE shows a box")) + ")");
+	write(false);
+	const ULONGLONG closed = GetTickCount64();
+	while(GetTickCount64() - closed < 6000 && !step())
+		Sleep(20);
+	const ULONGLONG after = GetTickCount64() - closed;
+	CHECK(r.f->failed(w) && after >= 150 && after < 900 && w.find(want) != std::string::npos &&
+	          w.find("box(es) of the EXE not counted (ticket 5109)") != std::string::npos,
+	      "after the box closed (" + S((long long)after) + " ms): '" + w + "'");
+	CHECK(CountLog("forest: the EXE showed a box for ") == 1 && CountLog(ids ? "not counted in the feature-ids wait" : "not counted in the cut-tap wait") == 1,
+	      "the box's end note");
+	Fatal::Reset();
+	bool done = false;
+	ForestFatalStep(r.f.get(), &Fatal::Fn, done);
+	CHECK(Fatal::calls == 1 && Fatal::code == kForestFatalExitCode && Fatal::why == w, "fatal " + S(Fatal::calls));
+	ForestFeatureIdsReset();
+	printf("    info: %s wait: a box held 1500 ms not counted, ended %llu ms after it closed\n", ids ? "ids" : "cut",
+	       (unsigned long long)after);
+	return true;
+}
+bool CaseCutWaitBox(std::string& why) { return WaitBoxCase(false, why); }
+bool CaseIdsWaitBox(std::string& why) { return WaitBoxCase(true, why); }
+
 bool CaseCutWaitReads(std::string& why) { return WaitProgressCase(false, kReads, why); }
 bool CaseCutWaitTapMoves(std::string& why) { return WaitProgressCase(false, kOwn, why); }
 bool CaseCutWaitNoReads(std::string& why) { return WaitProgressCase(false, kNoReads, why); }
@@ -1965,6 +2064,8 @@ const Case kCases[] = {
 	{"ids_wait_reads", CaseIdsWaitReads},
 	{"ids_wait_ids_move", CaseIdsWaitIdsMove},
 	{"ids_wait_no_reads", CaseIdsWaitNoReads},
+	{"cut_wait_box", CaseCutWaitBox},   // ticket 5109
+	{"ids_wait_box", CaseIdsWaitBox},
 	{"wait_server_stall", CaseWaitServerStall},
 	{"factory", CaseFactory},
 };

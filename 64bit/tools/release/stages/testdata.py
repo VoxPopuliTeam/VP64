@@ -481,6 +481,8 @@ class Stage:
             d['options'] = self.base.raw['options']
         if 'purity_allowed_drops' in getattr(self.base, 'raw', {}):   # ticket 0574 (MC #7046)
             d['purity_allowed_drops'] = self.base.raw['purity_allowed_drops']
+        if 'pgo_commit_override' in getattr(self.base, 'raw', {}):   # ticket 5087 (MC #24930, #25525)
+            d['pgo_commit_override'] = self.base.raw['pgo_commit_override']
         d['notes'] = (f'candidate descriptor written by the testdata stage {now()}; loc_db is the base release\'s '
                       f'({self.base.tag}): the localization is not rebuilt per release yet (release-driver.md, 3501)')
         p = self.out / f'{self.tag}.json'

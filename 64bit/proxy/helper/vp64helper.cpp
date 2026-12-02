@@ -72,10 +72,11 @@
 //         in a stock session) changes nothing and has no Remove button: its words ask for a new installation. Stage
 //         exe-not-dx11 (ticket 0863: the DX9 or Touch EXE of a supported build) changes nothing and has no Remove button:
 //         its first line says the patch runs only in the DirectX 11 version and stays on. Every step is logged to
-//         <report>\helper.log. The EXE not ended within --deadline-s (default 180): nothing is restored and nothing is
-//         set, no Remove button, the popup says so (exit 3). config.ini not restorable (a switch-off stage): failed= is
-//         not written (exit 4). Exit 0 done, 1 the report folder is missing (the rest done), 2 usage. A Remove that fails
-//         does not change the exit code (the popup and helper.log say what failed).
+//         <report>\helper.log, through the report's privacy scrub (ticket 0998: paths under %USERPROFILE% written as
+//         %USERPROFILE%\..., no user or computer name). The EXE not ended within --deadline-s (default 180): nothing
+//         is restored and nothing is set, no Remove button, the popup says so (exit 3). config.ini not restorable (a
+//         switch-off stage): failed= is not written (exit 4). Exit 0 done, 1 the report folder is missing (the rest
+//         done), 2 usage. A Remove that fails does not change the exit code (the popup and helper.log say what failed).
 // popup   a failure in a stock session (D125: config.ini was not ours): the popup only, nothing restored or set. Its
 //         first line follows the report's stage (issue 0361; ReportStage): at the boot (pack, server-start, handshake)
 //         the game goes on as the 32-bit game; after a server death in a game (server-death) the proxy ended the EXE
@@ -466,8 +467,12 @@ std::wstring Join(const std::vector<std::string>& v)
 	return Widen(s.empty() ? std::string("(none)") : s);
 }
 
+std::string ScrubText(const std::string& text);
+
 // <report>\helper.log: one line per step of `failed`, appended (the report folder is the proxy's; nothing else in it
-// is touched).
+// is touched). Each line goes through the report's privacy scrub (ScrubText, ticket 0998) before it is written: a path
+// under %USERPROFILE% is written as %USERPROFILE%\..., the user and computer names as <user> / <computer>, since the
+// player hands in the folder with this file in it. The console's "failed: " line keeps the full path (not handed in).
 struct Log
 {
 	std::wstring path;
@@ -480,7 +485,7 @@ struct Log
 		wchar_t ts[40];
 		_snwprintf_s(ts, 40, _TRUNCATE, L"%04u-%02u-%02u %02u:%02u:%02u ", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute,
 		             st.wSecond);
-		std::string s = ToUtf8(ts + line) + "\r\n";
+		std::string s = ToUtf8(ts) + ScrubText(ToUtf8(line)) + "\r\n";
 		HANDLE h = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 		if (h == INVALID_HANDLE_VALUE) return;
 		DWORD put = 0;

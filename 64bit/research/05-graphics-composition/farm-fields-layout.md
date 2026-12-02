@@ -912,7 +912,7 @@ Code on `task-4853-farm-builder-option` (from `epic-0528-farm-fields` 2c94a47e8)
 
 Set-up as 0527 (`shell/evidence/0527/run_0527.py`: 0410's load, 3308's prep and restore; D33 product path, Overlay on,
 `ServerRenderer = 1`, saves copied under our own names and removed at the restore), on oldpc through
-`tools/testbed/tb.py` (D106; quiet submits with `--expect-min`), on a test instance (D177: `frontend.py dismiss`,
+`tools/testbed/tb.py` (D106; quiet submits with `--expect-min`), on a Goldberg instance (D177: `frontend.py dismiss`,
 `turns.py`), the dialog watcher's marker at every turn (COMMON 29), the GPU driver named (D175). Arms:
 `ServerFarmFields = 1` (on) and 0 (off: 0527's path). The job: `shell/evidence/0528/live_4853.py` (0420's
 `forest_t0.py` with 4553's cut watcher; per launch the option after product_path's prep, `layout_peek.py`, the newest decal
@@ -936,7 +936,7 @@ check of 14.2 cell by cell: `rule_check_4853.py --dtap <arm off>/decals_after_lo
   farm types (expected 0: no farm records are posted with the builder retired).
 - **Item 8**: one windowed identity pair (D164), on against off, the game state equal (the layout is a picture only).
 
-### 14.7 Live results [L, oldpc, RTX 2080 with NVIDIA 32.0.16.1088 (held, D175; quiet-testbed.md 25), instance tb1]
+### 14.7 Live results [L, oldpc, RTX 2080 with NVIDIA 32.0.16.1088 (held, D175; quiet-testbed.md 25), instance tb1, Goldberg]
 
 **Stage 1, functional (job 20261118-062830-ec40, 06:28-06:42 EST; server.exe 5d0316cf, proxy 36cf7ff4, composite
 e9f039dc, built at 6ce04c283 with the centre rule; layout bin x64-c29442e8-p58724e0; raw `F:/c5-64bit-work/0528/4853/jobs/

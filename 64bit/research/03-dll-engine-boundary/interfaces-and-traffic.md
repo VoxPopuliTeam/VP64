@@ -232,7 +232,7 @@ calls (0.02 s per turn with spinning, 1.1-1.5 s with events).
    16 ms or more (longest 1.17 s); a UI acquisition at a random moment would wait ~35 ms for the next release, and two
    such waits per frame give ~14 fps, in the range of the observed 5-10 fps. To be confirmed live (task 1305).
    **Measured live 2026-11-10 (task 1305 R2) [L]: the UI thread does not wait on the game-core lock in any
-   meaningful amount; the headless inference above is superseded.** Setup: Test instance c5h-b, copy of
+   meaningful amount; the headless inference above is superseded.** Setup: Goldberg instance c5h-b, copy of
    VP8P-HUGE_0350 (Huge, t350), DLL `cecf5495...` (instance-aware-instruments 440878983 + diag/ui-lock-waits),
    marker on, census off, harness cloaked; analyzer `1304-uilockwaits/analyze_uilockwaits.py` (team notes folder),
    output `<pins_dir>\evidence\1305\live\R2\analysis-*.txt`.

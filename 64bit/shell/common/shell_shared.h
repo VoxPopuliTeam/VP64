@@ -784,3 +784,57 @@ static_assert(offsetof(VPShellMode, passedSetUnitMask) == 68, "layout");
 static_assert(sizeof(VPShellMode) == 72, "layout");   // ticket 4785: was 64
 #endif
 #define VPSHELL_MODE(hdrPtr) ((VPShellMode*)((char*)(hdrPtr) + VPSHELL_MODE_OFFSET))
+
+// ---- The EXE's modal boxes (ticket 5109, K46; research/05-graphics-composition/terrain-bake-slow-first-use.md 7.8) -------
+// A modal box of the EXE (seen: "Texture Load Error" for DC45_WorkerPlanner.dds) stops the EXE's main thread in the box's
+// own message loop: no Present, no read, until the player presses OK. Stock waits for the player; the server's install
+// waits (the fog's own time, the decal / shadow / ice LoadWaitClocks, the forest's waits) and the composite's model-fog
+// mask wait must not count that time. Producer: the proxy (proxy_exe_box.cpp), a thread of its own that looks every
+// everyMs for a visible top-level window of class #32770 (the system's dialog class: MessageBox and every dialog box)
+// owned by the EXE's main thread (EnumThreadWindows; read only: nothing of the EXE is written), from DllGetGameContext on
+// a 64-bit start until the proxy unloads. It writes the whole block under the seqlock `seq` (odd while writing, even when
+// stable, 0 = never written; one producer) at every check (watchQpc: its liveness) and at every change. Readers: the server
+// (srv_exe_box.h) and the composite (fow_models.cpp), through shell/common/vp_exe_box.h. A box's time is counted from the
+// check that first saw it to the check that saw it gone (each end within one period: at most everyMs more than the box was
+// up). A reader that finds the block stale (open, watchQpc older than VPEXEBOX_STALE_MS: the watch stopped) counts the
+// open box only up to watchQpc. The block is the proxy's alone; written once the main section OPENS (the readiness rule of
+// VPShellMinimap above; the header's magic is not required). Added in unused, zero-filled bytes between VPShellHeader (376
+// B) and the mode block (512): VPSHELL_VERSION stays 3 (a zero block reads as "never written": no box, no pause).
+#define VPSHELL_EXEBOX_OFFSET 384u
+#define VPSHELL_EXEBOX_VERSION 1u
+#define VPEXEBOX_TITLE_BYTES 64u
+#define VPEXEBOX_STALE_MS 5000u
+#define VPEXEBOX_METHOD_WINDOWS 1u   /* the read-only window watch (EnumThreadWindows, class #32770, visible) */
+
+#pragma pack(push, 8)
+struct VPShellExeBox   // in the main section at VPSHELL_EXEBOX_OFFSET
+{
+	// ---- producer (proxy), seqlock ----
+	volatile uint32_t seq;
+	uint32_t version;            // VPSHELL_EXEBOX_VERSION
+	uint32_t proxyPid;           // the EXE's pid (the proxy lives in it)
+	uint32_t mainTid;            // the EXE thread watched (the thread that loaded the game DLL)
+	uint32_t open;               // 1 while a box of mainTid is up
+	uint32_t boxes;              // boxes seen since the watch started (the open one included)
+	uint32_t everyMs;            // the watch's period
+	uint32_t method;             // VPEXEBOX_METHOD_*
+	int64_t openQpc;             // QPC of the check that first saw the open box (valid while open)
+	int64_t closedTicks;         // QPC ticks of every closed box (first seen .. seen gone), summed
+	int64_t watchQpc;            // QPC of the watch's newest check
+	int64_t lastCloseQpc;        // QPC of the check that saw the newest box gone (0: none closed yet)
+	char title[VPEXEBOX_TITLE_BYTES];   // the open (or newest) box's title, UTF-8, NUL-terminated
+};
+#pragma pack(pop)
+
+#ifdef __cplusplus
+static_assert(sizeof(VPShellHeader) <= VPSHELL_EXEBOX_OFFSET, "header overlaps the box block");
+static_assert(VPSHELL_EXEBOX_OFFSET + sizeof(VPShellExeBox) <= VPSHELL_MODE_OFFSET, "box block overlaps the mode block");
+static_assert(VPSHELL_EXEBOX_OFFSET % 8 == 0, "box block alignment");
+static_assert(offsetof(VPShellExeBox, open) == 16, "layout");
+static_assert(offsetof(VPShellExeBox, openQpc) == 32, "layout");
+static_assert(offsetof(VPShellExeBox, closedTicks) == 40, "layout");
+static_assert(offsetof(VPShellExeBox, watchQpc) == 48, "layout");
+static_assert(offsetof(VPShellExeBox, title) == 64, "layout");
+static_assert(sizeof(VPShellExeBox) == 128, "layout");
+#endif
+#define VPSHELL_EXEBOX(hdrPtr) ((VPShellExeBox*)((char*)(hdrPtr) + VPSHELL_EXEBOX_OFFSET))

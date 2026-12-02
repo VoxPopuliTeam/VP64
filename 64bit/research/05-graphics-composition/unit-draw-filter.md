@@ -513,7 +513,7 @@ pair-<tag>/` (`pair-prep.json`, `arms/u1|u0/` with `arm.json`, `pair-arm.json`, 
 ### 4.3 Results
 
 **Part (2), the parity pair r1: IDENTICAL; F10 holds for this game [L] (2026-11-17 10:50-11:04 EST, pool
-instance c5h-c, workstation, Vibrant Textures present; claim W-4756, released 11:06).** Run as
+instance c5h-c, workstation, Goldberg, Vibrant Textures present; claim W-4756, released 11:06).** Run as
 `D177=in C5_POOL_OWNER=W-4756 sh shell/evidence/0040/6/run_pair_4756.sh c5h-c r1`, once D177 was in (lead-0040, 10:47).
 - **Build:** `build_4756.sh` at 1d4ac518f (the team branch before 4752: the compositor has no filter yet, which the pair
   does not need, 4.2): server.exe `417B0240...`, proxy `A40A150C...`, composite `BE8C0751...`, x64 DLL `29F58E17...`
@@ -677,7 +677,7 @@ Breakdown 6 item 2 and part of 4 (O6), premises S2 and F4. Written 2026-11-17 11
 
 ### 5.1 Method
 
-**Where.** One pool instance on the workstation (Vibrant Textures present, D94), claimed by `W-4757` (ticket
+**Where.** One Goldberg pool instance on the workstation (Vibrant Textures present, D94), claimed by `W-4757` (ticket
 0040, address lead-0040, `--length long`), the import-time wrapper installed (0473) after the native build; the product
 path of 3308's prep (the composite and its manifest beside the proxy, `[Renderer] ServerRenderer = 1`, config.ini =
 `darkred.py`'s D33 list with Overlay kept on, no viewmask marker, no `server_config=`); the composite ini is the
@@ -719,7 +719,7 @@ Every log of the run folder, the composite's log and the instance's own logs are
 | (2) events | each probe step's count deltas (0317's table, `unit-state-ii.md` 3) | every event equal per stimulus; the walk's per-frame events (`LocalMachineUnitPositionChanged`, `UnitHexHighlight` in the walk) within 25 % and both non-zero (they count frames, and the frame rate differs between arms); the five that stopped with the Unit key listed apart |
 | (3) sounds | the EXE's audio session peak per step (`tools/harness/audio.py`) | each step within 25 % (or 0.02) of base; the walk's peak >= 0.1 (0317: 0.158-0.160, 0.011 with the Unit key) |
 | (4) path display | the DIAGNOSTIC picture pair (base, filter) in Visual Checks, issue 4757 | discs and chevrons visible in both (judged on the pictures) |
-| (5) 30 turns | the turn records, the run folder's logs, new dumps, the test copy's crash log | 30 turns played; no dump, no crash line, no `server-death` / `NO PLAY` / `boot FAILED` / `vp64helper failed`, no server-report; LOUD lines by signature, none that base lacks; `units 1s:` `refused=0` or each refusal line named |
+| (5) 30 turns | the turn records, the run folder's logs, new dumps, Goldberg's `crashes.txt` | 30 turns played; no dump, no crash line, no `server-death` / `NO PLAY` / `boot FAILED` / `vp64helper failed`, no server-report; LOUD lines by signature, none that base lacks; `units 1s:` `refused=0` or each refusal line named |
 | (6) combat | the attack records and the combat turns | Quick Combat on and off: the melee and the ranged attack resolved, the turn after them ended; the hidden fight under the filter recorded (O1 (a)) |
 | (7) O6 | render.log's `units mode: start-up transition N ended: unit bit 1 after X ms since the load's kLoadBegin (Y ms and Z not-ready frames since the first drawn frame)` (4753) | measured on each huge load: Y is the transition from the first drawn map frame to the first ready frame |
 
@@ -752,7 +752,7 @@ huge load (the scene is ready at the first drawn frame) and 18-19 s on the Tiny 
 Present at r2's load end (the EXE's units for one frame), one `cut_tap` LOUD line at r2's load. Before the fix the filter
 never latched in the product (first bullet below).
 
-**The Tiny smoke run (2026-11-17 11:46-11:57 EST, pool instance c5h-a, workstation, Vibrant Textures present;
+**The Tiny smoke run (2026-11-17 11:46-11:57 EST, pool instance c5h-a, workstation, Goldberg, Vibrant Textures present;
 claim W-4757).** Build `build_4757.sh all` at the merge of 4752 (team branch f2f194e40; server source 0cbaef875 clean):
 server.exe `d6b6c308...`, proxy `ae1b8b9f...`, composite `0d187c96...`, x64 DLL `29F58E17...` (pin 04b1211b8), release.
 Save copy `C5H-4757-TINY_0018` (E337244C, turn 18); base t1 and filter t1, the probes and the two combat turns each.
@@ -858,7 +858,7 @@ composite `93f6bee8...` (built from 432006e10; `shell/` is the same at a43d163fd
 **Item (1), units drawn once and by the server, at 0375's DoD E cameras** (`cams_4758.py`, over 4309's camera driver
 `shell/evidence/0169/4309/run_4309.py`: its prep / run / restore of the product path and its stock arm unchanged; this
 file sets the owner W-4758, the data root `F:/c5-64bit-work/0040/4758/`, the save copies, the plans and the camera
-function). Pool instance c5h-c (workstation). Saves: `C5H-4758-TINY_0008` (copy of c5h-c's
+function). Pool instance c5h-c (workstation, Goldberg). Saves: `C5H-4758-TINY_0008` (copy of c5h-c's
 `C5H-3600-TINY_0008`, B2CEB663: 0375's catalogue save `REL548-TINY_0008` / CAT_0009) and `C5H-4758-HUGE_0350` (copy of
 `C5H-VP8P-HUGE_0350`, C499D3C6). Cameras: Tiny 4458's load camera (51, 14) (the capital, the P1 scene's place), 4465's
 water camera (51, 11) and the capital 4 wheel ticks in; huge 4461 / 0442's (85, 31), (110, 28), (92, 35). The Tiny seam
@@ -931,7 +931,7 @@ From the worktree root:
 
 ### 6.3 Results
 
-**Item (1) on the Tiny copy [L; DIAGNOSTIC] (2026-11-17 13:18-13:43 EST, c5h-c, workstation, Vibrant Textures
+**Item (1) on the Tiny copy [L; DIAGNOSTIC] (2026-11-17 13:18-13:43 EST, c5h-c, workstation, Goldberg, Vibrant Textures
 present; claim W-4758).** `chain_cams_4758.sh c5h-c tiny_0008`: stock1 13:18-13:24, stock2 13:24-13:29, u1 13:29-13:37, u0
 13:37-13:43, every arm exit 0, restored by SHA-256 (`backup_restore_ok` true, every entry equal); no box, no camera move.
 Pictures and logs `F:/c5-64bit-work/0040/4758/captures/tiny_0008/<arm>/`, compare `F:/c5-64bit-work/0040/4758/compare/`.
@@ -1140,7 +1140,7 @@ build that has both.
 composite ini is the repository's (`unit_filter=auto`, `hook_units=1`); vpproxy.ini has no `ui_bridge` key (0).
 
 **Method** (`shell/evidence/0512/run_0512.py`, 4757's prep / arm / launch / stop / restore with its own sequence;
-`chain_0512.sh`): c5h-a (workstation, Vibrant Textures present, D94), the product path of 3308's prep, a copy
+`chain_0512.sh`): c5h-a (workstation, Goldberg, Vibrant Textures present, D94), the product path of 3308's prep, a copy
 `C5H-0512-TINY_0018` of `C5H-3000-TINY-T0018` (E337244C, turn 18). Two launches: **u1** `VP64Options.ini [Renderer]
 ServerRenderer = 1, ServerUnits = 1, UiDrawListGrowth = 1`, then **u0** the same with `ServerUnits = 0`. In each: the
 load, a 15 s settle, the units asleep, popups closed (D114), a DIAGNOSTIC picture at the load camera, a warrior created by

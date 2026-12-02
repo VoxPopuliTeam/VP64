@@ -883,7 +883,8 @@ std::string Tsv(const std::vector<std::vector<std::string>>& rows)
 }
 
 // The 4352 fixture's warrior and trireme (render/tests/units/units_fixture.h) with the ID columns the scene reads; `bad`
-// adds UNIT_NOART (an art row that does not exist: the pre-check fails); `noArt` leaves the art tables out.
+// adds UNIT_NOART (an art row the database HAS whose member's model is in no package: ModelNotFound, the pre-check fails;
+// ticket 5080: a row the database lacks is no longer fatal, test_units_missing_art.cpp); `noArt` leaves the art tables out.
 std::unique_ptr<c5m::TsvTables> TestDb(bool bad, bool noArt = false, bool noAnimTables = false)
 {
 	std::unique_ptr<c5m::TsvTables> db(new c5m::TsvTables());
@@ -892,25 +893,32 @@ std::unique_ptr<c5m::TsvTables> TestDb(bool bad, bool noArt = false, bool noAnim
 	                                               {"7", "UNIT_WARRIOR", "ART_DEF_UNIT__WARRIOR", "0", "0"},
 	                                               {"8", "UNIT_TRIREME", "ART_DEF_UNIT_TRIREME", "0", "0"}};
 	if(bad)
-		units.push_back({"9", "UNIT_NOART", "ART_DEF_UNIT_NOT_A_ROW", "0", "0"});
+		units.push_back({"9", "UNIT_NOART", "ART_DEF_UNIT_NO_MODEL", "0", "0"});
 	db->add("Units", Tsv(units), &e);
 	if(!noArt)
 	{
-		db->add("ArtDefine_UnitInfos", Tsv({{"Type", "Formation", "DamageStates"}, {"ART_DEF_UNIT__WARRIOR", "Warrior", "1"}, {"ART_DEF_UNIT_TRIREME", "\\N", "3"}}),
-		        &e);
-		db->add("ArtDefine_UnitInfoMemberInfos", Tsv({{"UnitInfoType", "UnitMemberInfoType", "NumMembers"},
-		                                              {"ART_DEF_UNIT__WARRIOR", "ART_DEF_UNIT_MEMBER_WARRIOR_V2", "3"},
-		                                              {"ART_DEF_UNIT__WARRIOR", "ART_DEF_UNIT_MEMBER_WARRIOR", "6"},
-		                                              {"ART_DEF_UNIT__WARRIOR", "ART_DEF_UNIT_MEMBER_WARRIOR_V4", "3"},
-		                                              {"ART_DEF_UNIT_TRIREME", "ART_DEF_UNIT_MEMBER_TRIREME", "1"}}),
-		        &e);
-		db->add("ArtDefine_UnitMemberInfos",
-		        Tsv({{"Type", "Scale", "ZOffset", "Domain", "Model", "MaterialTypeTag"},
-		             {"ART_DEF_UNIT_MEMBER_WARRIOR_V2", "0.14000000059604645", "\\N", "", "Assets/Units/Warrior/Warrior_V2.fxsxml", "CLOTH"},
-		             {"ART_DEF_UNIT_MEMBER_WARRIOR", "0.14000000059604645", "\\N", "", "Assets/Units/Warrior/Warrior.fxsxml", "CLOTH"},
-		             {"ART_DEF_UNIT_MEMBER_WARRIOR_V4", "0.14000000059604645", "\\N", "", "Assets/Units/Warrior/Warrior_V4.fxsxml", "CLOTH"},
-		             {"ART_DEF_UNIT_MEMBER_TRIREME", "0.07000000029802322", "\\N", "Sea", "Assets/Units/Trireme/Trireme.fxsxml", "WOOD"}}),
-		        &e);
+		std::vector<std::vector<std::string>> infos = {{"Type", "Formation", "DamageStates"}, {"ART_DEF_UNIT__WARRIOR", "Warrior", "1"},
+		                                               {"ART_DEF_UNIT_TRIREME", "\\N", "3"}};
+		std::vector<std::vector<std::string>> infoMembers = {{"UnitInfoType", "UnitMemberInfoType", "NumMembers"},
+		                                                     {"ART_DEF_UNIT__WARRIOR", "ART_DEF_UNIT_MEMBER_WARRIOR_V2", "3"},
+		                                                     {"ART_DEF_UNIT__WARRIOR", "ART_DEF_UNIT_MEMBER_WARRIOR", "6"},
+		                                                     {"ART_DEF_UNIT__WARRIOR", "ART_DEF_UNIT_MEMBER_WARRIOR_V4", "3"},
+		                                                     {"ART_DEF_UNIT_TRIREME", "ART_DEF_UNIT_MEMBER_TRIREME", "1"}};
+		std::vector<std::vector<std::string>> members = {
+		    {"Type", "Scale", "ZOffset", "Domain", "Model", "MaterialTypeTag"},
+		    {"ART_DEF_UNIT_MEMBER_WARRIOR_V2", "0.14000000059604645", "\\N", "", "Assets/Units/Warrior/Warrior_V2.fxsxml", "CLOTH"},
+		    {"ART_DEF_UNIT_MEMBER_WARRIOR", "0.14000000059604645", "\\N", "", "Assets/Units/Warrior/Warrior.fxsxml", "CLOTH"},
+		    {"ART_DEF_UNIT_MEMBER_WARRIOR_V4", "0.14000000059604645", "\\N", "", "Assets/Units/Warrior/Warrior_V4.fxsxml", "CLOTH"},
+		    {"ART_DEF_UNIT_MEMBER_TRIREME", "0.07000000029802322", "\\N", "Sea", "Assets/Units/Trireme/Trireme.fxsxml", "WOOD"}};
+		if(bad)   // ticket 5080: a row the database HAS, its model in no package (ModelNotFound: a real art fault, still fatal)
+		{
+			infos.push_back({"ART_DEF_UNIT_NO_MODEL", "\\N", "1"});
+			infoMembers.push_back({"ART_DEF_UNIT_NO_MODEL", "ART_DEF_UNIT_MEMBER_NO_MODEL", "1"});
+			members.push_back({"ART_DEF_UNIT_MEMBER_NO_MODEL", "0.1", "\\N", "", "Assets/Units/NoSuchUnit5080/NoSuchUnit5080.fxsxml", "CLOTH"});
+		}
+		db->add("ArtDefine_UnitInfos", Tsv(infos), &e);
+		db->add("ArtDefine_UnitInfoMemberInfos", Tsv(infoMembers), &e);
+		db->add("ArtDefine_UnitMemberInfos", Tsv(members), &e);
 	}
 	// issue 4456: the controller's bridge tables (ArtDefine_UnitMemberCombats, Builds) and Builds (ID, Type) for kind 18
 	if(!noAnimTables)

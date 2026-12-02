@@ -131,7 +131,7 @@ server.log in every arm.
 ## 5. Live: huge product-path loads [L, 2026-11-16]
 
 **Setup.** As 0409 (`terrain-bake-residency-first-draw.md` 4) with the driver copied as
-`render/evidence/0417/run_0417.py` (`--warm 0|1`), on instance **c5h-b** (on C:, the NVMe SSD; 0409 ran on
+`render/evidence/0417/run_0417.py` (`--warm 0|1`), on instance **c5h-b** (Goldberg, on C:, the NVMe SSD; 0409 ran on
 c5h-f on F:, the USB SSD), save `C5H-VP8P-HUGE_0350` copied as `C5H-0417P-HUGE_0350`, the D33 product path
 (ServerRenderer = 1, composite with manifest, Overlay on), x64 DLL 74588135 (pin release). The workstation was loaded
 (13 registered heavy jobs, 7 other game instances): durations are indications, not timing results (COMMON 23).
@@ -318,7 +318,7 @@ The crashed load of 6.3 is not counted. Times are relative to the click (the dis
 Load 2 of the same job (EXE pid 12200, launched 20:28:41) crashed at **20:31:02.039**. The exception was 0xC0000005 in
 `CivilizationV_DX11.exe` itself: RVA 0x136580, **VA 0x536580** (module base 0x00E40000), a read of 0x51B82000 (a page
 start) on the EXE's main thread. The crash records are: the proxy's `exe-crash.txt` and the LOUD line in `vpproxy.log`
-(0419), the test copy's crash log (@0x00F76580), and WER APPCRASH with exception offset 0x00136580. WER's "Close
+(0419), Goldberg's `crashes.txt` (@0x00F76580), and WER APPCRASH with exception offset 0x00136580. WER's "Close
 program" box stayed open; the dialog watcher marked it at 20:31:12, kind `unknown`, and the job ended with exit 8.
 **0x536580 is 0x40 into 0x536540**, the farm-field layout graph's endpoint remove-by-index
 (`02-exe-internals/crashes-huge-load.md` section 2). [I] That it lies inside that function's body; it was not
@@ -639,20 +639,6 @@ Findings:
   4-14 s after the field and stood until pressed (24-60 s; MC-B's note, `cli.py dismiss --button OK --coordinator-override`).
   In B5 it came while the decal wait ran (box 03:20:00-03:20:31), and the wait went on without a failure [L].
 
-**Two of the new cases are load-timed: they fail under a loaded `run_all` and pass alone [L, 2026-12-01, workstation, found
-by epic 0454's every-builder run (worker w1-4934, branch `epic-0454-extras-a` @851d24a93 with main 016e0613e merged, about
-04:00-04:37 EST); lead-0454's report to the MC is queue entry #25561, also the 0454 epic log of 07:2x].** In the full
-`run_all` (ten suites, other teams' builds and games on the machine), `forest-scene` failed 2 of 3 runs, at `cut_wait_reads`
-and `ids_wait_reads`, with "counted 200 held 2430"; rerun alone, the suite passed 3 of 3. That branch changed no file under
-`server/src/forest/` or `server/tests/render/forest/`, and no part of `LoadWaitClock` (its one hunk in
-`srv_render_scene.h` is Scene's road hold) [C, `git diff 016e0613e 851d24a93`]; the cases are 0961's, from main. What fails is the test's own check of the numbers
-(`WaitProgressCase` in `server/tests/render/forest/test_forest_scene.cpp`: `counted > 200 && counted < 280 && held >= 1200`)
-[C]: the counted time came out exactly at the 200-ms bound, which the check's strict `> 200` refuses, while the wait itself
-ended as it should (held 2,430 ms: the 1.5-s read loop stretched under load). Why load makes the count land exactly on the
-bound is not measured [I: coarser steps when `Sleep(40)` / `Sleep(20)` overrun and `GetTickCount64`'s 15.6-ms ticks]. Until the
-check is loosened (for instance `counted >= 200`), treat a `forest-scene` failure with this text in a loaded run as a flake and
-rerun the suite alone before calling it a regression; any other text is a real finding.
-
 ## 8. Layer textures and style inputs read off the render thread (ticket 0698, 2026-11-23)
 
 Ticket 0698 (follow-up of 7.5, MC #11209; D241: no file read on the render thread). 0642's oldpc job
@@ -864,7 +850,7 @@ land tiles use 54 of them [L: 54 page-building bakes]. A page is a function of t
 
 ### 9.4 Workstation: two 10-minute pan and zoom sessions [L: 2026-11-24 01:13-01:43 EST, c5h-new-a]
 
-Setup: EXE build 26577625 (instance c5h-new-a, C:, hidden through cli.py, D155 watcher), the branch's
+Setup: EXE build 26577625 (instance c5h-new-a, C:, Goldberg, hidden through cli.py, D155 watcher), the branch's
 server.exe `43aa1b33...`, proxy `3eeaeeb1...`, composite `a9572bfd...` (branch at `d3c5268e4`, before main's 0720),
 laid by `lay.py prep`, the reporter's `[Renderer]` set, `lockstep_mode=exact` from the load; the save copy
 `C5H-0714-HUGE_0350` (= the laptop's and oldpc's `TB-HUGE_0350`, SHA-256 `c499d3c6...`, huge, turn 350) put in and taken

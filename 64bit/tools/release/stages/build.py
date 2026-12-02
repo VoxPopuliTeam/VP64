@@ -258,6 +258,9 @@ def inputs(ctx):
         except ValueError:
             lp = None
         inp['pgo_profile_sha256'] = lp['sha256'] if lp else None   # a new locked profile is a new build input
+        ov = pgo_override(ctx)
+        if ov:   # ticket 5087; absent: the inputs hash is unchanged
+            inp['pgo_commit_override'] = ov
     return inp
 
 
@@ -451,11 +454,21 @@ def x64_config(ctx) -> str:
     return (ctx.config.get('x64_config') or dll_lock(ctx).get('release-config') or 'release').strip()
 
 
+def pgo_override(ctx) -> dict | None:
+    """Ticket 5087 (the MC's rulings #24930, #25525: hotfix 0.1b6h1 is built with the profile of the previous pin): the
+    descriptor's pgo_commit_override {commit, ruling}, or None. It lets a release-pgo take of exactly that x64 commit
+    use a locked profile trained on another commit (pgo_plan, pgo_check_built); the record names it."""
+    ov = getattr(ctx.desc, 'pgo_commit_override', None)
+    return dict(ov) if ov else None
+
+
 def pgo_plan(ctx, commit=None):
     """(StageResult stop or None, None for a plain release take, else {config, file, sha256, bytes, pin, name}).
     release-pgo consumes deps/dll.lock's locked profile: the file (config pgo_profile, else the lock's profile-file)
     must exist and have the lock's SHA-256, a mismatch is a stop; with `commit` (the x64 commit the take builds) the
-    profile must have been trained on it (the retrain rule: retrain before each release). Nothing is built before."""
+    profile must have been trained on it (the retrain rule: retrain before each release). Nothing is built before.
+    Ticket 5087: a descriptor pgo_commit_override whose commit is `commit` turns that one stop into a note; the plan
+    then carries `commit_override` (the override and the profile's pin) for pgo_check_built and the record."""
     cfg = x64_config(ctx)
     if cfg not in X64_CONFIGS:
         return StageResult.stop(f'x64 configuration {cfg!r} (deps/dll.lock release-config or config x64_config): not '
@@ -483,17 +496,49 @@ def pgo_plan(ctx, commit=None):
     if got != lp['sha256']:
         return StageResult.stop(f'release-pgo: the profile {f} has SHA-256 {got}, deps/dll.lock locks {lp["sha256"]}: '
                                 'refused (a profile is a build input like the source)', how, cl_step='6'), None
+    override = None
     if commit and not xb.same_commit(lp['pin'], commit):
-        return StageResult.stop(f'release-pgo: the locked profile was trained on {lp["pin"][:9]}, this take builds '
-                                f'{commit[:9]}', how, cl_step='6'), None
-    return None, {'config': cfg, 'file': str(f), 'sha256': lp['sha256'], 'bytes': lp['bytes'], 'pin': lp['pin'],
-                  'name': lp['name']}
+        ov = pgo_override(ctx)
+        if not ov or not xb.same_commit(ov['commit'], commit):
+            return StageResult.stop(f'release-pgo: the locked profile was trained on {lp["pin"][:9]}, this take builds '
+                                    f'{commit[:9]}' + (f' (the descriptor\'s pgo_commit_override names '
+                                                       f'{ov["commit"][:9]}, not this commit)' if ov else ''),
+                                    how, cl_step='6'), None
+        override = {'commit': ov['commit'], 'ruling': ov['ruling'], 'profile_pin': lp['pin']}
+        ctx.say(f'release-pgo: PGO COMMIT OVERRIDE ({ov["ruling"]}): the locked profile of {lp["pin"][:9]} builds '
+                f'{commit[:9]}; the retrain rule\'s unmatched share is still checked after the build')
+    plan = {'config': cfg, 'file': str(f), 'sha256': lp['sha256'], 'bytes': lp['bytes'], 'pin': lp['pin'],
+            'name': lp['name']}
+    if override:
+        plan['commit_override'] = override
+    return None, plan
+
+
+def override_accepts(v: dict) -> bool:
+    """Ticket 5087: the retrain verdict a pgo_commit_override may accept: needed for exactly one reason, the commit
+    ('the profile was trained on ...'), with a known unmatched share at or under the threshold."""
+    reasons = v.get('reasons') or []
+    share, limit = v.get('unmatched_share'), v.get('threshold')
+    return (len(reasons) == 1 and reasons[0].startswith('the profile was trained on ') and share is not None
+            and limit is not None and share <= limit)
+
+
+def _override_line(o: dict) -> str:
+    """Ticket 5087: one line naming a pgo_commit_override in the layout's README and the logs."""
+    share = o.get('unmatched_share')
+    return (f'PGO COMMIT OVERRIDE ({o.get("ruling")}): the profile trained on {str(o.get("profile_pin"))[:9]} built '
+            f'{str(o.get("commit"))[:9]}; {o.get("unmatched")} of {o.get("functions")} functions unmatched'
+            + (f' ({100 * share:.3f} %, threshold {100 * o.get("threshold", 0):g} %)' if share is not None else '')
+            + '; the retrain rule asked for a retrain for the commit alone.')
 
 
 def pgo_check_built(deps: Path, plan: dict):
     """After build_all.py --config release-pgo: (StageResult or None, record). The DLL step's summary must name the
     locked profile (profile.sha256 and the DLL's own .vppgo section, dll_profile) and the retrain rule must not ask
-    for a retrain (pgo_retrain.needed); either is a stop."""
+    for a retrain (pgo_retrain.needed); either is a stop. Ticket 5087: with the plan's commit_override, a retrain
+    verdict whose only reason is the commit and whose unmatched share is under the threshold is accepted and recorded
+    as `pgo_commit_override` (the ruling, the profile's pin, the commit, the unmatched count, the functions, the share);
+    any other reason still stops."""
     import json
     p = Path(deps) / 'dll' / 'build-summary.json'
     try:
@@ -507,13 +552,24 @@ def pgo_check_built(deps: Path, plan: dict):
         return StageResult.failed(f'release-pgo: {p} names the profile {sha} and the DLL\'s .vppgo {s.get("dll_profile")}'
                                   f', not the locked {plan["sha256"]}'), None
     v = s.get('pgo_retrain') or {}
+    ov = plan.get('commit_override')
+    accepted = None
     if v.get('needed') is not False:
-        return StageResult.stop('release-pgo: the retrain rule asks for a new profile: '
-                                + ('; '.join(v.get('reasons') or []) or f'no verdict in {p}'),
-                                'retrain the profile (tools/x64-dll/pgo/train.py, speedup-p1-pgo.md 11), lock it, '
-                                'run again', cl_step='6'), None
-    return None, {'x64_config': 'release-pgo', 'profile_sha256': sha, 'profile_pin': plan['pin'],
-                  'pgo_diagnostics': s.get('pgo_diagnostics'), 'pgo_retrain': v}
+        if not (ov and v.get('needed') is True and override_accepts(v)):
+            return StageResult.stop('release-pgo: the retrain rule asks for a new profile: '
+                                    + ('; '.join(v.get('reasons') or []) or f'no verdict in {p}')
+                                    + (' (the pgo_commit_override accepts the commit reason alone, under the '
+                                       'threshold)' if ov else ''),
+                                    'retrain the profile (tools/x64-dll/pgo/train.py, speedup-p1-pgo.md 11), lock it, '
+                                    'run again', cl_step='6'), None
+        accepted = {**ov, 'unmatched': v.get('unmatched'), 'functions': v.get('functions'),
+                    'unmatched_share': v.get('unmatched_share'), 'threshold': v.get('threshold'),
+                    'reason': v['reasons'][0]}
+    rec = {'x64_config': 'release-pgo', 'profile_sha256': sha, 'profile_pin': plan['pin'],
+           'pgo_diagnostics': s.get('pgo_diagnostics'), 'pgo_retrain': v}
+    if accepted:
+        rec['pgo_commit_override'] = accepted
+    return None, rec
 
 
 def build_x64(ctx, commit, src: Path, unlocked: bool, out: Path, major: int = 22):
@@ -558,6 +614,8 @@ def build_x64(ctx, commit, src: Path, unlocked: bool, out: Path, major: int = 22
             res, pgo_rec = pgo_check_built(deps, plan)
             if res:
                 return res, None
+            if pgo_rec.get('pgo_commit_override'):   # ticket 5087
+                ctx.say('release-pgo: ' + _override_line(pgo_rec['pgo_commit_override']))
         cmd += ['--deps', deps]
     r = ctx.run(cmd, name='x64', gated=True, env=env)
     if r.rc != 0:
@@ -728,6 +786,7 @@ def layout_x64(ctx, rec, commit, tools8, dirty, major: int = 22, comp=None):
         + (f'x64 DLL configuration release-pgo (ticket 0513, D184): tools/x64-dll/build_all.py --config release-pgo '
            f'with the locked PGO profile {rec.get("profile_sha256")} (deps/dll.lock profile, trained on '
            f'{str(rec.get("profile_pin"))[:9]}); the DLL\'s .vppgo section names it.\n' if pgo else '')
+        + (_override_line(rec['pgo_commit_override']) + '\n' if pgo and rec.get('pgo_commit_override') else '')
         + (f'Shell configuration i2 (issue 0464): proxy/bin/{COMPOSITE} ({comp["sha256"]}) built by shell/build.cmd '
            f'into {comp["out"]} from this repository\'s commit {tools8}; {COMPOSITE_SHA} names it and the proxy; '
            f'{COMPOSITE_INI} is shell/composite/{COMPOSITE_INI}; '
@@ -907,6 +966,8 @@ def run(ctx):
         i0_src=r86['src'], **({'major_civs': major} if msfx else {}),
         **({'pgo_profile_sha256': rec.get('profile_sha256'), 'pgo_profile_pin': rec.get('profile_pin')}
            if rec.get('x64_config') == 'release-pgo' else {}),   # ticket 0513
+        **({'pgo_commit_override': rec['pgo_commit_override']}
+           if rec.get('x64_config') == 'release-pgo' and rec.get('pgo_commit_override') else {}),   # ticket 5087
         **({'shell_config': shell, 'composite_dll': str(xdir / 'proxy' / 'bin' / COMPOSITE),
             'composite_sha256': xhashes['proxy/bin/' + COMPOSITE]['sha256'], 'composite_build': comp['out']}
            if comp else {}))

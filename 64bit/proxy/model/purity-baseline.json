@@ -1,7 +1,7 @@
 {
  "format": 1,
  "generated_by": "proxy/tools/derive_purity.py --make-baseline",
- "audited_at": "126d6de1a5a19f3cd556a7045314a57be31c8ffa",
+ "audited_at": "d351d20b35da48724feca9b41e5b0059d3ade4a4",
  "lists": [
   {
    "file": "pure-methods.tsv",
@@ -5231,7 +5231,7 @@
     {
      "cite": "Lua/CvLuaPlayer.cpp:10188-10191",
      "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
-     "line": 10431,
+     "line": 10461,
      "nlines": 4,
      "text_sha1": "85258c574def01527564ff47d243458339db8a21",
      "first_sha1": "c07e7a415e757ff9da2d05e555c08f1274adf201"
@@ -5261,7 +5261,7 @@
     {
      "cite": "Lua/CvLuaPlayer.cpp:10299-10302",
      "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
-     "line": 10542,
+     "line": 10572,
      "nlines": 4,
      "text_sha1": "150746718ca70af68189bc9fc0295bdd3cb60adb",
      "first_sha1": "6cfb16370c8b6fe2889f61e4e75a95f07dfe69ff"
@@ -5291,7 +5291,7 @@
     {
      "cite": "Lua/CvLuaPlayer.cpp:8905-8908",
      "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
-     "line": 8952,
+     "line": 8963,
      "nlines": 4,
      "text_sha1": "73649f15cb312494cb0175f221c23db6c5464b82",
      "first_sha1": "f7ea7324c563da03a2a38d05ceecd1cd0d7375a8"
@@ -5334,22 +5334,30 @@
    "kind": "lua",
    "key": "Player.IsMinorCivDisplayedQuestForPlayer",
    "verdict": "pure",
-   "row_sha1": "847a34d50b5876ea482dbb0a9e1be51c33545a42",
+   "row_sha1": "dab79268057e73d385f947ddfcca99a92ff68423",
    "citations": [
     {
-     "cite": "Lua/CvLuaPlayer.cpp:9360-9374",
+     "cite": "Lua/CvLuaPlayer.cpp:9390-9404",
      "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
-     "line": 9360,
+     "line": 9390,
      "nlines": 15,
      "text_sha1": "1f0a6d6add4ff6096085e386285b0599379894ed",
      "first_sha1": "c7d5f14e944d729f1a93cc5f0c9ea4c77dcb7d5f"
     },
     {
-     "cite": "Lua/CvLuaPlayer.cpp:9088-9111",
+     "cite": "Lua/CvLuaPlayer.cpp:9138-9141",
      "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
-     "line": 9088,
-     "nlines": 24,
-     "text_sha1": "ebe2017fa084cb6d082aea6f1555f2e8e369f8d4",
+     "line": 9138,
+     "nlines": 4,
+     "text_sha1": "ae28a728f8f839052b0a55a446a601acd3a4d090",
+     "first_sha1": "83be421227777b795d86f591644b58040185f35c"
+    },
+    {
+     "cite": "Lua/CvLuaPlayer.cpp:9099-9118",
+     "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
+     "line": 9099,
+     "nlines": 20,
+     "text_sha1": "ddaeb9e1314d341e355cd41ff46ca14b8835de52",
      "first_sha1": "5593acdb0dfe43073531ae4ea98f4e87eaf61f93"
     },
     {
@@ -5396,7 +5404,7 @@
     "size"
    ],
    "unresolved": [],
-   "cited_at": "79e4e8100"
+   "cited_at": "d351d20b3"
   },
   {
    "kind": "lua",
@@ -5796,7 +5804,7 @@
     {
      "cite": "Lua/CvLuaPlayer.cpp:10194-10197",
      "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
-     "line": 10437,
+     "line": 10467,
      "nlines": 4,
      "text_sha1": "94ffdf8be16092b2f8c165b55c527aebfd376fc7",
      "first_sha1": "3e1a990ce992c72d8ee54bb9607b64242af09eb4"
@@ -5943,7 +5951,7 @@
     {
      "cite": "Lua/CvLuaPlayer.cpp:8653-8660",
      "path": "CvGameCoreDLL_Expansion2/Lua/CvLuaPlayer.cpp",
-     "line": 8725,
+     "line": 8736,
      "nlines": 8,
      "text_sha1": "a219f13ea1e56b981761fbca8d616631dd18e0a8",
      "first_sha1": "423a3229a2b1e17949a606d98d95c61414e40ab0"

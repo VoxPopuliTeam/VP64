@@ -1095,6 +1095,109 @@ bool CaseLoadWaitClock(std::string& why)
 	return true;
 }
 
+// ---- ticket 5109 (K46): the EXE's modal boxes are left out of a LoadWaitClock (srv_exe_box.h) --------------------------
+// Simulated time (steps every 16 ms, no reads), a box block in memory attached as the proxy's (srvbox::Attach), its QPC
+// values in ticks of QpcToMs(1) so that they match the steps' ms:
+//  (e) a box up from 5 s to 305 s (the watch fresh): the wait counts 5 s before it, nothing while it is up, and passes the
+//      20 s bound 15 s after it closed (as the 0844 box would have, held 300 s: the acceptance's arm); one note when it
+//      starts being left out and one when it is gone, naming the wait; boxedMs and the text's clause;
+//  (f) no block (the offline player, a proxy before 5109): the bound passes at 20 s as before, no note, no clause;
+//  (g) a watch that stopped while the box was up (watchQpc frozen at 6 s): the box counts only until the watch is stale
+//      (VPEXEBOX_STALE_MS after its last check), so a dead proxy cannot hold a wait for ever: the bound passes at 26 s.
+namespace
+{
+int64_t BoxTicks(double ms) { return (int64_t)llround(ms / QpcToMs(1)); }
+void BoxWrite(VPShellExeBox& blk, bool open, double openMs, double closedMs, double watchMs, uint32_t boxes)
+{
+	VPShellExeBox s = {};
+	s.version = VPSHELL_EXEBOX_VERSION;
+	s.open = open ? 1u : 0u;
+	s.boxes = boxes;
+	s.openQpc = open ? BoxTicks(openMs) : 0;
+	s.closedTicks = BoxTicks(closedMs);
+	s.watchQpc = BoxTicks(watchMs);
+	strcpy_s(s.title, sizeof(s.title), "Texture Load Error");
+	VpExeBoxWrite(&blk, s);
+}
+// Steps from 0 every 16 ms until countedMs passes boundMs; box(t) sets the block for time t. Returns the step it passed at.
+template <class F> double BoundAt(LoadWaitClock& c, double boundMs, F box)
+{
+	c.start(0);
+	for(double t = 16; t <= 1000000; t += 16)
+	{
+		box(t);
+		if(c.step(t, -1, "decals", "decal set") > boundMs)
+			return t;
+	}
+	return -1;
+}
+}   // namespace
+
+bool CaseLoadWaitClockBox(std::string& why)
+{
+	VPShellExeBox blk = {};
+	srvbox::Attach(&blk);
+	struct Restore
+	{
+		VPShellExeBox* b;
+		~Restore() { srvbox::Detach(b); }
+	} restore{&blk};
+	const double kBound = 20000;
+	{   // (e)
+		g_log.clear();
+		LoadWaitClock c;
+		const double at = BoundAt(c, kBound, [&](double t) {
+			if(t < 5000)
+				BoxWrite(blk, false, 0, 0, t, 0);
+			else if(t < 305000)
+				BoxWrite(blk, true, 5000, 0, t, 1);
+			else
+				BoxWrite(blk, false, 0, 300000, t, 1);
+		});
+		if(at < 320000 - 32 || at > 320000 + 32 || fabs(c.boxedMs - 300000) > 32 || c.stalledMs != 0)
+		{
+			why = "(e) the bound passed at " + std::to_string(at) + " ms, boxed " + std::to_string(c.boxedMs);
+			return false;
+		}
+		if(CountLog("decals: the EXE shows a box (\"Texture Load Error\", box 1;") != 1 ||
+		   CountLog("decals: the EXE showed a box for 300000 ms (\"Texture Load Error\", box 1): not counted in the decal set wait") != 1 ||
+		   c.box.episodes != 1)
+		{
+			why = "(e) the notes: " + std::to_string(g_log.size()) + " lines" + (g_log.empty() ? "" : ", the last: " + g_log.back());
+			return false;
+		}
+	}
+	{   // (f)
+		srvbox::Detach(&blk);
+		g_log.clear();
+		LoadWaitClock c;
+		const double at = BoundAt(c, kBound, [](double) {});
+		srvbox::Attach(&blk);
+		if(at < 20000 || at > 20000 + 16 || c.boxedMs != 0 || CountLog("box") != 0)
+		{
+			why = "(f) no block: the bound passed at " + std::to_string(at) + " ms, boxed " + std::to_string(c.boxedMs);
+			return false;
+		}
+	}
+	{   // (g)
+		LoadWaitClock c;
+		const double at = BoundAt(c, kBound, [&](double t) {
+			if(t < 5000)
+				BoxWrite(blk, false, 0, 0, t, 0);
+			else
+				BoxWrite(blk, true, 5000, 0, t < 6000 ? t : 6000, 1);   // the watch's last check at 6 s
+		});
+		const double expect = 20000 + 1000 + VPEXEBOX_STALE_MS;   // the box counted until 6 s + the stale bound
+		if(at < expect - 32 || at > expect + 32)
+		{
+			why = "(g) a stopped watch: the bound passed at " + std::to_string(at) + " ms (expected about " + std::to_string(expect) + ")";
+			return false;
+		}
+	}
+	why.clear();
+	return true;
+}
+
 // The calling process's own reads (the rig names this process as the EXE): a temp file read in 128 KiB chunks.
 struct OwnReads
 {
@@ -1511,6 +1614,7 @@ const Case kCases[] = {
 	{"shadow_absent_bound", CaseAbsentBound, false},
 	{"options", CaseShadowOption, false},
 	{"load_wait_clock", CaseLoadWaitClock, false},              // ticket 0958
+	{"load_wait_clock_box", CaseLoadWaitClockBox, false},       // ticket 5109
 	{"shadow_absent_progress", CaseShadowAbsentProgress, false},
 	{"shadow_absent_no_reads", CaseShadowAbsentNoReads, false},
 	{"ice_absent_progress", CaseIceAbsentProgress, true},

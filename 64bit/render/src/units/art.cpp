@@ -181,8 +181,20 @@ UnitStatus ArtResolver::art_row(const std::string& unit_type, const std::string&
             return UnitStatus::Ok();
         }
     }
-    if (!has_row(base)) return UnitStatus::fail(UnitCode::NoArtRow, "no ArtDefine_UnitInfos row " + base +
-                                                " (" + unit_type + ")");
+    if (!has_row(base)) {
+        // Ticket 5080 (research/06-tooling-and-workflows/fork23-crash-at-game-start.md 8): the EXE draws a unit whose
+        // UnitArtInfo names a row the database lacks (a mod clash) with the Spearman's art, 12 figures [L]; its file
+        // holds this row's name beside the embark rows [I]. The same here, named by a warning, never a failure.
+        static const char* const kMissingRowDefault = "ART_DEF_UNIT_SPEARMAN";
+        if (has_row(kMissingRowDefault)) {
+            row = kMissingRowDefault;
+            UnitStatus s = UnitStatus::Ok();
+            s.warnings.push_back("ArtRowDefault: no ArtDefine_UnitInfos row " + base + " (" + unit_type +
+                                 "): drawn with " + kMissingRowDefault + ", as the EXE draws it");
+            return s;
+        }
+        return UnitStatus::fail(UnitCode::NoArtRow, "no ArtDefine_UnitInfos row " + base + " (" + unit_type + ")");
+    }
     row = base;
     return UnitStatus::Ok();
 }

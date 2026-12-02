@@ -8,6 +8,7 @@
 #include "shell_exe.h"    // the EXE build table (epic 0590, ticket 4965)
 #include "shell_fowmask.h"
 #include "vp_shared_tex.h"
+#include "vp_exe_box.h"   // ticket 5109: the EXE's modal boxes, left out of the wait for the first mask
 #include <d3d11_1.h>
 #include <math.h>
 #include <stdio.h>
@@ -96,6 +97,11 @@ static const uint32_t kWaitFrames = 60;
 static const double kWaitSlowFactor = 6.0;
 static uint32_t g_waitFrames;        // map frames since g_firstMapMs
 static bool g_slowNoted;             // the slow-load note of this wait was written
+// Ticket 5109 (K46): a modal box of the EXE stops its main thread (no Present) and stock waits for the player; the wait
+// leaves out the box time the proxy's block (VPShellExeBox) shows between two of its map frames. One note per box.
+static const VPShellExeBox* g_exeBox;  // this Present's env.exeBox
+static VpExeBoxPause g_waitBox;
+static double g_waitBoxMs, g_waitLastMs;
 // our textures on the EXE's device
 static FmSlotTex g_slotTex[VPSHELL_FOWMASK_SLOTS];
 static ID3D11Texture2D* g_local;
@@ -1456,11 +1462,32 @@ static void MeasureLag(const FowModelsEnv& env, double now)
 // Ticket 0491: one map frame of the wait for the first mask (no section or no mask yet). True when the wait is over: past
 // fow_models_wait_ms with at least kWaitFrames map frames, or past the slow-load bound; noted once when fow_models_wait_ms
 // passes with fewer map frames (an EXE still loading).
+// Ticket 5109: the box time of one step of the wait (from its previous map frame), left out of `waited`.
+static void WaitBoxStep(double now, double stepMs)
+{
+	int ev = 0;
+	const double b = g_waitBox.Take(g_exeBox, now, g_qpcMs, stepMs, &ev);
+	g_waitBoxMs += b;
+	if (ev & VpExeBoxPause::kEnded)
+		FLOG("fow_models: the EXE showed a box for %.0f ms (\"%s\", box %u): not counted in the wait for the first mask (%.0f ms of "
+			"boxes left out of it in all; ticket 5109)", g_waitBox.episodeMs, g_waitBox.title, g_waitBox.boxNo, g_waitBoxMs);
+}
+
 static bool WaitTick(double now)
 {
-	if (!g_firstMapMs) { g_firstMapMs = now; g_waitFrames = 0; g_slowNoted = false; }
+	if (!g_firstMapMs)
+	{
+		g_firstMapMs = now; g_waitFrames = 0; g_slowNoted = false;
+		g_waitBox.Reset(); g_waitBoxMs = 0; g_waitLastMs = now;
+		WaitBoxStep(now, 0.0);   // ticket 5109: the base
+	}
+	else
+	{
+		WaitBoxStep(now, now > g_waitLastMs ? now - g_waitLastMs : 0.0);
+		g_waitLastMs = now;
+	}
 	g_waitFrames++;
-	const double waited = now - g_firstMapMs;
+	const double waited = now - g_firstMapMs - g_waitBoxMs;
 	if (waited <= g_waitMs) return false;
 	if (g_waitFrames >= kWaitFrames || waited > g_waitMs * kWaitSlowFactor) return true;
 	if (!g_slowNoted)
@@ -1542,6 +1569,10 @@ static void Run(const FowModelsEnv& env, double now)
 		}
 		return;
 	}
+	// ticket 0997: the late clock counts from max(its start, the composite's last thaw): a system sleep is not a late server
+	const double thawMs = env.thawQpc ? (double)env.thawQpc * g_qpcMs : 0.0;
+	const double hbRefMs = g_heartbeatMs > thawMs ? g_heartbeatMs : thawMs;
+	const double lateRefMs = g_lateStartMs > thawMs ? g_lateStartMs : thawMs;
 	const uint32_t hb = g_sec->heartbeat;
 	if (hb != g_lastHeartbeat)
 	{
@@ -1557,7 +1588,7 @@ static void Run(const FowModelsEnv& env, double now)
 		}
 		g_heartbeatMs = now;
 	}
-	else if (g_heartbeatMs && now - g_heartbeatMs > g_staleMs)
+	else if (g_heartbeatMs && now - hbRefMs > g_staleMs)
 	{
 		if (!g_lateNow)
 		{
@@ -1568,7 +1599,7 @@ static void Run(const FowModelsEnv& env, double now)
 			FLOG("fow_models: the server's mask is late (its heartbeat still for %.0f ms; late episode %u): %s", now - g_heartbeatMs,
 				g_lateEpisodes, g_swapped ? "the last mask stays bound" : "no mask bound yet");
 		}
-		else if (!g_lateLoud && g_lateLoudMs && now - g_lateStartMs > (double)g_lateLoudMs)
+		else if (!g_lateLoud && g_lateLoudMs && now - lateRefMs > (double)g_lateLoudMs)
 		{
 			g_lateLoud = true;
 			FLOG("fow_models: LOUD: the server's mask has been late for %.0f ms (late episode %u, fow_models_late_loud_ms %u): the "
@@ -1582,8 +1613,8 @@ static void Run(const FowModelsEnv& env, double now)
 	{
 		if (!g_haveCopied && WaitTick(now))
 			Fail(VPFMCF_TIMEOUT, "no mask from the server within %u ms of map frames (%u map frames in %.0f ms, slow-load bound %.0f ms; "
-				"producer state %u, %u published)", g_waitMs, g_waitFrames, now - g_firstMapMs, g_waitMs * kWaitSlowFactor, state,
-				g_sec->publishedTotal);
+				"producer state %u, %u published; EXE boxes %.0f ms not counted)", g_waitMs, g_waitFrames,
+				now - g_firstMapMs - g_waitBoxMs, g_waitMs * kWaitSlowFactor, state, g_sec->publishedTotal, g_waitBoxMs);
 		return;
 	}
 	if (g_copyInflight || (gen == g_sec->ackGeneration && g_haveCopied)) return;
@@ -1718,6 +1749,7 @@ void FowModels_OnFrameStart(ID3D11DeviceContext* ctx)
 void FowModels_OnPresent(const FowModelsEnv& env)
 {
 	g_log = env.log;
+	g_exeBox = env.exeBox;   // ticket 5109
 	g_presentSawStart = g_frameStarted;   // this frame had a frame start (MeasureLag); the next frame's comes after this Present
 	g_frameStarted = false;
 	if (!g_keysRead) ReadKeys();

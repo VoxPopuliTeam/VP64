@@ -413,6 +413,66 @@ def test_slow_load_waits_to_the_bound(run, tmp_path):
     assert sum("the EXE's load goes on" in ln for ln in flines(run)) == 1, flines(run)
 
 
+EXEBOX_OFFSET = 384   # shell_shared.h VPSHELL_EXEBOX_OFFSET (ticket 5109)
+
+
+def _qpc():
+    import ctypes
+    q = ctypes.c_longlong()
+    ctypes.windll.kernel32.QueryPerformanceCounter(ctypes.byref(q))
+    return q.value
+
+
+def write_exebox(main, open_, boxes, open_qpc, closed_ticks, watch_qpc, title=b"Texture Load Error"):
+    """The proxy's box block (shell_shared.h VPShellExeBox) under its seqlock, as proxy_exe_box.cpp writes it."""
+    seq = struct.unpack_from("<I", main.read(EXEBOX_OFFSET, 4))[0]
+    seq += seq & 1
+    main.write(EXEBOX_OFFSET, struct.pack("<I", seq + 1))
+    body = struct.pack("<IIIIIIIqqqq", 1, os.getpid(), 0, 1 if open_ else 0, boxes, 250, 1, open_qpc if open_ else 0,
+                       closed_ticks, watch_qpc, 0) + title.ljust(64, b"\0")[:64]
+    main.write(EXEBOX_OFFSET + 4, body)
+    main.write(EXEBOX_OFFSET, struct.pack("<I", seq + 2))
+
+
+def test_exe_box_is_not_counted_in_the_wait(run, tmp_path):
+    """Ticket 5109 (K46): a modal box of the EXE (the proxy's box block in the main section, written here as the proxy
+    writes it) is left out of the wait for the first mask. The host presents at its full rate (60 map frames well inside the
+    wait); a box up from the wait's start for 4 s, then gone: no TIMEOUT while it is up, TIMEOUT 1500 ms of map frames after
+    it is gone, its text naming the box time not counted; one note naming the box. Negative: test_no_mask_in_time_is_a_timeout
+    (no block written: the bound as before)."""
+    import threading
+    pid = start_host(run, dict(fow_models_test="ok", fow_models_wait_ms="1500"), seconds=14)
+    open_qpc = _qpc()
+    write_exebox(run.main, True, 1, open_qpc, 0, open_qpc)
+    stop = threading.Event()
+
+    def watch():   # the proxy's watch: watchQpc fresh while the box is up
+        while not stop.wait(0.1):
+            write_exebox(run.main, True, 1, open_qpc, 0, _qpc())
+
+    th = threading.Thread(target=watch, daemon=True)
+    th.start()
+    t0 = time.monotonic()
+    prod = Producer(pid, tmp_path, "--seconds", "11", "--no-mask")
+    time.sleep(4.0)
+    stop.set()
+    th.join()
+    closed = _qpc()
+    write_exebox(run.main, False, 1, 0, closed - open_qpc, closed)
+    t_closed = time.monotonic()
+    assert not [ln for ln in flines(run) if "FAILED" in ln], flines(run)
+    line = run.wait_log(r"fow_models: LOUD: FAILED TIMEOUT: no mask from the server within 1500 ms of map frames", timeout_s=8)
+    took = time.monotonic() - t_closed
+    assert 1.0 <= took < 4.0, (took, time.monotonic() - t0, line)
+    m = re.search(r"EXE boxes (\d+) ms not counted", line)
+    assert m and 3500 <= int(m.group(1)) <= 5500, line
+    notes = [ln for ln in flines(run) if "the EXE showed a box for" in ln]
+    assert len(notes) == 1 and "\"Texture Load Error\", box 1): not counted in the wait for the first mask" in notes[0], notes
+    r = prod.result()
+    assert r["failed"] is True and r["failReason"] == "TIMEOUT", r
+    finish(run)
+
+
 BUILDS = ["4390913", "26577625"]
 
 

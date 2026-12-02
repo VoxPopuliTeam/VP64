@@ -661,7 +661,7 @@ Branch `task-5023-43civ-oldexe` (from the team head e89952866). `[C: code and he
   into hi_journey/, keeping C5_RELEASE_INSTANCE, wanting another EXE build, not stopping a --for-art take; instance needing
   refsave, its key without the proxy, its scope ignored; the 43-civ wholegames playing all games; the report listing a
   carried accept: 12 of 12 failed their test.
-- **Live checks still needed**: the oldexe stage on a clean EXE-4390913 mods-form test instance (one game place,
+- **Live checks still needed**: the oldexe stage on a clean Goldberg EXE-4390913 mods-form instance (one game place,
   about 25-30 min with the installer build and the removal); the instance stage's Tiny arm on a pool instance (about
   7-10 min); one 43-civ intermediate take (build 38, l30 127 on one local testbed, both m43 journeys 42 on a 26577625
   instance: about 3.5 h serial, about 2.2 h with the game beside the whole game) `[I]`.

@@ -35,7 +35,9 @@ def program_env():
         env["C5R_GAME_DIR"] = str(v) if v is not None else "<C5R_GAME_DIR not set: setting render_game_dir>"
     return env
 
-CASES = ["all_visible_todays_picture", "one_plot_per_class", "snapshot_replaces_table", "overflow_rereads", "no_overlay_pair",
+CASES = ["all_visible_todays_picture", "one_plot_per_class", "snapshot_replaces_table",
+         "field_not_wrapping_5093",   # ticket 5093: a map that does not wrap (the grid's 4 margin columns)
+         "overflow_rereads", "no_overlay_pair",
          "option", "install_failure_fatal_once", "in_play_fault_never_fatal", "fow_level", "clock", "real_modules",
          "tile_styles", "tile_styles_follow", "tile_styles_late_table",   # the last three: issue 4305
          "model_fog_handover", "model_fog_not_wanted",   # ticket 0339 (listed here by 0394: the program had them, this list not)
@@ -45,6 +47,7 @@ CASES = ["all_visible_todays_picture", "one_plot_per_class", "snapshot_replaces_
          "slow_load_waits",   # ticket 0491
          "no_insertion_text",   # ticket 0813 (listed here by 0736: the program had it, this list not)
          "not_drawn_waits",   # ticket 0915
+         "box_not_counted",   # ticket 5109
          "particles_sequence", "particle_state",   # ticket 0403
          "held_frame_prepares", "held_frame_off", "held_frame_waits_for_styles",
          "held_frame_stale_dropped",   # ticket 0424 (listed here by 0536: the program had them, this list not)

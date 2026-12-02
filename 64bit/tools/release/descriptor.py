@@ -17,7 +17,8 @@ Use:
 
 Fields (format 1). Required: format, tag, upstream_commit, mods, game_dir, test_db, test_db_sha256, loc_db,
 reference_saves, reference_counts, economic_strategies. Optional: loc_db_sha256, stock_x86_dll, stock_x86_dll_sha256,
-player_dll_sha256, player_dll_43_sha256, test_db_source, reference_counts_pins, notes, shell_config, options. A missing required field, an unknown field, a value
+player_dll_sha256, player_dll_43_sha256, test_db_source, reference_counts_pins, notes, shell_config, options,
+purity_allowed_drops, pgo_commit_override (ticket 5087: parse_pgo_override). A missing required field, an unknown field, a value
 of the wrong type, a tag that does not match the file name or a file that is missing or not JSON raises one
 DescriptorError naming the file and the field. Paths are absolute, written with forward slashes, returned as Path.
 
@@ -117,6 +118,7 @@ class Descriptor:
     shell_config: str | None = None   # issue 2602: 'thin' | 'i2' | 'i3'; None = absent (= thin)
     options: dict | None = None       # ticket 0574: {section: {key: int}} for 'i3' ({} when absent), else None
     purity_allowed_drops: tuple | None = None   # ticket 0574: ((kind, key), ...) audited purity rows the pins may drop
+    pgo_commit_override: dict | None = None     # ticket 5087: {'commit': 40 hex, 'ruling': text}; see parse_pgo_override
     raw: dict = field(default_factory=dict, compare=False, repr=False)
 
     @property
@@ -174,7 +176,8 @@ def sha256(p: Path) -> str:
 _REQUIRED = ('format', 'tag', 'upstream_commit', 'mods', 'game_dir', 'test_db', 'test_db_sha256', 'loc_db',
              'reference_saves', 'reference_counts', 'economic_strategies')
 _OPTIONAL = ('loc_db_sha256', 'stock_x86_dll', 'stock_x86_dll_sha256', 'player_dll_sha256', 'player_dll_43_sha256',
-             'test_db_source', 'reference_counts_pins', 'notes', 'shell_config', 'options', 'purity_allowed_drops')
+             'test_db_source', 'reference_counts_pins', 'notes', 'shell_config', 'options', 'purity_allowed_drops',
+             'pgo_commit_override')
 
 
 def _str(src, fld, v, pattern=None, what='a string'):
@@ -270,6 +273,19 @@ def parse_allowed_drops(src, fld, v) -> tuple:
     return tuple(out)
 
 
+def parse_pgo_override(src, fld, v) -> dict:
+    """pgo_commit_override (ticket 5087, the MC's rulings #24930 and #25525 for hotfix 0.1b6h1): {"commit": the x64
+    commit the take builds (40 lower-case hex digits), "ruling": who allowed it and where (non-empty text)}. A
+    release-pgo take of exactly that commit may use deps/dll.lock's profile trained on another commit: the build stage
+    turns the stop "the locked profile was trained on <pin>" into a recorded note, and accepts the retrain rule's verdict
+    only when the commit is its sole reason and the unmatched share is under the threshold
+    (tools/release/stages/build.py pgo_plan, pgo_check_built). Any other commit still stops."""
+    _obj(src, fld, v)
+    _keys(src, fld, v, ('commit', 'ruling'))
+    return {'commit': _str(src, f'{fld}.commit', v['commit'], _HEX40, '40 lower-case hex digits'),
+            'ruling': _str(src, f'{fld}.ruling', v['ruling'])}
+
+
 def parse(data, source='<data>', expect_tag: str | None = None) -> Descriptor:
     """A Descriptor from the decoded JSON data; DescriptorError on the first problem. expect_tag: the tag the file
     name gives (load() passes it)."""
@@ -333,7 +349,8 @@ def parse(data, source='<data>', expect_tag: str | None = None) -> Descriptor:
         test_db_source=opt('test_db_source', _str), reference_counts_pins=opt('reference_counts_pins', _str),
         notes=opt('notes', _str),
         shell_config=shell, options=options,
-        purity_allowed_drops=opt('purity_allowed_drops', parse_allowed_drops), raw=data)
+        purity_allowed_drops=opt('purity_allowed_drops', parse_allowed_drops),
+        pgo_commit_override=opt('pgo_commit_override', parse_pgo_override), raw=data)
 
 
 def _read_json(p: Path, fld=''):

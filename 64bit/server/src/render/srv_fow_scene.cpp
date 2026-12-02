@@ -5,6 +5,7 @@
 #include "c5r/water/water.h"   // worldFromGrid: the world box bit-equal to the EXE's globals
 #include "c5r/shaders/shadersection.h"   // ticket 0870: the FOWCell programs
 #include "c5r/terrainsets/terrainsets.h"
+#include "c5r/heightfield/heightfield.h"   // ticket 5093: gridFitsMap, the grid's margins
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -23,7 +24,7 @@ static const uint16_t kUiKindFowPlot = 10;
 namespace {
 
 const double kClockMaxStepMs = 250.0;   // FOWAnim's T: a pause between two drawn frames counts at most this much
-const uint32_t kFieldMarginRows = 4;    // HeightGrid::mapH = the DLL's map height + 4 (heightfield.h)
+const uint32_t kFieldMarginRows = c5r::heightfield::kMarginRows;   // HeightGrid::mapH = the DLL's map height + 4
 // Ticket 0491: the install's wait counts the EXE's progress, not only time. The overlay's pair is taken by the composite at
 // an EXE Present of a map frame and published at a later one, so a pair cannot come before the EXE has presented a few map
 // frames. On 9074's huge late loads the EXE's main thread is still busy after the map's first frame and presents only now
@@ -987,11 +988,25 @@ bool FowScene::pairUsable(const OverlayFrame& p, std::string& why) const
 // install failed 'no overlay pair yet (overlay ACTIVE) 13657 ms after the first frame of the map' 34 ms before the
 // overlay's first pair was bound. Now each admit() to admit() gap counts up to stallGapMs; the rest is a render-thread
 // gap (a stall, or no frame wanted: a hidden camera), kept apart and named in the failure's text.
+// Ticket 5109 (K46): the part of a step the EXE spent in a modal box (srv_exe_box.h: the proxy's box block) is left out
+// first (m_boxMs): the EXE's main thread stands in the box (no Present, no read) and stock waits for the player, so a box
+// held past the slow-load bound (0844's run: 120 s after the first drawn frame, the box up from 2 s into the wait) no
+// longer ends the game. One note when a box starts being left out and one when it is gone while the install waits or a hold
+// runs.
 void FowScene::tickClock(double nowMs)
 {
+	const char* boxWait = m_state == kWaiting ? "install" : (m_holding ? "in-play hold" : nullptr);
+	if(m_lastAdmitMs < 0)
+		srvbox::Step(m_box, nowMs, 0.0, "fog", boxWait);   // the base: nothing before the first admit() is left out
 	if(m_lastAdmitMs >= 0 && nowMs > m_lastAdmitMs)
 	{
-		const double d = nowMs - m_lastAdmitMs;
+		double d = nowMs - m_lastAdmitMs;
+		const double boxMs = srvbox::Step(m_box, nowMs, d, "fog", boxWait);
+		if(boxMs > 0)
+		{
+			m_boxMs += boxMs;
+			d -= boxMs;
+		}
 		const double cap = m_opt.stallGapMs > 0 ? m_opt.stallGapMs : 1000.0;
 		if(d > cap)
 		{
@@ -1025,10 +1040,20 @@ std::string FowScene::waitedText(double nowMs) const
 		            "%.0f ms wall time; %.0f ms of it not counted: %lld render-thread gap(s) above %.0f ms between two checks, the "
 		            "longest %.0f ms (the server stalled, or no frame was wanted)",
 		            nowMs - m_firstWantMs, gap, (long long)n, m_opt.stallGapMs, m_gapMaxMs);
-	return b;
+	std::string s = b;
+	const double box = m_boxMs - m_firstWantBoxMs;
+	if(box > 0)   // ticket 5109
+	{
+		// ticket 5109 (live 2026-12-01: "in 0 box(es)" when the box was open at the wait's first frame): ended since the start
+		// plus the open one
+		const uint32_t boxes = m_box.episodes - m_firstWantBoxes + (m_box.inBox ? 1u : 0u);
+		_snprintf_s(b, sizeof(b), _TRUNCATE, "; %.0f ms in %u box(es) of the EXE not counted (ticket 5109)", box, boxes);
+		s += b;
+	}
+	return s;
 }
 
-bool FowScene::admit(const VPShellCamera& cam, uint32_t mapW, uint32_t mapH, const OverlayTapReader::State* ovl,
+bool FowScene::admit(const VPShellCamera& cam, uint32_t mapW, uint32_t mapH, bool mapWrapX, const OverlayTapReader::State* ovl,
                      const OverlayFrame* pair, double nowMs)
 {
 	m_holdBits = 0;   // ticket 0691: set again below only when this frame is held for inputs
@@ -1080,6 +1105,8 @@ bool FowScene::admit(const VPShellCamera& cam, uint32_t mapW, uint32_t mapH, con
 			m_firstWantOwnMs = m_ownMs;
 			m_firstWantGapMs = m_gapMs;
 			m_firstWantGaps = m_gaps;
+			m_firstWantBoxMs = m_boxMs;   // ticket 5109
+			m_firstWantBoxes = m_box.episodes;   // ended boxes only: one open now ends inside the wait and counts there
 			m_gapMaxMs = 0;
 		}
 		if(!m_haveCompBase && m_comp.known)
@@ -1128,14 +1155,17 @@ bool FowScene::admit(const VPShellCamera& cam, uint32_t mapW, uint32_t mapH, con
 		wait = "no plot table from the feed";
 		holdBits = kHoldNoTable;
 	}
-	else if(m_w != mapW || m_h + kFieldMarginRows != mapH)
+	else if(!c5r::heightfield::gridFitsMap(mapW, mapH, mapWrapX, m_w, m_h))
 	{
 		holdBits = kHoldTableSize;
 		// the field's grid has the DLL's height + 4 margin rows (heightfield.h HeightGrid::mapH [L]: 56x40 for 56x36 on
-		// 3951's Tiny, 3954's live run 2026-11-14 23:10, which first compared the two directly and failed the install)
-		wait = "the plot table is " + std::to_string(m_w) + "x" + std::to_string(m_h) + ", the field's map " + std::to_string(mapW) +
-		       "x" + std::to_string(mapH >= kFieldMarginRows ? mapH - kFieldMarginRows : 0) + " (grid " + std::to_string(mapW) + "x" +
-		       std::to_string(mapH) + ")";
+		// 3951's Tiny, 3954's live run 2026-11-14 23:10, which first compared the two directly and failed the install) and,
+		// on a map that does not wrap, the width + 4 margin columns (ticket 5093: Europe.lua Huge 85x68 -> grid 89x72; before
+		// 5093 the width was compared directly and every such map was ended after 10 s)
+		const uint32_t mc = c5r::heightfield::marginCols(mapWrapX);
+		wait = "the plot table is " + std::to_string(m_w) + "x" + std::to_string(m_h) + ", the field's map " +
+		       std::to_string(mapW >= mc ? mapW - mc : 0) + "x" + std::to_string(mapH >= kFieldMarginRows ? mapH - kFieldMarginRows : 0) +
+		       " (grid " + std::to_string(mapW) + "x" + std::to_string(mapH) + (mapWrapX ? ", wrapping" : ", not wrapping") + ")";
 	}
 	else if(installing && m_revealed == 0)
 	{

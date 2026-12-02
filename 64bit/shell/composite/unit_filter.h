@@ -112,6 +112,9 @@ struct UnitFilterEnv
 	int modelSlotKb;              // model_tap_slot_kb (checked by the composite's config)
 	int hookModels;               // hook_models on (and mode not off): the creation and Map/Unmap hooks are enabled
 	int hookUnits;                // hook_units on: the draw and bind hooks are enabled
+	// ticket 0997: the composite's last thaw (QPC; 0 = none): the main thread read no clock for over 1 s before it (a
+	// system sleep). The stale rule counts the heartbeat's age from max(heartbeat, thawQpc) (lk_hung.h AgeFrom).
+	int64_t thawQpc;
 };
 
 // ---- the model tap (ticket 4874): resource identity at creation, the Unmap copy, the command lists' records ----

@@ -140,14 +140,25 @@
 # on this pin by 0981. Evidence: research/06-tooling-and-workflows/release-builds.md section 14, research/
 # 08-performance/speedup-p1-pgo.md section 16, research/08-performance/auto-cycle-pan-cost.md section 9.
 # (Replaced: 79e4e8100, Release-5.5-41-g79e4e81006, fingerprint 4d54e47a...3bee 493 files, the same branch.)
+# Re-pinned by ticket 5087, 2026-12-01 (hotfix 0.1b6h1, D350; the MC's rulings #24930 and #25525): x64 d351d20b3 =
+# 126d6de1a (above) + ticket 0996's commit (upstream #13742: CvDiplomacyAI::DoBeginDiploWithHuman returns at once for the
+# barbarians, and six MAX_CIV_PLAYERS Lua bindings refuse a non-major index; known-crash-causes.md K41). Fork branch
+# x64-0996-barbarian-leader-screen (pushed); the MC fast-forwards x64-vp55-defer-render-events to it after the release.
+# Author and committer the public handle, no cherry-pick line (D329). Fingerprint (src_fingerprint.py --git <fork copy>
+# --commit d351d20b3) as 0996 recorded. deps/i0.lock moves with it (fa720bb48, the same patch on 77812123a).
+# PGO: the profile lines below stay those of 126d6de1a, NOT retrained: the MC's override of the retrain rule's commit
+# check for 0.1b6h1 (#24930; 8 of 47,436 functions unmatched, 0.017 %, all cold), taken by the release take's descriptor
+# key pgo_commit_override (tools/release/stages/build.py); retrain at the next pin move (ticket 0960). Evidence:
+# research/06-tooling-and-workflows/release-builds.md sections 16 and 18.
+# (Replaced: 126d6de1a, Release-5.5-44-g126d6de1a5, fingerprint 1b1ee243...42b7 493 files, the same branch.)
 repository  = https://github.com/artemigkh/Community-Patch-DLL.git
 branch      = x64-vp55-defer-render-events
-commit      = 126d6de1a5a19f3cd556a7045314a57be31c8ffa
-describe    = Release-5.5-44-g126d6de1a5
+commit      = d351d20b35da48724feca9b41e5b0059d3ade4a4
+describe    = Release-5.5-45-gd351d20b35
 base        = Release-5.5 (b0bce8c2f)
-fingerprint = v1 1b1ee243291e8f5003a20f6a046f82ffbf6870d76454e6a6bcd1d57e907942b7 493 files
-source      = either: git -C <fork clone> worktree add --detach <dir> 126d6de1a
-              or:     git -C <fork clone> archive -o <tmp>\src.tar 126d6de1a  then  tar -x -f <tmp>\src.tar -C <dir>
+fingerprint = v1 6835f3fcd48f489ed2dbee1a892a59e0b9173ffdc75f31c6b876980f7b720f7d 493 files
+source      = either: git -C <fork clone> worktree add --detach <dir> d351d20b3
+              or:     git -C <fork clone> archive -o <tmp>\src.tar d351d20b3  then  tar -x -f <tmp>\src.tar -C <dir>
 build       = python tools/x64-dll/build_all.py --src <dir> --out <out> [--config debug|release]
               (its steps are listed by name in <out>/build_all.json and in tools/x64-dll/README.md; not repeated here)
 # The PGO profile of the configuration release-pgo (ticket 0513, decision D184): a build input like the source.

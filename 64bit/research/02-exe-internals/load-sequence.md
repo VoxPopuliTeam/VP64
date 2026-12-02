@@ -260,7 +260,7 @@ is consistent with the above only if the modpack (row 6), the Unit stub and at l
 
 ## 6. The DLL boundary seen from a proxy in the DLL slot (epic 2500, live on c5h-a, 2026-11-10) [L]
 
-Observed by the x86 proxy of epic 2500 (`proxy/`) loaded as the CP mod's DLL in the DX11 EXE (test instance
+Observed by the x86 proxy of epic 2500 (`proxy/`) loaded as the CP mod's DLL in the DX11 EXE (Goldberg instance
 c5h-a, CP 151 + VP 17 + EUI, the proxy's `vpproxy.log` of each boot; runs listed in tracker 2500 and
 `research/03-dll-engine-boundary/proxy-design.md` section 15). Nothing here was read from the EXE's code; it is what
 the EXE did at the DLL's interface.

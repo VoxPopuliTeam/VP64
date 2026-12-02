@@ -58,6 +58,10 @@ std::string S(long long v) { return std::to_string(v); }
 const uint32_t kW = 160, kH = 120;     // camera and target size
 const float kWrap = 255.0f;            // 64 W - 1 for the 4-plot field below
 const uint32_t kPlots = 4;             // the field is 4 x 4 plots
+// ticket 5093: the field of a map that does not wrap (false: the EXE's grid is the map + 4 margin columns and + 4 margin
+// rows, 8 x 8 plots for the 4 x 4 map; the camera block's wrap 0). Set by a case for its rigs, reset after it.
+bool g_fieldWraps = true;
+uint32_t FieldGridW() { return kPlots + (g_fieldWraps ? 0u : 4u); }
 
 ID3D11ShaderResourceView* Texture(uint32_t rgba)
 {
@@ -224,15 +228,15 @@ int g_serial = 0;
 c5h::HeightGrid Field()
 {
 	c5h::HeightGrid g;
-	g.mapW = kPlots;
+	g.mapW = FieldGridW();   // ticket 5093: + 4 margin columns when the map does not wrap
 	g.mapH = kPlots + 4;   // the grid: the DLL's height + 4 margin rows (heightfield.h)
-	g.samplesX = 256;
+	g.samplesX = g.mapW * 64;
 	g.samplesY = 512;
-	g.wrapX = true;
+	g.wrapX = g_fieldWraps;
 	g.sx = 1.0f;
 	g.sy = 0.866f;
 	g.sz = 0.2f;
-	g.ox = 128.0f;
+	g.ox = g.mapW * 32.0f;
 	g.oy = 256.0f * 0.866f;
 	g.waterZ = 10.0f;
 	g.h.assign((size_t)g.samplesX * g.samplesY, (uint16_t)(20 << 8));
@@ -263,16 +267,16 @@ void WriteCamera(Main& m, float cx, int64_t frame, uint32_t gridSeq = 1)
 	c->bbH = kH;
 	c->gridSeq = gridSeq;   // ticket 0691 (cand4): another load's grid with gridSeq > 1
 	c->gridValid = 1;
-	c->wrapX = 1;
-	c->wrapPeriod = kWrap;
+	c->wrapX = g_fieldWraps ? 1 : 0;
+	c->wrapPeriod = g_fieldWraps ? kWrap : 64.0f * FieldGridW() - 1.0f;
 	c->aabbMin[0] = 0.0f;
 	c->aabbMax[0] = 3583.0f;
 	c->sx = 1.0f;
 	c->sy = 0.866f;
 	c->heightScale = 0.2f;
-	c->ox = 128.0f;
+	c->ox = FieldGridW() * 32.0f;
 	c->oy = 256.0f * 0.866f;
-	c->samplesX = 256;
+	c->samplesX = FieldGridW() * 64;
 	c->samplesY = 512;
 	MemoryBarrier();
 	c->seq = (s | 1) + 1;
@@ -313,11 +317,11 @@ bool MakeMain(Main& m, std::string& why)
 	t->seq = 1;
 	t->state = VPTAP_READY;
 	t->loadSeq = 1;
-	t->mapW = kPlots;
+	t->mapW = FieldGridW();
 	t->mapH = kPlots + 4;
-	t->samplesX = 256;
+	t->samplesX = FieldGridW() * 64;
 	t->samplesY = 512;
-	t->flags = 1;
+	t->flags = g_fieldWraps ? 1 : 0;
 	t->payloadBytes = img.size();
 	t->copySeq = 1;
 	wcscpy_s(t->sectionName, tn);
@@ -760,10 +764,49 @@ bool CaseSnapshot(std::string& why)
 		FowFatalStep(r.scene, &FatalHook, done);
 	}
 	CHECK(!done && g_fatalCalls == 0 && r.scene.fow().framesHeld >= 3, "a size change in play was fatal or not held");
-	CHECK(CountLog("the plot table is 8x8, the field's map 4x4 (grid 4x8)") == 1, "the hold not noted once");
+	CHECK(CountLog("the plot table is 8x8, the field's map 4x4 (grid 4x8, wrapping)") == 1, "the hold not noted once");
 	r.table->snapshot({3});
 	r.batch({Ev(SrvFeed::kSnapshot, -1, kPlots, kPlots, (int32_t)r.table->gen)});
 	CHECK(r.drawn() && CountLog("fog: drawing again after 3 held frames") == 1, "not drawing again after the table matched");
+	return CountLog("LOUD") == 0 ? true : (why = "a LOUD line", false);
+}
+
+// Ticket 5093: a map that does not wrap. The EXE's grid is then the map + 4 margin columns as well as + 4 margin rows
+// (Europe.lua on Huge: the DLL's 85 x 68, the field 89 x 72); here the 4 x 4 table on an 8 x 8 grid, wrap 0 in the tap and
+// the camera block. The fog installs at once and draws (before 5093 it compared the grid's width with the table's, held
+// every frame and ended the game after the install's wait: 'the plot table is 4x4, the field's map 8x4 (grid 8x8)').
+// A table of the grid's own width on that field is the wrong size and is held (never fatal in play), with both sizes named.
+bool CaseFieldNotWrapping(std::string& why)
+{
+	struct Reset
+	{
+		~Reset() { g_fieldWraps = true; }
+	} reset;
+	g_fieldWraps = false;
+	Rig r;
+	RigOpt ro;
+	if(!r.start(ro, why))
+		return false;
+	CHECK(r.drawn(), "no first frame on a map that does not wrap (the fog held it)");
+	CHECK(r.scene.fow().state() == FowScene::kActive, "the fog did not install on a map that does not wrap");
+	CHECK(r.scene.fow().framesHeld == 0 && CountLog("fog: frames held") == 0, "frames held on a map that does not wrap");
+	std::string t;
+	CHECK(!r.scene.fow().failed(t), "the fog failed: " + t);
+	// in play: a table as wide as the grid (the margin columns taken for map) is not this map's: held, never fatal
+	r.table->snapshot({3}, kPlots + 4, kPlots);
+	r.batch({Ev(SrvFeed::kSnapshot, -1, kPlots + 4, kPlots, (int32_t)r.table->gen)});
+	bool done = false;
+	g_fatalCalls = 0;
+	for(int i = 0; i < 3; ++i)
+	{
+		CHECK(!r.drawn(), "a frame drawn with a table as wide as the grid");
+		FowFatalStep(r.scene, &FatalHook, done);
+	}
+	CHECK(!done && g_fatalCalls == 0, "a size change in play was fatal");
+	CHECK(CountLog("the plot table is 8x4, the field's map 4x4 (grid 8x8, not wrapping)") == 1, "the hold not noted once");
+	r.table->snapshot({3});
+	r.batch({Ev(SrvFeed::kSnapshot, -1, kPlots, kPlots, (int32_t)r.table->gen)});
+	CHECK(r.drawn(), "not drawing again after the table matched");
 	return CountLog("LOUD") == 0 ? true : (why = "a LOUD line", false);
 }
 
@@ -1319,6 +1362,109 @@ bool CaseSlowLoad(std::string& why)
 		      n + " text: " + g_fatalWhy);
 		// the slow-load note: once in every arm whose EXE had fewer than 30 frames when the 10 s passed (all but (c))
 		CHECK(CountLog("fog: the install's wait passed 10000 ms with only") == (a.every == 1 ? 0 : 1), n + " note count");
+	}
+	return true;
+}
+
+// Ticket 5109 (K46): a modal box of the EXE in the install's wait. 0844's run (2026-11-27): the fog held from the map's
+// first frame, the box came 2 s later and stayed up; the wait failed at the slow-load bound (120 s of the fog's own time)
+// while the player had not yet answered the box. The proxy's box block (srv_exe_box.h) now leaves the box time out of the
+// fog's own time. Made-up clock as CaseSlowLoad (a check every 100 ms, an EXE frame only at the first: the EXE stands in the
+// box), no pair; the block in the rig's main section, its QPC values in ticks of QpcToMs(1):
+//  (a) a box from check 20 to check 3020 (300 s, the watch fresh at every check): no failure while it is up; the install
+//      fails at check 4201 (1201 + 3000), its text naming the 300000 ms of the box; one note when the box starts being
+//      left out, one when it is gone;
+//  (b) the block written, no box ever: fails at check 1201 as before (the negative: a block alone changes nothing), no note;
+//  (c) a box from check 20 that is answered at check 400 (38 s), the pair at check 500: installed, no failure, the notes;
+//  (d) the box up before the wait's first frame (the live arm of 2026-12-01: "in 0 box(es)"), answered at check 3000, the
+//      pair at 3010: installed, the installed line naming 1 box.
+bool CaseBoxNotCounted(std::string& why)
+{
+	const double kStep = 100, kWait = 10000, t0 = 50000;
+	struct Arm
+	{
+		const char* name;
+		int boxFrom, boxTo;   // checks (-1: no box)
+		int pairAt;           // -1: never
+		int failAt;           // -1: none
+	};
+	const Arm arms[] = {
+		{"(a)", 20, 3020, -1, 4201},
+		{"(b)", -1, -1, -1, 1201},
+		{"(c)", 20, 400, 500, -1},
+		{"(d)", 0, 3000, 3010, -1},   // live 2026-12-01: the box already up at the wait's first frame (its count was 0)
+	};
+	const double msTick = QpcToMs(1);
+	auto ticks = [&](double ms) { return (int64_t)llround(ms / msTick); };
+	for(const Arm& a : arms)
+	{
+		g_log.clear();
+		g_fatalCalls = 0;
+		Rig r;
+		RigOpt ro;
+		ro.givePair = false;
+		ro.waitMs = kWait;
+		if(!r.start(ro, why))
+			return false;
+		VPShellExeBox* blk = VPSHELL_EXEBOX(r.m.hdr);
+		const std::string n = a.name;
+		bool done = false;
+		int k = 0;
+		for(; k < 6000 && !done; ++k)
+		{
+			const double now = t0 + kStep * k;
+			VPShellExeBox s = {};
+			s.version = VPSHELL_EXEBOX_VERSION;
+			s.watchQpc = ticks(now);
+			strcpy_s(s.title, sizeof(s.title), "Texture Load Error");
+			if(a.boxFrom >= 0 && k >= a.boxFrom)
+			{
+				s.boxes = 1;
+				if(k < a.boxTo)
+				{
+					s.open = 1;
+					s.openQpc = ticks(t0 + kStep * a.boxFrom);
+				}
+				else
+					s.closedTicks = ticks(kStep * (a.boxTo - a.boxFrom));
+			}
+			VpExeBoxWrite(blk, s);
+			if(k == 0)
+			{
+				const int64_t fr = r.frameNo++;
+				WriteCamera(r.m, (float)(fr % 5), fr);
+			}
+			if(k == a.pairAt)
+				r.src->give = true;
+			r.scene.poll();
+			const bool admitted = r.scene.fowAdmit(*VPSHELL_CAMERA(r.m.hdr), now);
+			FowFatalStep(r.scene, &FatalHook, done);
+			if(admitted)
+			{
+				CHECK(k == a.pairAt && r.scene.fow().state() == FowScene::kActive, n + " admitted at check " + S(k));
+				break;
+			}
+		}
+		const int boxNotes = a.boxFrom >= 0 ? 1 : 0;
+		const std::string ended = "fog: the EXE showed a box for " +
+		                          std::string(a.boxFrom >= 0 ? S((long long)(kStep * (a.boxTo - a.boxFrom))) : "") +
+		                          " ms (\"Texture Load Error\", box 1): not counted in the install wait";
+		CHECK(CountLog("fog: the EXE shows a box (\"Texture Load Error\", box 1;") == boxNotes && CountLog(ended.c_str()) == boxNotes,
+		      n + " box notes");
+		if(a.failAt < 0)
+		{
+			CHECK(!done && g_fatalCalls == 0 && r.scene.fow().state() == FowScene::kActive && CountLog("fog: installed at frame") == 1,
+			      n + " not installed (checks " + S(k) + ")");
+			CHECK(CountLog("LOUD") == 0, n + " a LOUD line");
+			CHECK(CountLog("ms in 1 box(es) of the EXE not counted (ticket 5109)") == 1, n + " the installed line's box clause");
+			continue;
+		}
+		const int failedAt = k - 1;
+		CHECK(done && g_fatalCalls == 1 && g_fatalCode == 5 && failedAt == a.failAt,
+		      n + " failed at check " + S(failedAt) + " (hook calls " + S(g_fatalCalls) + ")");
+		CHECK(g_fatalWhy.find("no overlay pair yet (overlay ACTIVE)") != std::string::npos, n + " text: " + g_fatalWhy);
+		const bool clause = g_fatalWhy.find("; 300000 ms in 1 box(es) of the EXE not counted (ticket 5109)") != std::string::npos;
+		CHECK(clause == (a.boxFrom >= 0), n + " the box clause: " + g_fatalWhy);
 	}
 	return true;
 }
@@ -2734,7 +2880,7 @@ bool FowAlone(bool camera, const float vp[16], const float pairProj[16], AloneOu
 	pair.slot = 0;
 	memcpy(pair.overlayProj[0], pairProj, 64);
 	const OverlayTapReader::State st = OverlayTapReader::State::Active;
-	if(!fs.admit(cam, 56, 40, &st, &pair, 1000.0))
+	if(!fs.admit(cam, 56, 40, true, &st, &pair, 1000.0))
 	{
 		why = "admit refused the frame (state " + std::string(FowScene::StateName(fs.state())) + ")";
 		return false;
@@ -3772,6 +3918,7 @@ const Case kCases[] = {
 	{"all_visible_todays_picture", CaseAllVisible},
 	{"one_plot_per_class", CaseOnePlotPerClass},
 	{"snapshot_replaces_table", CaseSnapshot},
+	{"field_not_wrapping_5093", CaseFieldNotWrapping},
 	{"overflow_rereads", CaseOverflow},
 	{"no_overlay_pair", CaseNoOverlayPair},
 	{"hold_report", CaseHoldReport},                  // ticket 0691
@@ -3780,6 +3927,7 @@ const Case kCases[] = {
 	{"slow_load_waits", CaseSlowLoad},               // ticket 0491
 	{"no_insertion_text", CaseNoInsertion},          // ticket 0813
 	{"not_drawn_waits", CaseNotDrawnWaits},          // ticket 0915
+	{"box_not_counted", CaseBoxNotCounted},          // ticket 5109
 	{"option", CaseOption},
 	{"install_failure_fatal_once", CaseInstallFailureFatalOnce},
 	{"in_play_fault_never_fatal", CaseInPlayFaultNeverFatal},

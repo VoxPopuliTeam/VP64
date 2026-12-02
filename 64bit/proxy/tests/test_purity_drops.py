@@ -168,10 +168,13 @@ def test_the_guarded_quest_row_is_cited_at_the_guard_pin():
     pure, cited at the guard's pin and bound to the guard's definition (research proxy-design.md 17.5c).
     Ticket 0939 (2026-11-29): 0926's sweep (x64-vp55-defer-render-events 79e4e8100) moved the guard's body into the
     shared CvLuaIsMajorCivIndex; re-audited again, the row is cited at that pin and its citation now covers the shared
-    helper, so a later change to it drops the row (upstream-fix-batch-2.md 4.6)."""
+    helper, so a later change to it drops the row (upstream-fix-batch-2.md 4.6).
+    Ticket 5087 (2026-12-01): 0996's commit (x64 d351d20b3) put its sibling guard IsLuaCivPlayerIndex between the shared
+    helper and the wrapper, which dropped the row as that rule says; re-audited by hand (both unchanged), it is cited at
+    d351d20b3 with the helper and the wrapper as two citations (release-builds.md 18)."""
     e = {(x['kind'], x['key']): x for x in derive_purity.load_baseline(derive_purity.BASELINE)['entries']}[
         ('lua', 'Player.IsMinorCivDisplayedQuestForPlayer')]
-    assert e['verdict'] == 'pure' and e.get('cited_at') == '79e4e8100' and not e['unresolved']
+    assert e['verdict'] == 'pure' and e.get('cited_at') == 'd351d20b3' and not e['unresolved']
     assert 'IsLuaMajorCivIndex' in e['callees'] and 'CvLuaIsMajorCivIndex' in e['callees']
 
 

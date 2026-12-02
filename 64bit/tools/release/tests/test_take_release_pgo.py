@@ -74,8 +74,8 @@ class Ctx:
             (d / 'build-summary.json').write_text(json.dumps({
                 'config': cmd[cmd.index('--config') + 1], 'profile': {'sha256': sha}, 'dll_profile': sha,
                 'pgo_diagnostics': {'hash_mismatch': 0, 'missing_function': 0},
-                'pgo_retrain': {'needed': self.retrain, 'reasons': ['600 of 49286 functions unmatched'] if self.retrain
-                                else []}}))
+                'pgo_retrain': getattr(self, 'verdict', None) or
+                {'needed': self.retrain, 'reasons': ['600 of 49286 functions unmatched'] if self.retrain else []}}))
             make_pe(d / DLL, {'.vppgo': b'VP-BUILD-PROFILE=' + (self.dll_sha or '').encode() + b' (x)\0'})
             (out / 'build_all.json').write_text(json.dumps({'config': cmd[cmd.index('--config') + 1], 'steps': []}))
         else:   # build_server: the DLL of --deps (or a plain one) into bin/
@@ -205,6 +205,97 @@ class PgoStage(unittest.TestCase):
         rec2 = dict(rec)
         rec2.pop('x64_config')
         self.assertEqual(sb.layout_x64(c, rec2, PIN, 'abcdef1', False)[0].name, 'x64-1b87dd18-pabcdef1')
+
+
+OLD = '04b1211b8d5e4bc9465b581947ced284bfbc728f'
+COMMIT_REASON = f'the profile was trained on {OLD[:9]}, the source is {PIN[:9]}: retrain before each release'
+
+
+class PgoCommitOverride(unittest.TestCase):
+    """Ticket 5087 (the MC's rulings #24930, #25525): the descriptor's pgo_commit_override lets a release-pgo take of
+    exactly that commit use the profile of the previous pin; only the commit reason, under the threshold, is accepted;
+    the record names it."""
+    setUp, tearDown, lock, ctx, build = PgoStage.setUp, PgoStage.tearDown, PgoStage.lock, PgoStage.ctx, PgoStage.build
+
+    def octx(self, commit=PIN, verdict=None, ruling='MC #24930'):
+        c = self.ctx(pin=OLD)
+        c.dll_sha = self.sha
+        c.desc = SimpleNamespace(pgo_commit_override={'commit': commit, 'ruling': ruling})
+        c.verdict = verdict if verdict is not None else {
+            'needed': True, 'reasons': [COMMIT_REASON], 'unmatched': 8, 'functions': 47436,
+            'unmatched_share': round(8 / 47436, 6), 'threshold': 0.01, 'profile_pin': OLD, 'src_commit': PIN}
+        return c
+
+    def test_the_override_builds_and_records_the_ruling_and_the_count(self):
+        c = self.octx()
+        res, plan = sb.pgo_plan(c, PIN)
+        self.assertIsNone(res)
+        self.assertEqual(plan['commit_override'], {'commit': PIN, 'ruling': 'MC #24930', 'profile_pin': OLD})
+        res, rec = self.build(c)
+        self.assertIsNone(res, res and res.what)
+        self.assertEqual([n for n, _ in c.runs], ['x64-dll-pgo', 'x64'])
+        o = rec['pgo_commit_override']
+        self.assertEqual((o['ruling'], o['profile_pin'], o['commit'], o['unmatched'], o['functions']),
+                         ('MC #24930', OLD, PIN, 8, 47436))
+        self.assertEqual(rec['profile_pin'], OLD)   # the record keeps the profile's own pin
+        self.assertEqual(sb.inputs(c)['pgo_commit_override'], {'commit': PIN, 'ruling': 'MC #24930'})
+        c.tag = 'Release-5.5'
+        rec.update(steps=[], unresolved=0, narrowing_sites=799, narrowing_gate=None)
+        readme = (sb.layout_x64(c, rec, PIN, 'abcdef1', False)[0] / 'README.txt').read_text(encoding='utf-8')
+        self.assertIn('PGO COMMIT OVERRIDE (MC #24930): the profile trained on 04b1211b8 built 1b87dd185; 8 of 47436 '
+                      'functions unmatched (0.017 %, threshold 1 %)', readme)
+
+    def test_an_override_for_another_commit_still_stops_before_any_build(self):
+        c = self.octx(commit='ab' * 20)
+        res, _ = self.build(c)
+        self.assertEqual(res.status, 'stop')
+        self.assertIn('trained on 04b1211b8, this take builds 1b87dd185', res.what)
+        self.assertIn('pgo_commit_override names abababab', res.what)
+        self.assertEqual(c.runs, [])
+
+    def test_another_retrain_reason_still_stops(self):
+        for v in ({'needed': True, 'reasons': ['600 of 49286 functions unmatched (1.22 %), over 1 %', COMMIT_REASON],
+                   'unmatched_share': 0.0122, 'threshold': 0.01},
+                  {'needed': True, 'reasons': ['3 malformed-profile diagnostics'], 'unmatched_share': 0.0,
+                   'threshold': 0.01},
+                  {'needed': True, 'reasons': [COMMIT_REASON], 'unmatched_share': None, 'threshold': 0.01},
+                  {'needed': True, 'reasons': [COMMIT_REASON], 'unmatched_share': 0.02, 'threshold': 0.01}):
+            with self.subTest(v=v):
+                c = self.octx(verdict=v)
+                c.work = self.tmp / f'work-{len(v["reasons"])}-{v["unmatched_share"]}'   # one build folder each
+                res, _ = self.build(c)
+                self.assertEqual(res.status, 'stop')
+                self.assertIn('the retrain rule asks for a new profile', res.what)
+                self.assertIn('accepts the commit reason alone', res.what)
+                self.assertEqual([n for n, _ in c.runs], ['x64-dll-pgo'])
+
+    def test_without_the_override_nothing_changes(self):
+        c = self.ctx()
+        c.dll_sha = self.sha
+        res, rec = self.build(c)
+        self.assertIsNone(res)
+        self.assertNotIn('pgo_commit_override', rec)
+        self.assertNotIn('pgo_commit_override', sb.inputs(c))
+        self.assertNotIn('commit_override', sb.pgo_plan(c, PIN)[1])
+
+
+class DescriptorOverride(unittest.TestCase):
+    """Ticket 5087: the descriptor field pgo_commit_override and its carry into the candidate descriptor."""
+
+    def test_parse(self):
+        import descriptor
+        self.assertEqual(descriptor.parse_pgo_override('f', 'pgo_commit_override', {'commit': PIN, 'ruling': 'MC #1'}),
+                         {'commit': PIN, 'ruling': 'MC #1'})
+        for bad in ({'commit': PIN}, {'commit': PIN[:9], 'ruling': 'x'}, {'commit': PIN.upper(), 'ruling': 'x'},
+                    {'commit': PIN, 'ruling': ''}, {'commit': PIN, 'ruling': 'x', 'more': 1}, [PIN]):
+            with self.subTest(bad=bad):
+                with self.assertRaises(descriptor.DescriptorError):
+                    descriptor.parse_pgo_override('f', 'pgo_commit_override', bad)
+        self.assertIn('pgo_commit_override', descriptor._OPTIONAL)
+
+    def test_the_testdata_stage_carries_it(self):
+        src = (HERE.parent / 'stages' / 'testdata.py').read_text(encoding='utf-8')
+        self.assertIn("d['pgo_commit_override'] = self.base.raw['pgo_commit_override']", src)
 
 
 if __name__ == '__main__':

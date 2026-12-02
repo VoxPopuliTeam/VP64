@@ -11,6 +11,7 @@
 // (v3 and ring) see the same inputs. All calls on the render thread. No DLL access.
 #pragma once
 #include "srv_render_common.h"
+#include "srv_exe_box.h"       // ticket 5109: the EXE's modal boxes (LoadWaitClock leaves them out)
 #include "srv_exe_cache_tap.h"
 #include "srv_residency_source.h"
 #include "srv_water_scene.h"   // epic 3600, issue 3607
@@ -445,13 +446,18 @@ struct LoadProgress
 };
 
 // One wait's clock: counts the time between steps that lies outside kLoadProgressHoldMs after the newest mark, at most
-// kLoadWaitStepCapMs per step.
+// kLoadWaitStepCapMs per step. Ticket 5109 (K46): and outside the EXE's modal boxes (srv_exe_box.h: the proxy's box block;
+// a box stops the EXE's main thread, so it reads nothing and the tap does not move, and stock waits for the player): the
+// part of a step the EXE spent in a box is left out (boxedMs) before the step's cap; one note when a box starts being left
+// out and one when it is gone, naming the wait (`who`, `wait`; null: no note).
 struct LoadWaitClock
 {
 	double startMs = -1, lastMs = -1;
 	double countedMs = 0;   // the wait's time without progress (what the bound compares)
 	double heldMs = 0;      // time not counted because of a mark
 	double stalledMs = 0;   // time not counted because a step was longer than kLoadWaitStepCapMs
+	double boxedMs = 0;     // ticket 5109: time not counted because the EXE showed a box
+	VpExeBoxPause box;      // ticket 5109: its base is set at the first step after start()
 	bool running() const { return lastMs >= 0; }
 	void start(double nowMs)
 	{
@@ -461,17 +467,26 @@ struct LoadWaitClock
 	void stop() { *this = LoadWaitClock(); }
 	double wallMs(double nowMs) const { return running() ? nowMs - startMs : 0.0; }
 	// One step at nowMs; lastMarkMs: the newest mark (-1: none). Returns countedMs.
-	double step(double nowMs, double lastMarkMs)
+	double step(double nowMs, double lastMarkMs, const char* who = nullptr, const char* wait = nullptr)
 	{
 		if(!running() || nowMs <= lastMs)
 			return countedMs;
 		double from = lastMs;
 		const double dt = nowMs - lastMs;
 		lastMs = nowMs;
+		if(box.baseMs < 0)
+			srvbox::Step(box, from, 0.0, who, wait);   // the base at the step's start: nothing before it is left out
+		const double boxMs = srvbox::Step(box, nowMs, dt, who, wait);
 		if(lastMarkMs >= 0 && lastMarkMs + kLoadProgressHoldMs > from)
 			from = lastMarkMs + kLoadProgressHoldMs;
 		double d = nowMs > from ? nowMs - from : 0.0;
 		heldMs += dt - d;
+		if(boxMs > 0)   // the box's part of the step that a mark did not already hold (a box held under a mark is held)
+		{
+			const double b = boxMs < d ? boxMs : d;
+			boxedMs += b;
+			d -= b;
+		}
 		if(d > kLoadWaitStepCapMs)
 		{
 			stalledMs += d - kLoadWaitStepCapMs;

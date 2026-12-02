@@ -228,6 +228,19 @@ struct PrecheckRun
 				openSt = r.open(nullptr, env->gf, *env->db, env->exe, env->install);
 				if(openSt.ok())
 					st = r.precheck(out);
+				// ticket 5080: precheck() keeps the load's status of an entry, not the art row's; the resolver's ArtRowDefault
+				// warning (a missing art row drawn with the Spearman's, art.cpp) is put back for evaluate() to name the type
+				if(openSt.ok() && st.ok())
+					for(cu::UnitTypeStatus& e : out)
+					{
+						if(!e.status.ok())
+							continue;
+						std::string row;
+						const cu::UnitStatus rs = r.art().art_row(e.unit_type, e.art_style, e.era, row);
+						for(const std::string& w : rs.warnings)
+							if(w.compare(0, 14, "ArtRowDefault:") == 0)
+								e.status.warnings.push_back(w);
+					}
 				ms = srvrender::QpcToMs(srvrender::Qpc() - t0);
 				if(anim && openSt.ok() && st.ok())
 					readDurations(*env, r);
@@ -1360,8 +1373,25 @@ void UnitsHost::evaluate()
 	size_t bad = 0, warn = 0;
 	std::map<std::string, size_t> warnKinds;   // issue 4460: per warning kind (TextureFallback, ClipMissingInInstall)
 	std::string first;
+	// Ticket 5080 (fork #23, fork23-crash-at-game-start.md 8): a type whose DATABASE has no art for it is a state the 32-bit
+	// game starts with too (a mod clash that kept Vox Populi's art rows out). It does not end the game; it is named (one LOUD
+	// line, the full list after it) and drawn as the EXE draws it: a missing art row with the Spearman's art (the resolver's
+	// ArtRowDefault warning, the entry Ok); a row without its member rows (NoMembers; not tried in stock) or a type without
+	// any art (NoArtRow: no Spearman row either) not at all (prepare refuses them: UnitRefused, once per type). Every other
+	// failure is a fault of the art files or of our reader and keeps D125's route.
+	size_t noArtEntries = 0;   // entries not Ok for a database gap (NoArtRow, NoMembers)
+	std::vector<std::pair<const cu::UnitTypeStatus*, std::string>> noArt;   // per type its first entry and what it shows
+	std::set<std::string> noArtSeen;
+	const std::string kDefault = "ArtRowDefault:";
 	for(const cu::UnitTypeStatus& s : p->out)
 	{
+		if(!s.status.ok() && (s.status.code == cu::UnitCode::NoArtRow || s.status.code == cu::UnitCode::NoMembers))
+		{
+			++noArtEntries;
+			if(noArtSeen.insert(s.unit_type).second)
+				noArt.push_back(std::make_pair(&s, "not drawn: " + s.status.str()));
+			continue;
+		}
 		if(!s.status.ok())
 		{
 			if(!bad)
@@ -1372,6 +1402,12 @@ void UnitsHost::evaluate()
 		}
 		for(const std::string& w : s.status.warnings)
 		{
+			if(w.compare(0, kDefault.size(), kDefault) == 0)
+			{
+				if(noArtSeen.insert(s.unit_type).second)
+					noArt.push_back(std::make_pair(&s, w));
+				continue;
+			}
 			++warn;
 			warnKinds[w.substr(0, w.find(':'))]++;
 			say("units: pre-check warning (the unit is drawn): " + s.art_row + ": " + w);
@@ -1383,9 +1419,29 @@ void UnitsHost::evaluate()
 	if(!kinds.empty())
 		kinds += ")";
 	char line[512];
-	snprintf(line, sizeof(line), "units: pre-check of generation %u: %zu art rows, %zu failed, %zu warnings%s, %.0f ms", p->gen, p->out.size(),
-	         bad, warn, kinds.c_str(), p->ms);
+	std::string noArtPart;
+	if(!noArt.empty())
+		noArtPart = ", " + std::to_string(noArt.size()) + " types without art in the database (" + std::to_string(noArtEntries) +
+		            " rows not drawn)";
+	snprintf(line, sizeof(line), "units: pre-check of generation %u: %zu art rows, %zu failed%s, %zu warnings%s, %.0f ms", p->gen,
+	         p->out.size(), bad, noArtPart.c_str(), warn, kinds.c_str(), p->ms);
 	say(line);
+	if(!noArt.empty())   // ticket 5080: the LOUD line first (it is what a report's reader finds), then every type
+	{
+		const size_t kNamed = 5;
+		std::string named;
+		for(size_t i = 0; i < noArt.size() && i < kNamed; ++i)
+			named += (i ? "; " : "") + noArt[i].first->unit_type + " (" + noArt[i].second + ")";
+		if(noArt.size() > kNamed)
+			named += "; and " + std::to_string(noArt.size() - kNamed) + " more";
+		say("LOUD: units: pre-check: " + std::to_string(noArt.size()) +
+		    " unit types have no art in the game's database; the game goes on and draws them as the 32-bit game does (a missing art "
+		    "row with the Spearman's art): " + named + "; all listed below. Likely cause: an active mod clashes with Vox Populi's unit "
+		    "art (a mod made for another VP version, or one that fails to load with it); Logs/Database.log names the failing statement");
+		for(const auto& e : noArt)
+			say("units: pre-check: no art in the database: " + e.first->unit_type + " style '" + e.first->art_style + "' era '" + e.first->era +
+			    "': " + e.second);
+	}
 	if(bad)
 	{
 		fail("pre-check: " + std::to_string(bad) + " of " + std::to_string(p->out.size()) + " art rows failed: " + first);
@@ -1394,6 +1450,12 @@ void UnitsHost::evaluate()
 	if(p->out.empty())
 	{
 		fail("pre-check: no art row reached (the database has no unit type with art)");
+		return;
+	}
+	if(noArtEntries == p->out.size())   // ticket 5080: art for no type at all is a broken read, not a mod clash
+	{
+		fail("pre-check: no art row reached: all " + std::to_string(noArt.size()) + " unit types lack art in the database (first: " +
+		     noArt[0].first->unit_type + ": " + noArt[0].first->status.str() + ")");
 		return;
 	}
 	if(m_anim && p->anim)   // issue 4468: the controller's start reads no clip file on the render thread

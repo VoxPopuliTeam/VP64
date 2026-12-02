@@ -174,7 +174,7 @@ Results: see section 7.
 ## 6. Live check [L, see section 7]
 
 Driver: `server/evidence/0418/live_0418.py` (prep / run / restore), built on 0359's driver (proxy-design.md 27.2).
-- **Instance and layout.** c5h-c, a test instance on C: with its own stock config.ini, so the session is a stock
+- **Instance and layout.** c5h-c, a Goldberg instance on C: with its own stock config.ini, so the session is a stock
   session. The layout is a test pack from `tools/release/pack.py --layout <build>`, with the instance's own 32-bit DLL
   as its test-only x86 entry. `set-proxy` installs it with the build's proxy, and `manifest.json` and `purity.tsv` go
   into `VP64\`.
@@ -575,9 +575,9 @@ The harness's side (1c) is in `06-tooling-and-workflows/run-and-drive-the-game.m
    (`CustomFilter`, crashes-huge-load.md 4) when the proxy falls back to it. Then the stock "Game Crash" box comes back,
    which is the stock behaviour.
 6. **Where it sits on the real EXE [I, order from 02-exe-internals/crashes-huge-load.md 4]:** the EXE's static
-   initialiser installs its filter 0x42DEA0 at start, on the test instances their own steam_api.dll installs the crash
-   line's filter after it (crashes-huge-load.md 4), and the proxy's comes last, at `DllGetGameContext`; so the chain is
-   proxy -> (test instances only: the crash line's filter) -> the EXE's 0x42DEA0 -> (none). Not seen on an instance yet: the install line names the previous filter, so the first
+   initialiser installs its filter 0x42DEA0 at start, Goldberg's crash printer installs its own at the emulator's settings
+   parse (test instances), and the proxy's comes last, at `DllGetGameContext`; so the chain is proxy -> Goldberg's printer
+   -> the EXE's 0x42DEA0 -> (none). Not seen on an instance yet: the install line names the previous filter, so the first
    product-path boot with this proxy shows it.
 
 ### 10.3 What reads the record
@@ -625,7 +625,7 @@ Every run went through `quietlock.py run`.
 - **A real EXE fault on a game instance.** No live run: the real EXE cannot be made to fault without an EXE code patch
   (D4), and no TEST ONLY fault switch was added to the proxy. The e2e case has the same chain with the loader as the EXE.
   The first real crash on the product path (0410's weld loop, 1 in 31 huge loads) will show the record.
-- **The previous filter on a real instance** (10.2 point 6) and whether the test instances' crash line is still written after
+- **The previous filter on a real instance** (10.2 point 6) and whether Goldberg's printer still writes its line after
   the proxy's filter (it is called, by the chain).
 - **WER**: with the EXE's filter returning `EXCEPTION_CONTINUE_SEARCH`, Windows' default handling follows; 0410 saw no
   WER record for the real crash, and the filter does not change that.

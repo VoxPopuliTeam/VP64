@@ -368,7 +368,7 @@ Built from a copy of the 0626 rehearsal take's work folders (state.json, pack, p
 SHA-256 `e0fcaa9d34921fe8cbd8a27a526773b6c6a85eb18d179cfaa7f45a4e533e43b8`, 17,684,720 B; `payload/vpfix` 16 files plus
 `vpfix.tsv`. ISCC only, no link.
 
-### 8.4 Live checks on test instances [L, 2026-11-21]
+### 8.4 Live checks on Goldberg instances [L, 2026-11-21]
 
 | Form | Instance (EXE build), time | Result |
 |---|---|---|

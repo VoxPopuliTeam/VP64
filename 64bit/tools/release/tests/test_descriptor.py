@@ -287,6 +287,7 @@ class Fields(unittest.TestCase):
             'shell_config': ['I2', 'full', '', 2, ['i2']],   # issue 2602
             'options': [[], 'ServerUnits=1', 5],             # ticket 0574 (also refused without shell_config i3)
             'purity_allowed_drops': [[], 'x', 5],   # ticket 0574 (MC #7046); bad entries: test_purity_allowed_drops
+            'pgo_commit_override': [[], 'x', 5],   # ticket 5087; bad members: test_take_release_pgo.py
         }
         self.assertEqual(set(cases), set(descriptor._REQUIRED) | set(descriptor._OPTIONAL))
         for f, values in cases.items():

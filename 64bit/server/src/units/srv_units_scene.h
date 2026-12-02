@@ -286,7 +286,8 @@ public:
 	// The readiness for 0040's mode word (note section 8): the pre-check passed, the module open, the table taken after
 	// the current load, the last prepare / draw a frame-level Ok, no D125 failure.
 	virtual bool ready() const = 0;
-	// True once a failure of D125's route happened (PrecheckFailed); why = the text for HostConfig::fatal.
+	// True once a failure of D125's route happened (PrecheckFailed); why = the text for HostConfig::fatal. A unit type whose
+	// database has no art (NoArtRow, NoMembers) is not one: LOUD, not drawn, the game goes on (ticket 5080).
 	virtual bool failed(std::string& why) const = 0;
 	// A fade is running: the next frame differs even without a feed change.
 	virtual bool animating() const = 0;

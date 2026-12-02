@@ -61,7 +61,7 @@ material 59 at `0x495CEB`, which is why the 2903 table lists it), not the draw; 
 
 ## 2. What stock draws: the ice draws in a frame
 
-Capture set-up [L, 2026-11-15]: instance c5h-d (F:, CP/VP/EUI 5.4.8), 32-bit DLL pin `i0ship-26234371-ia`
+Capture set-up [L, 2026-11-15]: instance c5h-d (F:, Goldberg, CP/VP/EUI 5.4.8), 32-bit DLL pin `i0ship-26234371-ia`
 (3C2F47DA...) in the CP slot, no proxy, no server, the instance's own config.ini and GraphicsSettingsDX11.ini (2554 x
 1411, frame cap 30), RenderDoc 1.47 preload. Asset set: VT present, folder hash `70402AD7...F68BA4` (55 files, 47,300,858
 B; equal to c5h-c's of 3601). Save `C5H-0169-4301-TINY_0009V` (copy of 3601's `C5H-3600-TINY_0009V`: Tiny, turn 9,
@@ -471,7 +471,7 @@ the image's, the 32 floats the draw reads finite, the mesh box min <= max; every
 triangles, its indices inside the IB, base vertex inside the VB, every index + base vertex below the VB's vertex count
 (the module's setMesh checks, repeated, so a mesh the reader accepts is one `c5r::ice::Renderer::setMesh` accepts).
 
-**Live checks [L, 2026-11-15, workstation, instance c5h-d (F:, CP/VP/EUI 5.4.8), the D33 product path by
+**Live checks [L, 2026-11-15, workstation, instance c5h-d (F:, Goldberg, CP/VP/EUI 5.4.8), the D33 product path by
 `run_4307.py` over 3308's prep / run / restore: pinned layout `x64-04b1211b-pfdee656` (server.exe 5B254430..., x64 DLL
 29F58E17..., proxy 75C40CEC...), this branch's composite (F1E228B6...) with `ice_tap=1`, VP64Options ServerRenderer = 1,
 D33 with Overlay on (D93); asset set VT present (c5h-d's, as 4301's); no picture (the tap has no pixels). The reader is

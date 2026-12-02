@@ -37,6 +37,7 @@
 // stand-in tests (server/tests/render/fow/) run the scene without the EXE's FOW programs.
 #pragma once
 #include "srv_render_common.h"
+#include "srv_exe_box.h"       // ticket 5109: the EXE's modal boxes are left out of the fog's own time
 #include "srv_overlay_tap.h"
 #include "srv_fow_mask_pub.h"   // ticket 0339: the mask handed to the EXE's model draws
 #include "feed/srv_feed.h"
@@ -257,11 +258,12 @@ public:
 	void releaseDevice();
 	// The host's drained feed batch: true when a plot's fog state changed (the scene redraws).
 	bool onBatch(const SrvFeed::Batch& b);
-	// decide(): true = the frame may be drawn now. `cam` the frame's camera, mapW x mapH the field's grid plots
-	// (HeightGrid::mapW / mapH: mapH = the DLL's height + 4 margin rows; the table must be mapW x (mapH - 4)), ovl the
-	// overlay source's state (nullptr: no source, render_overlay=0), pair the overlay pair of this frame (nullptr: none).
-	bool admit(const VPShellCamera& cam, uint32_t mapW, uint32_t mapH, const OverlayTapReader::State* ovl, const OverlayFrame* pair,
-	           double nowMs);
+	// decide(): true = the frame may be drawn now. `cam` the frame's camera, mapW x mapH the field's grid plots and
+	// mapWrapX its wrap (HeightGrid::mapW / mapH / wrapX: the grid is the DLL's map + 4 margin rows, + 4 margin columns
+	// when the map does not wrap, ticket 5093; the table must be the map, c5r::heightfield::gridFitsMap), ovl the overlay
+	// source's state (nullptr: no source, render_overlay=0), pair the overlay pair of this frame (nullptr: none).
+	bool admit(const VPShellCamera& cam, uint32_t mapW, uint32_t mapH, bool mapWrapX, const OverlayTapReader::State* ovl,
+	           const OverlayFrame* pair, double nowMs);
 	// ticket 0691 (MC #11169): the hold of the newest admit(): the frame id admit() held while it waits for inputs that later
 	// EXE frames bring (the table, a revealed plot, the pair) and why (kHold* bits, equal to vp_frame.h's VPHOLD_*: the host
 	// reports them to the composite, which then does not wait for that frame); 0 / 0 after an admitted frame, off, without,
@@ -484,6 +486,11 @@ private:
 	int64_t m_gaps = 0;
 	double m_firstWantOwnMs = 0, m_firstWantGapMs = 0;   // at the first wanted frame (the install's start)
 	int64_t m_firstWantGaps = 0;
+	// ticket 5109 (K46): the EXE's modal boxes (srv_exe_box.h): the part of an admit() to admit() step the EXE spent in a box
+	// is left out of the own time (and so of every install bound and of the hold's), before the stall-gap cap
+	VpExeBoxPause m_box;
+	double m_boxMs = 0, m_firstWantBoxMs = 0;   // left out since init / at the install's first wanted frame
+	uint32_t m_firstWantBoxes = 0;
 	// ticket 0813: the composite's counters now and at the install's first wanted frame (taken when first known)
 	FowCompositeCounts m_comp, m_compBase;
 	bool m_haveCompBase = false, m_noInsertion = false;

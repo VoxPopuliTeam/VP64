@@ -210,10 +210,8 @@ Status placeUnit(const FormationTable& table, const heightfield::HeightGrid& g, 
 {
     out = UnitPlacement();
     const FormationRecord* rec = table.find(in.formation);
-    if (!rec) {
-        if (table.records().empty()) return Status::fail(Err::NotFound, "formation table not loaded");
-        return Status::fail(Err::NotFound, "formation '" + in.formation + "' is not in UnitFormations.xml");
-    }
+    // ticket 5107: find() gives Default for a name the file lacks (the EXE's rule); null only for an empty table
+    if (!rec) return Status::fail(Err::NotFound, "formation table not loaded");
     const size_t n = in.zOffset.size();
     if (n == 0 || n > kMaxFigures)
         return Status::fail(Err::BadLayout, "figure count " + std::to_string(n) + " outside 1.." +

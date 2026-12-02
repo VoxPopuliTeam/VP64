@@ -261,10 +261,11 @@ void ForestScene::waitStep(double nowMs)
 		w.idsGenSeen = g;
 		w.tableGenSeen = m_tableGen;
 	}
+	// ticket 5109: the EXE's boxes are left out of both (LoadWaitClock, srv_exe_box.h), one note pair per box and wait
 	if(w.cut.running())
-		w.cut.step(nowMs, loadProgressMark(nowMs, w.cutMarkMs));
+		w.cut.step(nowMs, loadProgressMark(nowMs, w.cutMarkMs), "forest", "cut-tap");
 	if(w.ids.running())
-		w.ids.step(nowMs, loadProgressMark(nowMs, w.idsMarkMs));
+		w.ids.step(nowMs, loadProgressMark(nowMs, w.idsMarkMs), "forest", "feature-ids");
 }
 
 std::string ForestScene::loadProgressText(bool ids) const
@@ -277,7 +278,14 @@ std::string ForestScene::loadProgressText(bool ids) const
 	            "reads of pid %u: %.1f MB in all, %llu marks of %llu KiB; ticket 0961",
 	            c.countedMs, c.heldMs, c.stalledMs, w.pid, (double)w.prog.bytes / (1024.0 * 1024.0), (unsigned long long)w.prog.marks,
 	            (unsigned long long)(kLoadProgressBytes / 1024));
-	return b;
+	std::string s = b;
+	if(c.boxedMs > 0)   // ticket 5109
+	{
+		_snprintf_s(b, sizeof(b), _TRUNCATE, "; %.0f ms in %u box(es) of the EXE not counted (ticket 5109)", c.boxedMs,
+		            c.box.episodes + (c.box.inBox ? 1u : 0u));
+		s += b;
+	}
+	return s;
 }
 
 void ForestScene::fail(const std::string& why)

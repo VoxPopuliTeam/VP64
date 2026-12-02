@@ -402,7 +402,7 @@ before the first read.
 
 ## 8. Live in the game with the tagged insertion and the camera (issue 3008 first half, 2026-11-11 03:58-04:39 EST) [L]
 
-Setup: c5h-b (test instance, cloaked, no Steam overlay), DLL `i2-shell-test` b92373aeb (SHA-256 638B5E21...8CC83B4),
+Setup: c5h-b (Goldberg instance, cloaked, no Steam overlay), DLL `i2-shell-test` b92373aeb (SHA-256 638B5E21...8CC83B4),
 CP/VP/EUI, huge save `C5H-VP8P-HUGE_0350` t350, D33 configuration (run 3: D33 + Overlay on, one switch), 2554x1411
 blit back buffer; `shell_composite.dll` of this branch (SHA-256 775181A0...6A41206) from `D:/c5-64bit-work/3000/live/w5/dll`
 via `crashlogs\shell.helper`; `shell_server.exe` on a hidden desktop (`shell/tools/server_keeper.py`), `--scene test`
@@ -451,7 +451,7 @@ quiet-machine lock): section 9 (2026-11-11, W7).
 
 Setup as section 8: c5h-b, DLL `i2-shell-test` b92373aeb (SHA-256 638B5E21...8CC83B4, rule 18 build of the team's DLL
 branch), CP/VP/EUI, huge save `C5H-VP8P-HUGE_0350` t350, D33 (`darkred.py config --arm d33`, marker `clear=0x1`),
-2554x1411 blit back buffer, windowed, cloaked (no overlay); `shell_composite.dll` built from this branch at
+2554x1411 blit back buffer, windowed, cloaked (Goldberg, no overlay); `shell_composite.dll` built from this branch at
 06:03 (SHA-256 E5899A19...BD5B67A4) from `D:/c5-64bit-work/3000/live/w7/dll`, ini `mode=composite insert=tagged
 tag_rule=after tag_match=clear_bb blend=alpha camera=1`; `shell_server.exe --scene test --rate 60` on a hidden desktop
 (`server_keeper.py`). One launch, 06:05:15 (pid 41160). Drivers: `shell/tools/turns_soak.py` (turns, soak),
@@ -670,7 +670,7 @@ never OK on a valid grid before, and not OK when the new grid became valid) the 
 until 30 scene-clear frames after the player's click (0404: an empty map for 6-12 s). The rule, why the camera is a safe
 signal there, and the live numbers are in `terrain-surface-verification.md` 14.1. Replaced: the gate on every load.*
 
-**Live (2026-11-11 13:52-14:17 EST) [L].** c5h-d, DLL `i2-shell-test` b92373aeb (SHA-256 638B5E21...8CC83B4),
+**Live (2026-11-11 13:52-14:17 EST) [L].** c5h-d (Goldberg), DLL `i2-shell-test` b92373aeb (SHA-256 638B5E21...8CC83B4),
 CP/VP/EUI, D33 (`[DisableSystems]` of darkred.py, marker `clear=0x1`), 2554x1411; composite DLL of branch team-3200-w2
 (SHA-256 104D31D5...CBB895, `mode=passthrough tap=1 section=Local\VPShellSection_3200w2`), no server: the consumer
 `tap_live.py consumer` created the main section and took every tap. Saves: `C5H-3200-HUGE_0350` (copy of
@@ -815,7 +815,7 @@ texture.
 
 ## 14. Live terrain in the frame (issue 3206, epic 3200, 2026-11-11 15:00-16:50 EST, W5) [L]
 
-Setup of every [L] here: test instance c5h-d, DX11 EXE (TimeDateStamp 0x546CD0A8), game DLL `i2-shell-test`
+Setup of every [L] here: Goldberg instance c5h-d, DX11 EXE (TimeDateStamp 0x546CD0A8), game DLL `i2-shell-test`
 b92373aeb (SHA-256 638B5E21..., the Community Patch mod's DLL), D33 (`shell/tools/darkred.py` set via `shell/tests/tap_live.py
 config --arm d33`, marker `viewmask.enabled` `clear=0x1`), composite DLL of branch team-3200-w5 (SHA-256
 739CA1AB9C5ACC33D06DD75A087BE5648DB87C8A6DF265F6A8D01B6FCA7EF9AA, folder `D:/c5-64bit-work/3200/w5/live/dll/`) with
@@ -1196,7 +1196,7 @@ N = 1").*
 
 ### 16.3 Live on the workstation: the beta 4 installer layout at MSAASamples = 8 (2026-11-26 13:09-13:31) [L]
 
-Instance c5h-new-b (EXE build 26577625, VP 5.4.8 mods form, player DLL VP 5.4.8's own), the 0.1b4h1 installer
+Instance c5h-new-b (Goldberg, EXE build 26577625, VP 5.4.8 mods form, player DLL VP 5.4.8's own), the 0.1b4h1 installer
 (`VP64-Patch-0.1b4h1-std-only-for-VP5.4.8.exe`, SHA-256 99a406bd...) laid by `shell/evidence/0804/drv_0804.sh install`,
 the copy's `GraphicsSettingsDX11.ini` (SHA-256 f1d9cf01...) set to `MSAASamples = 8`, windowed 2560x1440 (back buffer
 2554x1411), Tiny save C5H-0167-TINY_0008, RTX 4080 (16 GB), the frame cap's 30 fps. Arm `A8-b4h1` (`arm_0804.sh`, 120 s
@@ -1266,7 +1266,7 @@ texture ...`. A single-sampled game pays only the RTV `GetDesc` it already made.
 
 ### 16.6 The path forced live, and fix 2 on it (c5h-a, 2026-11-26 14:24-14:5x) [L]
 
-Instance c5h-a (EXE build 4390913, VP 5.4.8 mods form), the 0.1b4h1 installer layout, Tiny save
+Instance c5h-a (Goldberg, EXE build 4390913, VP 5.4.8 mods form), the 0.1b4h1 installer layout, Tiny save
 C5H-0167-TINY_0008, windowed 2560x1440 (back buffer 2554x1411), RTX 4080; the copy's GraphicsSettingsDX11.ini backed up
 by SHA-256 (f1d9cf01...) and set per arm (`drv_0804.sh msaa 8`, `LEADERAA=1`):
 - **R8** (`MSAASamples = 8`, `AllowLeaderAA = 0`, beta 4 composite, 14:24-14:29): swap chain 8-sampled, the game plays
@@ -1333,7 +1333,7 @@ removed, `provision.py verify --quick` ok) and released (16:27).
 
 ### 16.9 Acceptance arms on VP 5.5 with fix 2b (c5h-55-c, 2026-11-26 16:46-18:0x) [L]
 
-Instance c5h-55-c (EXE build 26577625, VP 5.5 mods form), the branch's VP 5.5 layout by `lay.py` (server
+Instance c5h-55-c (Goldberg, EXE build 26577625, VP 5.5 mods form), the branch's VP 5.5 layout by `lay.py` (server
 72eb3551..., proxy ac86b69c..., composite 91fb3e0e... of fix 2b) with the 0.1b4h1 installer's option set, a copy of
 REL55-TINY_0008 under its own name, windowed 2560x1440, RTX 4080; `shell/evidence/0804/accept_0804.sh` (the ini backed
 up by SHA-256 once, set per arm, put back by hash at the end); 600 s per arm of key pans, wheel-ins and wheel-outs (no
@@ -1399,7 +1399,7 @@ Stand-in and unit results (2026-11-26, branch task-0813-no-insertion-text, build
 - `server/tests/remote/test_exe_crash_report.py --out <dir>`: 108/108, the new cases: `scene insertion: ...` ->
   `render-insertion` with its words; `scene insertions: x` -> `render` (the prefix is exact).
 
-The forced run live (c5h-55-c: EXE build 26577625, VP 5.5 mods form; 2026-11-26 21:47-22:18; the branch's
+The forced run live (c5h-55-c: Goldberg, EXE build 26577625, VP 5.5 mods form; 2026-11-26 21:47-22:18; the branch's
 server and proxy built on the 5.5 pin `keep/pins-5.5`, server.exe 97b0ab1c..., proxy d5c69d8b..., composite 1d8b6cec...;
 the harness's 30 fps cap; save REL55-TINY_0008 through `frontend.py prepare --load`; the instance's own GraphicsSettingsDX11.ini,
 not touched) [L]:
@@ -1498,7 +1498,7 @@ insertion is the composite's; the store only fills the inserted frame.
 the MSAA 8 arm likewise 16:26-16:27), against `pub_uv` = frames in map frames, back on the first map frame after the
 screen closed (16:21:13 `pub_uv=7 pub_present=24`, then `pub_uv=31`).
 
-**Live arms [L]** (c5h-55-a: EXE build 26577625, VP 5.5 mods form, cp + vp as the save lists; the 0.1b5 release
+**Live arms [L]** (c5h-55-a: Goldberg, EXE build 26577625, VP 5.5 mods form, cp + vp as the save lists; the 0.1b5 release
 installer laid by `server/evidence/0844/drv_0844.sh install`, SHA-256 34f0a9c9...; the owner's save copy as
 `C5H-0844-CATHERINE`, SHA-256 46b0d2f4...; RTX 4080, windowed, back buffer 2554x1411, the harness's 30 fps cap; pictures
 in Visual Checks issue 0844, diagnostic; outputs `C:/c5-64bit-work/0844/inst-c5h-55-a-run1/`):
@@ -1645,7 +1645,7 @@ parity fix back to stock, with no option key (D255).
 
 #### 16.13.3 Live: the views the rule reaches, against stock [L]
 
-The live check ran 2026-11-28 16:37-17:01 on c5h-55-a (F:, EXE 26577625, VP 5.5 mods form, mods cp,vp,eui,
+The live check ran 2026-11-28 16:37-17:01 on c5h-55-a (Goldberg, F:, EXE 26577625, VP 5.5 mods form, mods cp,vp,eui,
 MSAASamples 1 / AllowLeaderAA 0, windowed 2560x1440). It has the same form as step 1's c5h-55-c, on another instance. Each arm
 was one load of a copy of HI-KIT-MEDIEVAL-LARGE-55-T200 (SHA-256 699e9bde...) as C5H-0866-MEDIEVAL, with the steps of
 `server/evidence/0866/seq_0866fix.sh`:
@@ -1873,7 +1873,7 @@ passed, run_all `--only render-host --only scenebundle-py` (298 + 41 passed). Bu
 server + proxy (build_server.py at the pin 79e4e8100), render tests: all OK.
 
 **16.15.2 Live: stock against product at 1x, 4x and 8x (c5h-55-mpk, 2026-11-30 02:34-03:24) [L, DIAGNOSTIC pictures].**
-Test instance c5h-55-mpk (EXE build 26577625, VP 5.5 modpack form), a copy of MPK55-STD-T0019 (SHA-256 fefe04b7...)
+Goldberg instance c5h-55-mpk (EXE build 26577625, VP 5.5 modpack form), a copy of MPK55-STD-T0019 (SHA-256 fefe04b7...)
 as M0809-STD-T0019, windowed 2560x1440 (back buffer 2554x1411), RTX 4080, the harness's 30 fps cap; the ini set per arm
 from its SHA-256 backup (f1d9cf01...) and put back by hash. Stock = no layout; product = this branch's server, proxy and
 composite laid by `server/evidence/0865/laympk.py` (composite 1d5caa79..., server 2b2766b0...), so the pictures are
@@ -2010,7 +2010,8 @@ committed):
 | Rule A, `run_all.py --only offline-equals-live --sb-timeout-scale 2` (C: library checked, `mods548-vt`) | 18 passed, 0 failed, 0 skipped, 885 s (12:27-12:48, MC-B's grant #20613) |
 | Every other builder `tools/exebuild/compiled_by.py` names for the changed sources (`allb_0862.sh`): units, units extras, farm fields, forest, sceneshot, unitfeed, scene bundle, cities, cut tap, decal, ice, logwriter, unit shadow, water, liveterrain, liveterrain derived, extras (run), the proxy's effect_player, route_s and sound_exec tests (VS 2008 toolchain), plus render's `bakecompare` | `SUMMARY 20 linked, 0 failed`; bakecompare linked. The partner-only entries not run (the feed, trigger-emitter and combat-hold tests, the exe_field and pages liveterrain builders) compile none of the changed files |
 
-**Live product game (2026-11-28 13:02-13:22 EST, c5h-55-c, MC-B's grant #20726) [L].** Instance c5h-55-c (VP 5.5 in the mods form, EXE build 26577625), the branch's server build (proxy, server.exe) and shell build (composite)
+**Live product game (2026-11-28 13:02-13:22 EST, c5h-55-c, MC-B's grant #20726) [L].** Instance c5h-55-c (Goldberg,
+VP 5.5 in the mods form, EXE build 26577625), the branch's server build (proxy, server.exe) and shell build (composite)
 laid by `research/02-exe-internals/evidence/4967/lay.py` with the helper on (`VP64Options.ini`: `ServerRenderer = 1`, the
 other keys at the patch's defaults), `GraphicsSettingsDX11.ini` backed up by SHA-256 and only `OverlayLevel` changed
 (ShadowLevel 3, TextureQuality 1), the saves snapped by hash (`saves_snap.py`), save `REL55-TINY_0008`, hidden launch

@@ -8,7 +8,7 @@ holds what the epic's packages establish about stock and about the extras; the d
 
 Package X0 checks each defect and each stock display the proposal names before any work on it (proposal section 8:
 "no project record shows them"). **Stock** here is the stock EXE (`CivilizationV_DX11.exe` build 4390913, SHA-256
-`04cfdc71...`, the c5h-* test copies made before Firaxis' update of 2026-11-19) with the pinned 32-bit DLL
+`04cfdc71...`, the c5h-* Goldberg copies made before Firaxis' update of 2026-11-19) with the pinned 32-bit DLL
 `i0ship-26234371-ia` (SHA-256 `3c2f47da...`) and **without** the patch's proxy or server; the two Extras category
 switches do not exist there and play no part. Every picture is DIAGNOSTIC, never ACCEPTANCE (D112); popups were closed
 by Lua before each one (D114).
@@ -348,7 +348,7 @@ worker thread, or an incremental re-lay per cluster later (X3.6).
 ### X3.5 The candidate pictures (A1) [L offline, DIAGNOSTIC, 2026-11-19 23:53 - 2026-11-20 00:49]
 
 `render/evidence/0454/4933/candidates.py` (with `bundlecams.py`, `plotsbin.py`, `tinyplots.py`, `check334.py`):
-offline player `sceneshot` built from this branch (`C:/c5-64bit-work/4933/ss`), install c5h-d (test copy, EXE
+offline player `sceneshot` built from this branch (`C:/c5-64bit-work/4933/ss`), install c5h-d (Goldberg copy, EXE
 04cfdc71..., PE stamp 0x546CD0A8, build 4390913; VT present as the bundle's asset set), the four VP mod folders copied
 from the recording instance's MODS (the instance's mods database lists none active now, so the player found no mod folder
 and refused `Corn_Random_D.dds`; a copy without the database makes it take every folder). RTX 4080. **Contact sheets
@@ -458,7 +458,7 @@ shared, about 12 samples wide, no reference count).
   `F:/c5-64bit-work/scene-library/bundles/` (16: FOG_0008, HUGE_0350, SCNB_0009 x4, TINY_0009 and 4980's nine C1-C7 bundles) replays
   **0:0** (`--dumped --compare --tolerance 0:0`, no `--option`: FixRoadLayout at its default 0), and no `roadlayout:`
   line (no producer is made). `test_roads_scenes.py` 5/5 (TINY and HUGE off at 1:1 with `FixRoadLayout=0`; on; the refusal).
-  Game files read from c5h-e's test copy (read-only). Script `render/evidence/0454/4934/scenes.sh`.
+  Game files read from c5h-e's Goldberg copy (read-only). Script `render/evidence/0454/4934/scenes.sh`.
 - **E9, on [L offline, DIAGNOSTIC]:** HUGE_0350 with `--option FixRoadLayout=1`: 784 route plots -> 953 decals (273,684
   vertices), 345 edges left out by the ring rule, 1,376 tap route curves dropped; the frames differ (exit 10). TINY_0009:
   one route plot (no route neighbour: our 16-sample stub; stock draws no curve there), 262 pixels differ. *Finding: a lone
@@ -490,7 +490,7 @@ shared, about 12 samples wide, no reference count).
 **Setup [L].** Branch `w7-4934` (team head 7e513c57e + main 729a7c482 with 0600 + the held v2 hunk, commit 11546a72d):
 server.exe's `render_roadlayout` now follows `FixRoadLayout`'s effective state from `VP64Options.ini` unless server.cfg
 names it (`ParseHostConfig`; a value other than 0 or 1 is a refusal). Release build of server.exe and the proxy (DLL pin
-1fd51353e, `src copy`, logs say `repo 11546a72d dirty=0`), this branch's composite. Instance **c5h-b** (C:, build
+1fd51353e, `src copy`, logs say `repo 11546a72d dirty=0`), this branch's composite. Instance **c5h-b** (C:, Goldberg, build
 4390913, EXE stamp 0x546CD0A8 checked before every launch), windowed through the harness (no focus, the D155 watcher per
 launch), claimed 08:03-09:01 (MC-B grant). Layout by `server/evidence/0600/lay.py` (prep with SHA-256 backup, set-proxy,
 the composite, a TEST pack with `pack=1` as the installer writes it, `vp64helper on`: `ServerRenderer = 1`), CP's
@@ -564,7 +564,7 @@ starts), one run per arm (grade C of PERFORMANCE.md 2.6), statistics logging on 
 | production (`roadsx::produce`: network + layout of the whole map) | producer's worker | once per change of a revealed plot's route band (and once per load) | 52 / 28.7 / 46.1 / 47.7 |
 | footprint (`RoadFootprint::build`, our pieces' cut cells) | producer's worker, right after the production | with each production whose footprint differs | 51 / 17.6 / 34.1 / 34.3 |
 | clear mask (`StockRouteClear::build`, the EXE's route cells on bare plots) | producer's worker | once per new tap set (decal generation) and load | 112 / 164.3 / 210.6 / 239.2 |
-| compose (`composeRoadSet`: the tap's route curves out, ours in) | producer's worker since 4934 W1 (2026-12-01, X3.9a); the render thread's polls queue it (about 13 µs), wait (about 7 µs each) and take the set (about 0.1 ms) [L offline]. *Was: **render thread**, in the poll between frames (`roadsDecalPoll`, `decalPoll`); the live numbers to the right were taken then.* | once per (tap set, road version); cached otherwise | 163 / 24.2 / 32.3 / 34.5 (before W1) |
+| compose (`composeRoadSet`: the tap's route curves out, ours in) | **render thread**, in the poll between frames (`roadsDecalPoll`, `decalPoll`) | once per (tap set, road version); cached otherwise | 163 / 24.2 / 32.3 / 34.5 |
 | per frame | render thread | every frame | a pointer compare (the compose cache); no per-frame road work |
 
 Offline, the same four steps on the library's huge bundle (HUGE_0350 214920: 784 route plots -> 953 decals, 1,376 route
@@ -638,201 +638,10 @@ move the same way), `setDecals`, and the re-bakes. **Effort [I]:** about 3-5 h w
 same set, stale results dropped, the cache kept), rule A unchanged (the player is unthreaded), one live smoke.
 
 **Open (written into ticket 4934):** the quiet-machine E8 is owed before the default can ever be proposed as 1. It needs
-a testbed job on oldpc that runs the product path with the flag on and off (interleaved, >= 6 runs per arm),
+a Goldberg testbed job on oldpc that runs the product path with the flag on and off (interleaved, >= 6 runs per arm),
 which does not exist yet; nothing was submitted to any testbed. Cheap improvements if E8 asks: compose only the changed
 decals or move the compose to the worker (the render thread would then only swap a pointer), and re-lay a cluster
-instead of the whole map (X3.4). *Correction 2026-12-01 (W1): the compose now runs on the worker (X3.9a); the "about 24
-ms render-thread stall" per compose above describes the build before W1. The quiet-machine E8 was run on oldpc with the
-compose on the worker (X3.9a, 12 jobs ABBA): no measurable cost of RoadLayout 1.*
-
-### X3.9a The compose on the producer's worker (ticket 4934, W1, 2026-12-01)
-
-**Why the sketch above changed [C, `srv_residency_source.cpp` decalChanges / decalTileBaked; agreed with lead-0454
-2026-12-01].** The residency bakes a raised tile with whatever set is in force *when it bakes it*, and the tap's
-changes are raised right after `setDecals` (Scene::decalPoll; the roads' and the farm's the same way). Before W1 the
-roads' compose ran inside `setDecals(composedDecals(cur))`, so every raise met the set it belongs to. With the compose
-on the worker and "the newest finished set until then", the tap's change rectangles (and a production's, and the first
-production's tap route curves) would be raised while the previous composed set is in force: a tile baked in that window
-keeps the old picture until some later change raises it again. That is not "one or two frames late" but a stale tile
-for an unbounded time. So the scene holds what must bake with the new set until the compose is in.
-
-**As built.**
-- `SceneRoads::composeReady(tap)` (srv_extras.h; default true) and the guard `RoadsHoldTap(roads, cur)`. Threaded, the
-  producer answers false while the compose of (this tap set, the road decals in force) is queued or running, and queues
-  it when needed. Unthreaded (the player, the tests), before the first production and for a null tap it is always true.
-- `RoadLayoutProducer`: a third job kind on the worker, `ComposeJob {tap shared_ptr, road decals shared_ptr, version,
-  load}`. The road decals in force are now a `shared_ptr<const RoadDecals>` (moved in from the production, never
-  copied). The worker takes the compose before a production or a clear mask, because only the compose holds the scene.
-  `refresh()` takes the result. A result whose tap set, road version or load is no longer the one asked for is dropped
-  (`composeStale`). A failed compose is LOUD and answered with the tap's set as it is, as on the render thread, and
-  cached for that pair, so the scene goes on. `composeDecals` hands back the newest finished set (or the tap's set when
-  this load has none yet) and queues the pair.
-- The bound (lead-0454's condition): `SceneRoadsOptions::composeHoldMs`, 500 ms by default. When a hold lasts that long,
-  `composeReady` composes on the calling thread (one LOUD line: generation, road version, ms, polls) and answers true.
-  Why 500: the worst wait seen is a clear mask in progress (239 ms max live, X3.9) plus the compose (35 ms max live).
-- `Scene::decalPoll`: a new tap set that the roads hold is not handed to the residency (`m_decalRoadsHeld`), and its
-  changes stay in the reader's queue (bounded: past 256 generations they collapse into one change of every tile, as
-  before). `Scene::roadsDecalPoll` returns before `takeDecalChanges` while the hold lasts. When the compose arrives it
-  hands the residency the new set and then the road changes, and decalPoll drains the tap's changes on the next poll.
-- Counters (the producer's totals line and its lines): `compose_jobs`, `compose_taken`, `compose_stale`,
-  `compose_fallbacks`, `holds`, `hold_polls_max`, `hold_polls_sum`, `hold_ms_max`. The arrival line ends with "; the
-  changes held N polls, X ms" (polls = `refresh()` calls, one per loop iteration).
-- The cheap saving named in X3.9: `composeRoadSet` builds its error text only when a check fails (it was one
-  `std::string` per road decal per compose).
-- The farm's and the forest's composes, `setDecals` and the re-bakes stay on the render thread (out of scope).
-
-**Method of the before/after numbers [offline, workstation, indication only (COMMON 23, D106): busy machine, no quiet
-lock].** `server/evidence/0454/4934/composebench.cpp` (built by `build_bench.py` with run_extras_test's toolchain,
-clang-cl /O2). The calling thread stands for the render thread. It loads the library bundle's decal tap image (C: copy:
-HUGE_0350 `load0003.dtap`, 17,701 decals, 788,385 vertices; TINY_0009 `load0003.dtap`) and the route bands of the same
-bundle (`render/evidence/0454/4933/plotsbin.py`: huge 784 route plots, Tiny 1). It restores them into a
-`RoadLayoutProducer` (`restoreSpanInput`: no plot table, so no clear mask) and lets it lay out the roads (huge: 953 road
-decals, 280,440 vertices). Then it hands the producer 3 warm-up + 30 timed fresh copies of the tap set (a new pointer and
-generation each, so the cache never hits) and times, on the calling thread: BEFORE (this branch before the change,
-`--mode unthreaded` and `threaded`, which ran the same inline compose) `compose_ms` = one `composeDecals(tap)`. AFTER,
-threaded: `queue_ms` = `composeReady` + `composeDecals` of the poll that finds the pair not ready; `take_ms` =
-`refresh` + `composeReady` + `composeDecals` of the poll that takes the result; `worker_ms` = the wait between them (the
-worker's compose and hand-over, not the render thread's cost). `inner_ms` = the producer's own `composeRoadSet` time.
-`run_bench.sh` interleaves the arms (huge unthreaded, huge threaded, Tiny unthreaded, Tiny threaded) over 3 reps, one
-process each. `bench_stats.py` pools every timed iteration per arm (n = 90) and checks that the composed set's hash is
-the same in every run and mode. The live part of X3.9 (the render thread inside server.exe) is the live smoke's.
-
-**BEFORE [L offline, 2026-12-01 02:23-02:25, branch w1-4934 = team head 82a3ee289 plus the bench (committed as 6a7785fb6), 5 other teams' heavy jobs
-registered (quietlock check): two release takes' long games with a game instance, two scene-bundle test builds]:**
-`server/evidence/0454/4934/before_stats.txt`.
-
-| Bundle | Arm | n | median ms | p95 | sd | min - max | run medians |
-|---|---|---|---|---|---|---|---|
-| HUGE_0350 | `compose_ms` unthreaded | 90 | 12.62 | 16.00 | 1.72 | 11.63 - 21.67 | 12.93, 12.87, 12.40 |
-| HUGE_0350 | `compose_ms` threaded (inline then) | 90 | 12.68 | 20.71 | 3.57 | 11.66 - 22.12 | 13.01, 19.26, 12.25 |
-| HUGE_0350 | `inner_ms` (composeRoadSet alone) | 90 + 90 | 11.49 / 11.54 | 14.62 / 18.89 | | | |
-| TINY_0009 | `compose_ms` unthreaded / threaded | 90 / 90 | 0.309 / 0.318 | 0.443 / 0.385 | 0.047 / 0.029 | 0.267 - 0.510 | |
-
-About 1.1 ms of each huge call lies outside `composeRoadSet` [I: freeing the previous cached set (17k decals, 1.07 M
-vertices) when the cache is replaced, the log line and the shared_ptr]. Composed-set hashes equal in every run and both
-modes (huge 9fa20838bd78a870, Tiny d5bf3e3958dc5dc2).
-
-**AFTER [L offline, 2026-12-01 02:50-02:51, the code committed as 6380b4a78, 5 other teams' heavy jobs registered: two game
-instances of a release take, a third team's game instance, run_all's offline-equals-live, an x64 DLL build]:**
-`server/evidence/0454/4934/after_stats.txt`. The same bench with the threaded arm polling as the scene does
-(`refresh` + `composeReady` about every 0.2 ms of sleep, which Windows rounds up to its timer granularity).
-
-| Bundle | Arm (calling thread) | n | median ms | p95 | sd | min - max | run medians |
-|---|---|---|---|---|---|---|---|
-| HUGE_0350 | `queue_ms`: the poll that queues (pair not ready) | 90 | 0.0130 | 0.0228 | 0.0066 | 0.0069 - 0.0509 | 0.0114, 0.0129, 0.0154 |
-| HUGE_0350 | `poll_ms`: a poll that waits | 62 (3 runs) | 0.0071 - 0.0079 (run medians) | 0.010 - 0.031 | | 0.0034 - 0.0314 | |
-| HUGE_0350 | `take_ms`: the poll that takes the set | 90 | 0.102 | 0.179 | 0.051 | 0.063 - 0.477 | 0.103, 0.103, 0.097 |
-| HUGE_0350 | `compose_ms` unthreaded (the player's path, same run) | 90 | 16.31 | 25.38 | 3.75 | 12.45 - 31.89 | 15.95, 16.88, 16.43 |
-| HUGE_0350 | `inner_ms` on the worker / unthreaded | 90 / 90 | 14.54 / 14.56 | 22.36 / 22.71 | | | |
-| HUGE_0350 | `worker_ms`: queue to taking poll | 90 | 26.9 | 31.8 | 7.2 | 12.7 - 32.9 | |
-| TINY_0009 | `queue_ms` / `take_ms` | 90 / 90 | 0.0077 / 0.104 | 0.0116 / 0.156 | | | |
-| TINY_0009 | `compose_ms` unthreaded | 90 | 0.367 | 0.624 | 0.115 | 0.280 - 0.823 | |
-
-Composed-set hashes again 9fa20838bd78a870 (huge) and d5bf3e3958dc5dc2 (Tiny) in every run and both modes: the
-threaded set is byte for byte the unthreaded one, and the BEFORE one.
-
-**Why the numbers moved [C for the code paths, L for the sizes].** On the calling thread the huge compose (median
-12.6 ms BEFORE, 16.3 ms in the busier AFTER run's unthreaded arm) becomes three small steps:
-- The poll that queues: about 13 µs (two `shared_ptr` copies into a `ComposeJob`, a mutex and a notify).
-- The polls that wait: about 7 µs (pointer compares).
-- The poll that takes the set: about 0.10 ms median, 0.18 ms p95 (the result moved out under the mutex, the log line
-  formatted, the cache's pointers swapped).
-The `composeRoadSet` work itself (14.5 ms here, the same on either thread) moved to the worker. The first AFTER run
-(02:46-02:47, the code of c88c9daa7, without the change committed in 6380b4a78) took 1.26 ms median at the taking poll (huge, n = 90, p95 1.96; its folder was replaced by the rerun, the numbers are
-from its bench_stats output): the old cached composed set (17.7k decals,
-1.07 M vertices, about 8.5 MB of vertices) was freed there when the cache was replaced. It now goes to the worker in
-`m_retire` and is let go after the compose. The same ~1.1 ms was inside the BEFORE call (compose_ms 12.6 against
-inner_ms 11.5). `worker_ms` (27 ms) is not render-thread time: the compose plus the wait for the next poll, which the
-bench's 0.2 ms sleep rounds up to about 13-15 ms (Tiny's 14.4 ms is that granularity alone). In server.exe the next poll
-is the next loop iteration. The machine was busy in both runs (`inner_ms` 11.5 BEFORE, 14.5 AFTER for the same work):
-indication only, PERFORMANCE.md grade C. The claim rests on the step's nature (the compose no longer runs on the
-calling thread), not on these medians.
-
-**What still runs on the render thread at a compose [C]:** the residency's `setDecals` of the new set (names resolved
-and checked, a copy of the set when a farm reference is resolved), the farm's and the forest's composes over it, and
-the re-bakes the changes raise. In server.exe the residency, the farm and the forest hold their own references, so
-the previous set is freed on the render thread wherever its last owner lets it go [I: not measured live]. Not part of
-this ticket. The live share and the hold's polls per compose come from the live smoke (open).
-
-**Tests and builders [C, 2026-12-01, w1-4934 @75d9f039f; the workstation busy].**
-- `run_extras_test.py`, plain and ASan: test_extras 176, test_roads_producer 622, no ASan report. The new checks:
-  - threaded and unthreaded give byte-equal sets on three tap sets;
-  - the cache is kept and an older set is not taken for the new one;
-  - a stale tap set is dropped, and so is a result composed with the old roads while a production ran;
-  - a hold bound of 0 falls back on the calling thread with the same set (LOUD), and the default bound does not;
-  - a compose that fails on the worker is LOUD, hands on the tap's set and is not composed again;
-  - 20 shutdowns with a compose queued or running end cleanly;
-  - over a real `DecalTapReader`, the guard holds and then drains: normally, after a failed compose, after a stale
-    result, and with the reader's queue at its 256-generation bound (300 sets held: 44 changes, the first "every tile").
-- Every builder of the changed files (`tools/exebuild/compiled_by.py`), each exit 0:
-  - run_all's 10 library-free suites: render-host 313, cut-tap 1, decal-tap 13, fow-scene 3, overlay-scene 3,
-    shadow-ice-scene 6, water-scene 29, forest-scene 3, scenebundle-programs 4, scenebundle-py 42;
-  - test_farmfields_build (18 cases pass), build_units_tests (113/113), build_units_extras_tests (14/14),
-    build_unitfeed, build_sceneshot;
-  - build_server release;
-  - render/build.py: all 450 targets built, ctest `c5r_extras_roads` passed.
-  - Scripts: `C:/c5-64bit-work/0454/w1/builders.sh` and `unit_tests.sh` (scratch); logs in `C:/c5-64bit-work/0454/w1/b/`.
-- **Rule A [L offline, 2026-12-01 04:04-04:37, MC-B's slot #25310, w1-4934 @75d9f039f's player]:**
-  `server/evidence/0454/4934/rulea_w1.sh` on the checked C: library copy (17 bundles, scenelib check OK) with the
-  mods548-vt asset root and the pure_vp 4390913 install. `run_all --only offline-equals-live`: 18 passed, 0 failed,
-  0 skipped (772 s). `test_roads_scenes.py`: 18 passed (944 s; E2 off byte-equal, E9 on lays out and differs, the
-  refusals). Unchanged, as expected: the player is unthreaded, so `composeReady` is always true there.
-- **Live smoke on the product path [L, 2026-12-01 04:38-04:45, c5h-55-c (mods55, EXE build 26577625, the instance's DLL
-  fd2fc01f), MC-B's GO #25344].** `server/evidence/0454/4934/live_w1.sh` check / prep / arm / end. Layout: this branch's
-  server.exe, proxy and composite (`live_w1.sh build` from the source copy of 75d9f039f on a copy of the x64 pin
-  126d6de1a). One Tiny arm: a copy of REL55-TINY_0008 autoplayed 8 -> 18 by `acceptance.py` (240 s), `[Extras]
-  RoadLayout = 1`, `EnableVisualAdditions = 1`. From render.log (`live_w1.py lines`, w7_frames.py):
-  - 24 composes, all on the worker, 0 on the render thread; 4 productions, 22 clear masks.
-  - Every compose held the changes 2 polls. The hold lasted 5.1 ms at the median and 213.5 ms at most. The 213.5 ms
-    hold spans two productions 0.1 s apart (each a new road version, so a new compose) while the server's loop idled
-    at about 100 ms a poll with no frame to draw; the compose itself took 0.6 ms.
-  - 0 fallbacks, 0 LOUD roadlayout lines, no dialog box.
-  - 106 seconds drawn, 112.5 fps median, submission median 1.27 ms, max 20.9 ms.
-  - End: lay.py restore ok, saves restored by hash, provision verify 0, the DLL back on fd2fc01f.
-  - The instance held a leftover user `VP64` folder (6 failure reports of 11-28/29 runs). It was moved aside for the run
-    and put back unchanged afterwards.
-  - Folders: `F:/c5-64bit-work/0454/w1/live2/arm/` (render.log, lines.txt, frames.txt, the acceptance pictures,
-    DIAGNOSTIC, not committed).
-- **The quiet E8 on oldpc [L, 2026-12-01 04:11-05:28, MC-B's GO #25320; PERFORMANCE.md: quiet testbed, interleaved
-  ABBA, n = 6 per arm].** `series_e8w1.sh` with `job_e8w1.py` (job_0959's quiet headed job: a fresh load of
-  VP55-HUGE_0350-B on tb1-55, VP 5.5, EXE build 26577625, visible window, VSync off, uncapped; the view at rest 60 s with
-  the EXE's Lua frame hook; one AI turn timed). Arms: `[Extras] RoadLayout` 0 or 1, `EnableVisualAdditions = 1` in both.
-  Ship (`mkship_e8w1.sh`): the 0.1b6 release's x64 DLL, libraries, purity.tsv and composite ini (checked by SHA-256
-  against its build record) with this branch's server.exe, proxy and composite (head 75d9f039f, pin 126d6de1a). Table by
-  `an_e8w1.py` (`server/evidence/0454/4934/e8_oldpc.txt`). The AI-turn columns are read from the server's render.log
-  1 s lines from the select window's end for the turn's seconds + 2 s. Every job was quiet and alone, with foreign
-  cores of about 0.18 (the testbed's own Python and Defender).
-  - The first submit stopped at prep: tb1-55 held a leftover `VP64/reports/20261130-051442` of another run. A granted
-    `product_path.py --phase clean` job moved it into its own out/ (kept in
-    `F:/c5-64bit-work/0454/w1/e8/clean-20261201-040921-18f9`), and the series restarted.
-
-| Measure (n = 6 per arm) | R0 median / mean [t95] / sd | R1 median / mean [t95] / sd | R1 - R0 (Welch, 95 %) |
-|---|---|---|---|
-| idle fps (EXE frame hook) | 146.3 / 145.4 [6.4] / 6.1 | 144.0 / 144.3 [1.7] / 1.6 | -1.1 +- 6.6 |
-| idle longest frame, ms | 15.0 / 15.2 [2.4] / 2.3 | 14.5 / 16.2 [4.0] / 3.8 | +1.0 +- 4.2 |
-| AI turn, s | 20.00 / 19.96 [0.88] / 0.84 | 19.72 / 19.75 [0.33] / 0.32 | -0.21 +- 0.90 |
-| server frames drawn per s in the AI turn (median) | 134.8 / 133.8 [4.9] | 132.3 / 132.2 [3.0] | -1.6 +- 5.1 |
-| server submission, longest frame in the AI turn, ms | 11.23 / 11.77 [1.31] / 1.25 | 10.70 / 10.94 [0.99] / 0.95 | -0.84 +- 1.45 |
-| server submission, median of the per-second max in the AI turn, ms | 6.74 / 6.76 [0.36] | 6.60 / 6.64 [0.21] | -0.12 +- 0.37 |
-| GPU, longest frame in the AI turn, ms | 0.61 / 0.60 | 0.62 / 0.63 | +0.03 +- 0.07 |
-| composes a run (in the AI turn) | 0 | 12 / 11.7 (8.5 / 8.3) | |
-| longest hold a run, ms (polls) | - | 41.7 median, 147.3 max (5.5 polls mean of the max) | |
-| LOUD roadlayout lines, fallbacks | 0, 0 | 0, 0 | |
-
-  **What it shows.** With the compose on the worker, RoadLayout 1 costs nothing measurable on the quiet machine.
-  - Every R1 - R0 interval contains 0.
-  - The submission's longest frame in the AI turn is no higher with the extra on: 10.9 against 11.8 ms. Before W1 a
-    compose cost the render thread 24 ms median on the busy workstation (X3.9), which would have shown here as a
-    longest frame of at least that.
-  - The AI turn's length does not move: the producer reads the feed only.
-  - A hold costs no frame. The render thread goes on drawing with the set in force; only the changed tiles show their
-    change a few polls later.
-  - The holds are usually the compose plus one or two polls (11-20 ms). They are longer when the worker is in a clear
-    mask, which runs 85-240 ms and is not interrupted: 101 ms at 04:29:32 in job 20261201-042410-e064, where tap set 5
-    waited for tap set 4's clear mask (123.9 ms). The longest, 147.3 ms, is the load's first compose.
-  - The 500 ms bound was never reached.
-  - [I] If those holds ever matter, a clear mask that yields to a queued compose, or a second worker, would cut them;
-    nothing asks for it now.
+instead of the whole map (X3.4).
 
 ### X3.10 All connections, part 1: the generator and the offline previews (ticket 4940, 2026-11-22)
 
@@ -1232,7 +1041,7 @@ on, a pillage and a repair at once; off, all held and nothing produced, another 
 rebuilt made afresh, a new load takes the table's state).
 
 **The live arms [L, 2026-11-29 04:24-05:38 EST, impl-0892 (account B); read 2026-11-30 by impl0892a (account A)]:**
-workstation instance c5h-55-c (EXE 26577625, VP 5.5, the Lua-channel DLL 63e997c1281765e1), a copy of the huge
+workstation instance c5h-55-c (Goldberg, EXE 26577625, VP 5.5, the Lua-channel DLL 63e997c1281765e1), a copy of the huge
 save HUGE_0350 named C5H-0892-HUGE_0350 (87fbdfecc920f89d), the product path built from this branch at fec47c48b (the
 stamps before the keep-outs below). Driver `server/evidence/0892/live_0892.sh` (picker `pillage.lua`: targets by kind and
 distance to the camera; pillage by `Plot:SetRoutePillaged`), arms stock1 (no patch), rl0, rl1, rl1off (`RoadLayout = 1`,
@@ -1346,132 +1155,6 @@ the install and the mods' folders (`srv_render_scene.cpp`).
   `server/evidence/0979/acceptance.txt`.
 - Not verified: a live run of server.exe with the read (the log line, the time of the read, the look in the game).
 
-## X4b FixRoadClearance (ticket 4936)
-
-### X4b.1 FixRoadClearance step 1: the offline count (W2, team-0454, 2026-12-01 02:15-02:45 EST)
-
-**Answer.** RoadLayout = 1 does **not** clear the models off the track: on the route plots that carry an improvement model
-it crosses as many or more of them than stock does (deep crossings 18 of 21 plots against stock's 14 in the widest view),
-because our pieces run straight through the plot centre where several improvement models stand. It does remove lg09's
-overshoot (the lighthouse case). **(B): 18 remain in class improvement (of 21 route plots with an improvement model in
-view): the rule in layOut() is worth building; its footprint source is the model tap only** (anchors are the EXE's
-layout, repeatable per save but not derivable from the feed; the hulls need the library's meshes). Offline only; no game
-instance; [C] for every count (computed by the scripts below on recorded data), [I] where marked.
-
-**Inputs** (all recordings of the huge save `C5H-VP8P-HUGE_0350`, `c499d3c6...`, 128 x 80, 784 revealed route plots in
-every feed; read from private copies on `F:/c5-64bit-work/0454/w2/`, the library only read):
-
-| Label | Bundle | feed.bin | decal tap | Tap frames | View |
-|---|---|---|---|---|---|
-| s124422 | library `bundles/C5H-0301-HUGE_0350_20261122-124422_workstation` (scene.json `4796f421...`) | `fb2d3f3f...` | `c6d26eea...` | 8 | the library's fixed camera |
-| s214920 | `retired/C5H-0301-HUGE_0350_20261119-214920_workstation` | `360e2104...` | `861f3357...` | 8 | the same |
-| s111456 | `retired/C5H-0301-HUGE_0350_20261122-111456_workstation` | `9714cad8...` | `127b37fd...` | 8 | the same |
-| s140930 | `archive-huge-before-4888/C5H-0301-HUGE_0350_20261119-140930_workstation` | `71c63ad8...` | `4e878224...` | 8 | the same |
-| keep0 | 0709's `F:/c5-64bit-work/0673/rec0709/keep0` (pan-coherence.md 5.14.1, 208 s of fast drags) | `03ef5fa8...` | `b64957d9...` | 150 | wider: plots x 63..113, y 20..40 |
-
-Models resolved against the frozen asset root `mods548-vt` (its install, EXE `04cfdc71...`, and its three MODS folders)
-with the 4980 C1 bundle's units database (`units/gen0000000001.db`, `dfa5d0de...`): library 624 files (621 ok), every
-tap frame 98-99 % of its draws resolved (2-5 unknown per frame, material 5, listed by anchor only).
-
-**Method [C].**
-- `render/evidence/0454/4936/fp4936.cpp` (built by `build.sh` into the render tree as a tool): per tap frame `readTap` ->
-  `resolve` (the model layer's path: `ModelLibrary`, `WireIndex`) -> per resolved draw on the scene target and per
-  instance, the part's vertices (the file's resident buffer, the draw's index range) through the instance rows (row
-  vectors, translation in row 3; skinned: each vertex through the bone of its largest weight, 3 rows per bone) -> the
-  anchor and the convex hull of the vertices' x / y, i.e. the model's ground footprint as drawn, overhangs included.
-  Frame: the decal tap's sample frame = (world x + ox, (world y + oy) / 0.866), ox / oy the cut grid's origin from
-  `forest.bin` (4096, 2327.81 in all five; `c5r/extras/roads.h` frames, `roads.cpp` `placeBridge`). Check of the frame:
-  the single models made at the plot centre (embassy, holy site, lumber mill) lie 0.2 samples from it, and the feed has an
-  improvement on the anchor plot of nearly every mine, monolith and citadel instance (keep0: mines 137 of 140,
-  monoliths 150 of 150, citadels 26 of 26).
-- `count4936.py`: the strips of three layouts on the same session: **0** = the session's own route-curve decals (stock's
-  layout, `RoadLayout = 0`), **1** = `c5r_roadgen --style line --fillet 22 --merge 22` (= `ProductRoadStyle`, variant
-  (e)), **2** = the same with `--connect all --junction through` (`RoadStyleFor` with junction 0, jitter 0), both from the
-  feed's revealed table with the product's city rule (flags bit 4) and composed into the session's decal tap. A model
-  instance is "on a route plot" when its anchor's nearest plot centre is a revealed route plot; it is **crossed** when the
-  area of its hull inside the route strips' triangles is >= 1 sample^2, **deep** at >= 20 sample^2 (a 5-9-sample strip
-  running 3+ samples into the model), and the strip lies **over the anchor** when the anchor point is inside a strip.
-  Counts are of route plots (a plot counts once per class). Classes: city block (`CityBlock` files), city piece
-  (wonders, display buildings: the lighthouse, harbour, castle), improvement (files of landmark rows with an improvement
-  only), resource (files of a row with a resource and no improvement: animals, stone, aluminium, antiquity sites).
-- `anchors4936.py`: per model file and plot present in two sessions, the share of static anchors repeated within 1 sample.
-
-**Counts (route plots crossed; columns stock 0 / RoadLayout 1 / RoadLayout 2):**
-
-| Session | Class | Route plots with such a model | Crossed (>= 1) | Deep (>= 20) | Strip over the anchor |
-|---|---|---|---|---|---|
-| keep0 (widest view) | city block | 15 | 14 / 13 / 13 | 3 / 5 / 5 | 13 / 12 / 12 |
-| keep0 | city piece | 10 | 2 / 2 / 2 | 1 / 2 / 2 | 0 / 1 / 1 |
-| keep0 | improvement | 21 | 16 / 21 / 20 | **14 / 18 / 18** | 15 / 18 / 18 |
-| keep0 | resource | 1 | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 |
-| keep0 | all (30 plots; 3 with unresolved draws only) | 30 | 25 / 29 / 28 | 19 / 24 / 24 | 23 / 26 / 26 |
-| s124422 | all (city block 4, city piece 2, improvement 9) | 12 | 9 / 12 / 11 | 6 / 7 / 8 | 6 / 9 / 9 |
-| s214920 | all | 12 | 7 / 10 / 9 | 4 / 4 / 4 | 5 / 6 / 6 |
-| s111456 | all | 12 | 8 / 10 / 10 | 5 / 5 / 5 | 6 / 7 / 8 |
-| s140930 | all | 12 | 9 / 12 / 11 | 5 / 7 / 7 | 5 / 8 / 8 |
-
-Stock varies by session (its layout is random, X0.1); ours is the same in every session (a pure function of the table):
-in the four same-view sessions improvement plots crossed 3-6 (stock) against 7-9 (layout 1) of 9. Models anchored off
-route plots (2,909 in keep0): **0** crossed in every layout and session (strips stay on route plots; stock's overshoots
-in view hit no model). Per class:
-- **Improvements** carry the excess: our through pieces and spurs meet at the plot centre, and the farm building
-  (`modern_farm2`, at the centre in keep0), embassy, holy site and lumber mill stand at the centre (0.2 samples), while
-  citadels, trading posts, customs houses, monoliths and cotton plantations stand 9-28 samples out, where a straight
-  piece also passes. Crossed plots per layout: `render/evidence/0454/4936/out_keep0/count.txt`, "## crossed plots".
-- **City blocks**: roads enter the city plot under its blocks in every layout (13-14 of 15); the feed has no city mark
-  (flags bit 4 set on 0 plots in all five feeds, X3.6), so the generator's hub rule never acts. Stock does the same; a
-  rule should leave city plots alone [I: a design choice, not measured as a defect].
-- **City pieces**: 2 of 10 plots crossed in every layout (the castle at 100,30 and the palace / Sistine Chapel at 101,25,
-  plots with city blocks). Of the 3 lighthouses in view (38.4 samples from their plot centre, on the coast edge) one
-  stands on a route plot (110,26): crossed in no layout; the 3 harbours stand on plots without a route.
-- **Resources**: one route plot in view carries one (sheep at 100,29), crossed in every layout; animals and stone mostly
-  stand on plots without a route in this region.
-
-**Anchors [C].** Across the five sessions every static model's anchor repeats within 1 sample (city blocks 132 / 132,
-city pieces 10 / 10, resources 38 / 38, improvements 112-113 / 126 per pair), except the farm building `modern_farm2`
-(0-1 of 14): its place differs between recordings (median offset from the centre 7.6-11.3 samples in the four library
-sessions, 0.2 in keep0, which was recorded on a later product build [I: the farm buildings' route of tickets 0653 / 0655
-places them; not checked]). Offsets from the plot centre run 0.2 to 39 samples, several instances per plot for mines,
-monoliths and manufactories (median 24 out). So the anchors are a function of the save and the EXE's landmark layout,
-**not of the feed alone**: the feed says which plot has an improvement or resource (it does, on every anchor plot of
-improvement models), not where on the plot its models stand or how large they are. A rule from the feed alone could only
-assume a model at the centre (right for 4 of the 20 improvement files in keep0's view); the tap's instance rows and the library's meshes give
-both. `render/evidence/0454/4936/anchors.txt`.
-
-**The named cases (X0.1, X0.3).** No tap frame of the five holds (78,25), (85,34) or (98,33) (all outside the recorded
-views), so their models are not checked; the strips are [C]:
-- **lg09 (78,25), the lighthouse on the railroad's overshoot:** strip area within 16 samples of the overshoot's tip
-  (4930's point (5038.1, 1697.3), in 14 of 14 sessions): stock 73-78 sample^2 in all five sessions, **0** under layout 1
-  and 2: the track no longer runs to the coast. Strip area on the plot's cell: stock 338-341, layout 1 and 2: 168. That
-  the lighthouse model is then clear is [I] (in-view lighthouses stand 38.4 samples from their plot centre, and our
-  pieces stop at route-plot centres).
-- **(85,34), the mine's hut and conveyor:** a route plot (band 2, road with a trade route in this table); strip area on
-  the cell stock 517-647, layout 1: 330, layout 2: 589. Whether the hut is crossed: open (model not in view).
-- **(98,33), the bison on the rails:** band 1; stock 400-687, layout 1: 337, layout 2: 863. Open as above.
-
-**What a rule in layOut() would need (for the C1 design):** per route plot the footprints of the improvement (and
-resource) models the tap holds there, in the sample frame (this ticket's transform), and a pass point or piece shape
-that keeps the strip's half width off them; the tap covers only the drawn view, so the layout would change as the view
-moves unless the footprints are kept per plot once seen (a cache per load). City plots out (above); the Great Wall out
-(X0.3, MC C1).
-
-**Limits.** One region of one save (keep0's 30 route plots with a model; 12 in the library's camera); the convex hull
-overstates L-shaped models (a mine with its conveyor, fenced yards), so ">= 1" counts edge contacts too, hence the deep
-column; animated animals (skinned) move between frames and are counted once per anchor seen; 2-5 unresolved draws per
-frame are not footprinted; the strip test uses the decal triangles (the drawn band, not the texture's opaque part).
-
-**Commands** (2026-12-01, workstation, each through `quietlock.py run`, no game):
-```
-sh render/evidence/0454/4936/build.sh C:/c5-64bit-work/0454/w2/render-build        # fp4936 + c5r_roadgen
-fp4936.exe --game <install> --mod "<MODS>/(2) Vox Populi" --mod "<MODS>/(1) Community Patch" \
-  --mod "<MODS>/(3a) VP - EUI Compatibility Files" --db <units db copy> --ox 4096 --oy 2327.80810546875 \
-  --out fp.tsv <bundle copy>/modeltap/frame*.mtap                                   # under 1 min for 150 frames
-python -I render/evidence/0454/4936/count4936.py <bundle copy> fp.tsv <c5r_roadgen.exe> <work> render/evidence/0454/4936/out_<label>
-python -I render/evidence/0454/4936/anchors4936.py s124422=<work>/instances.json keep0=... > render/evidence/0454/4936/anchors.txt
-```
-Results (text only): `render/evidence/0454/4936/out_<label>/count.txt` (labels s124422, r214920, r111456, a140930, keep0), `anchors.txt`; the footprint TSVs and the instance
-lists stay on `F:/c5-64bit-work/0454/w2/` (coordinates and file names of the game's models, not committed, D83).
-
 ## X9 ExperimentSharperTerrain, step 1: the one-hour offline test (ticket 4937, 2026-11-20)
 
 By W4, `server/evidence/0454/4937/sharp.py`, 2026-11-20 00:45-00:58, workstation RTX 4080, the offline player of 4933
@@ -1550,7 +1233,7 @@ height field; no new DLL send, no fork change, no new `copyPlots` caller and no 
 
 ### X10.3 Results [L, 2026-11-19 23:10-23:56 EST, workstation, RTX 4080, busy machine]
 
-Player `build_sceneshot.py` of w5-4938 (with `server/src/extras/`); game files read-only from the test copy c5h-e
+Player `build_sceneshot.py` of w5-4938 (with `server/src/extras/`); game files read-only from the Goldberg copy c5h-e
 (EXE `04cfdc71...`, its MODS database with Community Patch, Vox Populi and the EUI files active). c5h-a, the library's
 recording instance, read "0 mods activated" at 23:30 and the unit pre-check failed there (exit 8): not the extra's fault.
 
@@ -1571,30 +1254,5 @@ recording instance, read "0 mods activated" at 23:30 and the unit pre-check fail
   x 16 B = 256 KiB at this size. Seconds per turn: none added on the DLL's thread by construction [I: not measured].
 - **Unit tests:** `run_extras_test.py` 83 passed (clang-cl /W4 /WX, WARP device) and 83 under MSVC ASan (canary caught,
   no report); the injected failure fails. Options: `test_options` 673 passed x86 and x64.
-- **Not run here:** E1 (statscmp on vs off from one save) needed a game instance with the product path; by construction the
+- **Not run:** E1 (statscmp on vs off from one save) needs a game instance with the product path; by construction the
   extra reads only the fog's states on the render thread and the render units compile without the DLL's headers [C].
-  (Corrected 2026-12-01: E1 was run live, X10.4.)
-
-### X10.4 E1 live on the product path [L, 2026-12-01 05:27-05:38 EST, W3 of team-0454, workstation]
-
-- **Set-up.** c5h-55-c (VP 5.5 mods form, EXE 26577625, MC-B GO #25430), layout laid by `server/evidence/0600/lay.py`
-  with the build of w3-4938 d76b5da52 (server.exe `a81b1aac...`, x64 DLL `9500fa55...` built from deps/dll.lock's 126d6de1a,
-  proxy `ec04f4bc...`, composite `f89195ad...`), helper on (the installer's config form), SQLITE_LOGGING 1. Save: a copy
-  of `keep/vp55-saves/REL55-TINY_0008` (`6d1f3a10...`, Tiny Continents, Polynesia, turn 8). Each arm
-  `perf/profilekit/acceptance.py run --config inc2 --no-ledger`, autoplay 8 -> 18, both windowed through the same launch.
-  ON = `EnableVisualAdditions = 1`, `VisibleAreaOutline = 1`; OFF = both 0 (their defaults). Driver:
-  `server/evidence/0454/4938/smoke_4938.sh`.
-- **Result: `statscmp` IDENTICAL, 15 tables, 1,574 rows, every per-turn table covering turns 9-18, exit 0.**
-- ON arm: server.log `options: extras: VisibleAreaOutline: in effect (... from the file)`; render.log `extras:
-  VisibleAreaOutline: in effect`, then `first draw: 0 edges ... at fog generation 1, 56x36 plots (30 visible, 0 seen, 1986
-  unexplored)`. As the Tiny bundles of X10.3: at turn 8 the active player has seen nothing out of sight, so there is
-  nothing to outline at the load. The fog changed during the autoplay (render.log `fog 1s` gen 2: revealed 2016, gen 4:
-  revealed 163), and the extra rebuilds on each new generation, but it logs no line per rebuild and its `totalsLine`
-  is not written when the harness stops the game, so **whether it drew an edge after the load is not shown [I]**.
-  OFF arm: `VisibleAreaOutline: off: EnableVisualAdditions = 0 (from the file) switches off every visual addition`; no draw line.
-- **Limit of this E1:** the extra was in effect and fed every fog batch, but its drawing path with edges was not shown to run
-  in the ON game. A pair on a save with seen plots at the load (for example `keep/vp55-saves/HI-KIT-MEDIEVAL-LARGE-55-T200`)
-  would cover it; not run (the instance's window).
-- Instance: the copy's leftover `<user>/VP64` (earlier runs' reports, which make lay.py prep refuse "not a clean start") was
-  moved aside and back by its SHA-256 list (48 files, MC-B #25433, `vp64aside_4938.sh`); everything else restored by hash,
-  the CP DLL ends on instance.json's `dll.original_sha256` (fd2fc01f), provision verify 0, released 05:38.

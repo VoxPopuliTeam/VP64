@@ -206,7 +206,15 @@ const FormationRecord* FormationTable::find(const std::string& name) const
     if (name.empty()) return &records_[0];
     for (size_t i = 1; i < records_.size(); ++i)
         if (records_[i].name == name) return &records_[i];
-    return nullptr;
+    // ticket 5107: a name the file lacks gets the EXE's first record, the built-in Default (unit-formations.md 2 [C])
+    return &records_[0];
+}
+
+bool FormationTable::known(const std::string& name) const
+{
+    for (size_t i = 1; i < records_.size(); ++i)
+        if (records_[i].name == name) return true;
+    return false;
 }
 
 Status loadPlacementColumns(c5m::TableSource& db, PlacementColumns& out)

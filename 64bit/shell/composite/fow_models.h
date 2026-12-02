@@ -63,6 +63,12 @@ struct FowModelsEnv
 	void (*log)(const char* fmt, ...);
 	int camOk;                    // the camera read of this Present was OK
 	int sceneThisFrame;           // this frame executed the scene-clear list (a map frame)
+	// ticket 0997: the composite's last thaw (QPC; 0 = none): the main thread read no clock for over 1 s before it (a
+	// system sleep). The late clock (fow_models_stale_ms, fow_models_late_loud_ms) counts from max(its start, the thaw).
+	int64_t thawQpc;
+	// ticket 5109 (K46): the proxy's box block in the main section (null: no section). The wait for the first mask
+	// (fow_models_wait_ms, the slow-load bound) leaves out the time the EXE's main thread stood in a modal box.
+	const VPShellExeBox* exeBox;
 };
 
 // Render thread (the EXE's main thread), every Present of the target, after the camera block was published.

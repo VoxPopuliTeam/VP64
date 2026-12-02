@@ -261,7 +261,7 @@ install's `Assets/DLC/VP_MODPACK` (modpack form); if that proves impossible, it 
    the game install.
 4. Keep the original 32-bit DLL as a fallback with a switch to turn the patch off without uninstalling (MC pick:
    yes).
-Answered 2026-11-10 by epic 2500 [L, test instance c5h-a]: the server starts and runs from `MODS/(1) Community Patch/VP64/` under `Documents/My Games` (the D28 layout), with no administrator rights and no write outside that folder except the engine's cache folder (the DLL's own files); provisioning: `tools/instances/provision.py set-proxy`. The x64 files need the VC++ 2015-2022 x64 runtime (it was installed on the machine). Was: Unknown until later epics and therefore not asked yet: whether the server may be started from a folder under
+Answered 2026-11-10 by epic 2500 [L, Goldberg instance c5h-a]: the server starts and runs from `MODS/(1) Community Patch/VP64/` under `Documents/My Games` (the D28 layout), with no administrator rights and no write outside that folder except the engine's cache folder (the DLL's own files); provisioning: `tools/instances/provision.py set-proxy`. The x64 files need the VC++ 2015-2022 x64 runtime (it was installed on the machine). Was: Unknown until later epics and therefore not asked yet: whether the server may be started from a folder under
 `Documents` (the real-EXE epic decides the start layout), multiplayer requirements, increment 2 and 3 contents.
 
 ## 6. The DLL pack in the shipped layout (epic 3500, issue 3504, 2026-11-13) [C, L]
@@ -477,7 +477,7 @@ account or machine.
 | Steam | `C:\Program Files (x86)\Steam` (HKCU `Software\Valve\Steam` `SteamPath`), one library; signed in; `steam.exe` and 7 `steamwebhelper.exe` in session 1 |
 | Game folder | `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization V`, app 8930, build id 4390913, `StateFlags` 4 (fully installed), 23 depots, 8,274,093,310 bytes |
 | The EXE | `CivilizationV_DX11.exe`, 16,982,584 bytes, SHA-256 `ba0c491bebe7ab3a05b2a72fdb958108367d080611a538ca48e67f0575603657`, the same copy as `quiet-testbed.md` 15.2 and 15.3 |
-| `steam_api.dll` beside it | 120,616 bytes, `b0fd893eaa8a225510389e04c0802312539a01fd2eb3a1a8a38005cee7f1d10f` (Valve's own file) |
+| `steam_api.dll` beside it | 120,616 bytes, `b0fd893eaa8a225510389e04c0802312539a01fd2eb3a1a8a38005cee7f1d10f` (the real Steam one, not the gbe one) |
 | Files of ours beside the EXE | none: no `vpproxy.ini`, no `VP64Options.ini` |
 | Who may write the game folder | inherited `BUILTIN\Users:(F)` from Steam's folder (Steam's own ACL), so a copy into it needs no administrator rights |
 | Asset set (D94) | `Assets/DLC` holds DLC_01-07, DLC_Deluxe, DLC_SP_Maps 1-3, Expansion, Expansion2, Shared, Tablet. **No `VT`** (no Vibrant Textures), no `VP_MODPACK`, no `UI_bc1`, no `VPUI`. `Expansion2.Civ5Pkg` is the stock one (22,492 bytes, `8833f39f...`; VP's replaced one is 22,555 bytes, `c5886615...`) |
@@ -677,7 +677,7 @@ SQLite's public-domain note. None of these texts is committed. Not shipped: PDBs
 (`shell_composite.dll`, only needed for `ServerRenderer = 1`, with the MinHook it links).
 
 **Purity check (acceptance 2) [C, 2026-11-15 15:34].** `stage_first_playable.py check` compares every file of the
-folder with every file of the same size under test instance c5h-e's `install` (a copy of the pure_vp game install
+folder with every file of the same size under Goldberg instance c5h-e's `install` (a copy of the pure_vp game install
 with VP's DLC folders) and `Documents` (VP 5.4.8's mods), by SHA-256. Result **PASS**: 15 files against 15,782; no
 file has a Vox Populi file's name except the proxy's `CvGameCore_Expansion2.dll`; the tag's 32-bit DLL is absent;
 LICENSE and NOTICE are present. Negative control: the same check against the pinned layout folder fails with exit 1
@@ -686,7 +686,7 @@ LICENSE and NOTICE are present. Negative control: the same check against the pin
 
 ### 11.2 The literal-follow test on c5h-f [L, 2026-11-15 15:37-15:57 EST]
 
-test instance c5h-f (F:, claimed through the pool), VP 5.4.8 in mods form.
+Goldberg instance c5h-f (F:, claimed through the pool), VP 5.4.8 in mods form.
 
 **Prep (the player's state).** The instance's `(1) Community Patch` DLL is the pin's instance-aware build `3c2f47da...`,
 which the harness needs. It was backed up and replaced by the tag's own 32-bit DLL `262aee88...` (`git show
@@ -1291,7 +1291,7 @@ comment line, so the ini was correctly left as changed; a `Logs` folder the fixt
 
 ## 14. Proof on test instances (issue 2604, 2026-11-16/17)
 
-Written by worker-2604 (epic 2600, account B), on branch `task-2604-proof`. Instances are test copies (`c5h-*`,
+Written by worker-2604 (epic 2600, account B), on branch `task-2604-proof`. Instances are Goldberg copies (`c5h-*`,
 claimed through `tools/harness/pool.py`), never the owner's install (D26). Asset set (D94): the instances are copies of
 pure_vp, whose game files carry Vibrant Textures like every install the project tests on; no picture of this section
 compares colours.
@@ -1552,7 +1552,7 @@ first install**, except the game's own run outputs (`cache`, `Logs`, the autosav
 ### 14.9 The modpack form on c5h-mpk: the patch crashes the game at start (finding) [L, 2026-11-17 01:09-01:25 EST]
 
 Instance **c5h-mpk** (new, `F:\c5-instances`, profile `modpack548`, made 01:09 by `provision.py --root F:\c5-instances
-create c5h-mpk --profile modpack548` with the instances' `steam_api.dll` and `--import-wrapper`; `verify` ok), the tag's DLL
+create c5h-mpk --profile modpack548 --gbe-dir <1112's gbe-release-x32> --import-wrapper`; `verify` ok), the tag's DLL
 put in with `set-dll` (the player's state). Evidence `evidence/2600/modpack-c5h-mpk/`.
 
 1. **Install** (the standard test installer of 14.4, test mode): "Vox Populi (modpack form): ...\install\Assets\DLC\
@@ -2745,7 +2745,7 @@ installs the patch into their own copy of the same modpack. (`docs/INSTALL.md`, 
 
 ### 19.5 Live: Vox Populi in MODS and in a modpack, the patch into the modpack, a LAN host, the removal [L, 2026-11-30 03:15-03:24 EST]
 
-Workstation, test instance **c5h-new-mpk** (C:, profile `modpack548`, EXE build 26577625; the 5.5 modpack
+Workstation, Goldberg instance **c5h-new-mpk** (C:, profile `modpack548`, EXE build 26577625; the 5.5 modpack
 instances were claimed by 0809 and 0961), claimed by impl-0955 for 0955, hidden (civ_bg guard; start-up watch ok).
 Driver `server/evidence/0955/drv_0955.sh`, outputs in `C:/c5-64bit-work/0955/run/inst-c5h-new-mpk/`.
 - **The installer:** a TEST build of this branch's `patch64.iss` and `install.iss` over the payload of

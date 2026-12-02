@@ -782,7 +782,7 @@ path, no call log). New: the EXE's frame order, 12.7.6 (3).)*
 
 #### 12.7.6 Live results (issue 4453, 2026-11-15 23:49 - 2026-11-16 00:52 EST) [L]
 
-**Set-up.** Pool instance c5h-c (`%USERPROFILE%\c5-instances`), the **stock path**: the 32-bit pin
+**Set-up.** Pool instance c5h-c (Goldberg, `%USERPROFILE%\c5-instances`), the **stock path**: the 32-bit pin
 `i0ship-26234371-ia` installed by `tools/scenario/runner.py prepare` (CP + VP + EUI, Vibrant Textures present),
 RenderDoc 1.47 preloaded, frame cap 30 fps; save copy `C5H-0375-CAT0301_0009` (SHA-256 `b2ceb663...dcc29163`, the
 Tiny catalogue save of 0301, turn 9, Polynesia human), loaded once at the launch (a fresh process), then reloaded twice
@@ -893,7 +893,7 @@ recorded feeds gives 899 of 899 and 34 of 34 (`unit-server-scene.md` section 4, 
 
 #### 12.7.7 The product path: the server's allocator against the reader (issue 4458, 2026-11-16 03:15-) [L]
 
-**Set-up.** Pool instance c5h-c (`%USERPROFILE%\c5-instances`, Vibrant Textures present), the **product path**
+**Set-up.** Pool instance c5h-c (Goldberg, `%USERPROFILE%\c5-instances`, Vibrant Textures present), the **product path**
 (`run_3308.py`'s prep through `server/evidence/0375/4460/live_4460.py`: D33 with Overlay on, `ServerRenderer = 1`, the
 composite beside the proxy); layout `C:/c5-64bit-work/0375/4458/layout` = the pin layout `x64-04b1211b-pfdee656`'s bin
 (DLL 29F58E17...) with server.exe 62E70746... built at `c6ad11c7` (the code of the team branch at d0559d8e), proxy
@@ -1080,7 +1080,7 @@ drain passing too: the window is 0.1-0.3 s, about 3-9 drawn frames at 30 fps) [I
 #### 12.7.11 The era change recorded: embarked re-creations freed together, land ones at once; the art test is not the EXE's (issue 4469, 2026-11-16 11:19-11:37 EST) [L]
 
 Run r1 (`server/evidence/0375/4469/run.sh c5h-e plan1 ... r1`, `live_4469.py plan1`): pool instance c5h-e (F:,
-VT present, claimed by W-4469), the product path, the team branch head 8c920dc0 (server.exe 9E7D6829, proxy
+Goldberg, VT present, claimed by W-4469), the product path, the team branch head 8c920dc0 (server.exe 9E7D6829, proxy
 20AB447B, composite 142EBAE7, the pin layout `x64-04b1211b-pfdee656`'s bin), a copy `C5H-0375-4469-CAT_0009-r1` of
 `REL548-TINY_0008` (b2ceb663, 4458's CAT_0009; Polynesia, turn 9, quick combat and quick movement on as saved), 4465
 J2's scripted state (load camera, P1 scene, seam, water units, kill: 34 units, free list [34, 37, 36, 35]), then with

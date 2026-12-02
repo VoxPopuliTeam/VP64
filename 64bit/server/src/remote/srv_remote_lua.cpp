@@ -3404,6 +3404,7 @@ bool ServerHook_ICvScriptSystemUtility1_PushReplayFromStream(ICvScriptSystemUtil
 //      values of the Globals and Plots fields it set in MapModData; 1: str message.
 // LoadModData writes into the global MapModData table: it gets a fresh table here, and the proxy sets the two fields
 // into the engine's table.
+bool SrvWbMapPathUtf8(const char* what, const char* name, std::string& out);	// srv_remote_wbpath.cpp (ticket 5100)
 namespace
 {
 	enum WbMethod { kWbLoadModData, kWbGetMapPreview, kWbGetMapPlayers, kWbAddRandomItems, kWbScatterResources,
@@ -3471,6 +3472,18 @@ namespace
 		lua_pushlightuserdata(S, &a);
 		for(uint32_t i = 0; i < nargs; ++i)
 			DecodeValue(S, args, ctx, id, 0);
+		// Ticket 5100: the map file name of GetMapPreview and GetMapPlayers (their first argument, here at index 3) is
+		// rebased on the game folder when it is relative, as the EXE's working folder resolves it in stock
+		// (srv_remote_wbpath.cpp).
+		if((which == kWbGetMapPreview || which == kWbGetMapPlayers) && nargs >= 1 && lua_type(S, 3) == LUA_TSTRING)
+		{
+			std::string strPath;
+			if(SrvWbMapPathUtf8(kWbNames[which], lua_tostring(S, 3), strPath))
+			{
+				lua_pushstring(S, strPath.c_str());
+				lua_replace(S, 3);
+			}
+		}
 		bool bOk = args.ok();
 		std::string msg = "bad arguments";
 		int n = 0;

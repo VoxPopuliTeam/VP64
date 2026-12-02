@@ -144,8 +144,10 @@ C5R_TEST(table_parse_ok)
     CHECK(approx(bow->blockRandomness, 0.2f, 1e-6f));
     const FormationRecord* def = t.find("");
     CHECK(def != nullptr && def->name == "Default" && def->spacingX == 6 && def->totalWidth == 4);
-    CHECK(t.find("bow") == nullptr);   // exact names
-    CHECK(t.find("Nope") == nullptr);
+    // ticket 5107: a name the file lacks is Default, as the EXE's lookup (exact names: "bow" is not "Bow")
+    CHECK(t.find("bow") == def);
+    CHECK(t.find("Nope") == def);
+    CHECK(t.known("Bow") && !t.known("bow") && !t.known("Nope") && !t.known("") && !t.known("Default"));
     CHECK(t.warnings().empty());
 }
 
@@ -459,6 +461,46 @@ C5R_TEST(place_unit)
     CHECK_EQ(q.placed.size(), static_cast<size_t>(1));
 }
 
+// Ticket 5107 (fork #30): a mod's "single unit" art gives the settler two member types of one member each and a
+// formation the install's file lacks (`LooseCivilianRUG`; a modded ship names `Flotilla`). The EXE places such a unit
+// with its built-in Default record (unit-formations.md 2 [C]); placeUnit failed it with NotFound before, and the
+// unit was not drawn. Now it is placed exactly as with an empty formation name (Default), every figure.
+C5R_TEST(place_unit_unknown_formation_is_default)
+{
+    FormationTable t = table();
+    heightfield::HeightGrid g = grid();
+    PlacementInput in;
+    in.formation = "LooseCivilianRUG";
+    in.zOffset.assign(2, 0.0f);   // the donkey and the man, NumMembers 1 each
+    in.plotX = 1;
+    in.plotY = 1;
+    in.facing = 2;
+    in.seed = 21;
+    UnitPlacement p;
+    CHECK_OK(placeUnit(t, g, in, p));
+    CHECK_EQ(p.figures, 2u);
+    CHECK_EQ(p.living, 2u);
+    CHECK_EQ(p.placed.size(), static_cast<size_t>(2));
+    PlacementInput d = in;
+    d.formation.clear();   // Default by the empty name
+    UnitPlacement q;
+    CHECK_OK(placeUnit(t, g, d, q));
+    CHECK_EQ(q.placed.size(), p.placed.size());
+    for (size_t i = 0; i < p.placed.size() && i < q.placed.size(); ++i) {
+        CHECK(approx(p.placed[i].x, q.placed[i].x, 0.0f) && approx(p.placed[i].y, q.placed[i].y, 0.0f));
+        CHECK(approx(p.placed[i].z, q.placed[i].z, 0.0f));
+    }
+    in.formation = "Flotilla";   // the ship's: three figures (one member type of 1, one of 2)
+    in.zOffset.assign(3, 0.0f);
+    CHECK_OK(placeUnit(t, g, in, p));
+    CHECK_EQ(p.placed.size(), static_cast<size_t>(3));
+    // a one-member unit of an unknown formation too
+    in.formation = "NoSuchFormation";
+    in.zOffset.assign(1, 0.0f);
+    CHECK_OK(placeUnit(t, g, in, p));
+    CHECK_EQ(p.placed.size(), static_cast<size_t>(1));
+}
+
 C5R_TEST(place_unit_negative)
 {
     FormationTable t = table();
@@ -469,9 +511,6 @@ C5R_TEST(place_unit_negative)
     UnitPlacement p;
     CHECK_OK(placeUnit(t, g, ok, p));
     PlacementInput in = ok;
-    in.formation = "NoSuchFormation";
-    CHECK_ERR(placeUnit(t, g, in, p), Err::NotFound);
-    CHECK(p.placed.empty());
     FormationTable empty;
     CHECK_ERR(placeUnit(empty, g, ok, p), Err::NotFound);
     in = ok;

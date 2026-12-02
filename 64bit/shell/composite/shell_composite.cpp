@@ -70,6 +70,7 @@
 #include "frame_source.h"    // issue 3304: the hand-over behind vpframe::FrameSource (v3 here, ring in shell/frame)
 #include "ring_source.h"     // issue 3302's ring source, selected by handover=ring
 #include "lk_late.h"         // issue 0150: late starts and overruns of the lockstep wait
+#include "lk_hung.h"         // ticket 0997: the exact wait's hung rules, counted only over time the composite ran (fork #22)
 #include "vp_pacing.h"       // ticket 0688: the frame-pacing instruments (epic 0686 P1)
 #include "log_queue.h"       // ticket 0898: the log's lines leave the EXE's main thread (a queue and one writer thread)
 #include "VSFullscreen.h"
@@ -1035,9 +1036,20 @@ static void PublishClient()
 	}
 }
 
+// Ticket 0997 (lk_hung.h): the main thread's clock reads (each Present, each v3 poll); a gap over 1 s marks a thaw, and the
+// stale rules (this poll's, the unit filter's, the model fog's late clock) count a heartbeat's age from max(heartbeat, thaw)
+static lkhung::Thaw g_thaw;
+static void ThawNote(int64_t now, const char* where)
+{
+	if (!g_thaw.Note(now, g_freq.QuadPart) || g_thaw.count > 20) return;
+	Log("thaw: the main thread read no clock for %.1f s before %s (a freeze of the process such as a system sleep, or a long EXE "
+		"frame): the heartbeat's stale clocks count from here (thaw %lld; ticket 0997)", g_thaw.lastGapMs / 1000.0, where, g_thaw.count);
+}
+
 static void PollServer()
 {
 	int64_t now = Qpc();
+	ThawNote(now, "a poll of the section");   // ticket 0997
 	if (!EnsureSection(now)) return;
 	g_hdr->clientPid = GetCurrentProcessId();
 	g_hdr->clientLuid = g_clientLuid;
@@ -1045,7 +1057,7 @@ static void PollServer()
 
 	int64_t hb = InterlockedCompareExchange64(&g_hdr->heartbeatQpc, 0, 0);
 	char why[64]; _snprintf_s(why, _TRUNCATE, "heartbeat age %.0f ms", QpcToMs(now - hb));
-	SetStale(QpcToMs(now - hb) > g_cfg.staleMs, why);
+	SetStale(QpcToMs(lkhung::AgeFrom(now, hb, g_thaw.at)) > g_cfg.staleMs, why);   // 0997: from max(heartbeat, the last thaw)
 
 	if (g_hdr->serverPid != g_openPid || g_hdr->generation != g_openGen)
 	{
@@ -3578,12 +3590,15 @@ static void DrawSourceOn(ID3D11DeviceContext* c, ID3D11RenderTargetView* rtv, co
 // frame; a stall over 5 s shows Windows' "Not Responding" mark until the frame ends. A PeekMessageW(PM_NOREMOVE |
 // PM_QS_POSTMESSAGE) every 500 ms was tried: it did not prevent the mark and it ran a cross-thread SendMessage's
 // window procedure mid-frame (research/05-graphics-composition/renderer-in-server-design.md, 0691 section).
-enum { LKX_READY = 0, LKX_DEAD = 1, LKX_HUNG_HB = 2, LKX_HUNG_NOPROG = 3, LKX_HUNG_BUSYCAP = 4 };   // 4: ticket 0922
+enum { LKX_READY = lkhung::READY, LKX_DEAD = lkhung::DEAD, LKX_HUNG_HB = lkhung::HUNG_HB, LKX_HUNG_NOPROG = lkhung::HUNG_NOPROG,
+	LKX_HUNG_BUSYCAP = lkhung::HUNG_BUSYCAP };   // 4: ticket 0922; the rules in lk_hung.h (ticket 0997)
 // Ticket 0922 (vp_frame.h VPFRAME_BUSY_ABI's note): a server whose block says busy (busyAbi = VPFRAME_BUSY_ABI) and whose
 // progress word changed within lockstep_hung_ms is working (a first frame paging its code in from a slow disk took 48 s):
 // the no-frame limit (LKX_HUNG_NOPROG) does not end the wait, up to lockstep_busy_cap_ms from the wait's start
 // (LKX_HUNG_BUSYCAP). Its heartbeat ticks only when the word moves, so a frozen busy server still ends by LKX_HUNG_HB.
 static int64_t g_lkxBusyWaits;             // exact waits the busy rule carried past lockstep_hung_ms (1 s line: busy_waits, cumulative)
+static int64_t g_lkxFreezes, g_lkxOldHb;   // ticket 0997: freezes inside a wait not counted; waits begun with a heartbeat older than the limit
+static int g_lkxFreezeLogs, g_lkxOldHbLogs; // ticket 0997: their lines written (up to 20 each per process)
 typedef void(__cdecl* VPShellHungSink)(const char* reason);
 static PVOID volatile g_lkxSink;           // set by the proxy (any thread)
 static volatile LONG g_lkxSinkState;       // 1 = the one call of this process is claimed
@@ -3634,24 +3649,32 @@ static bool LkxServerDead(uint32_t pid0, int64_t& hb, const char*& why)
 template <class Pred> static int LkExactWait(Pred ready, HANDLE ev, HANDLE timer, double& stallMs, double& hbAgeMs)
 {
 	const int64_t f = g_freq.QuadPart, slice = f / 4000, checkEvery = f / 100;
-	const int64_t hung = (int64_t)g_cfg.hungMs * f / 1000;
-	const int64_t t0 = Qpc();
-	int64_t lastCheck = 0, progQpc = t0, seen = g_src->newest();
+	int64_t lastCheck = 0;
 	uint32_t pid0 = 0;
-	// ticket 0922: the busy rule's state for this wait
-	const int64_t cap = (int64_t)g_cfg.busyCapMs * f / 1000;
-	int64_t busyWord = 0, busyMoved = 0;
-	bool busySeen = false, busyCarried = false;
+	// ticket 0997 (lk_hung.h): the hung rules (0691, the busy rule of 0922) count only time the composite ran: the heartbeat's
+	// age from max(heartbeat, the wait's start), a freeze inside the wait (a gap between two passes over 1 s) not counted
+	lkhung::Wait w;
+	w.Begin(Qpc(), f, g_cfg.hungMs, g_cfg.busyCapMs, g_src->newest());
 	for (bool first = true;; first = false)
 	{
 		if (ready())
 		{
-			if (busyCarried)
+			if (w.carried)
 				Log("lockstep: exact: the busy server delivered after %.1f s (the busy rule carried the wait past lockstep_hung_ms=%d; "
-					"ticket 0922)", QpcToMs(Qpc() - t0) / 1000.0, g_cfg.hungMs);
+					"ticket 0922)", QpcToMs(Qpc() - w.t0) / 1000.0, g_cfg.hungMs);
 			return LKX_READY;
 		}
 		int64_t now = Qpc();
+		if (const int64_t gap = w.Pass(now))
+		{
+			g_lkxFreezes++;
+			if (g_lkxFreezeLogs < 20)
+			{
+				g_lkxFreezeLogs++;
+				Log("lockstep: exact: the wait was not run for %.1f s (a freeze of the process: a system sleep, a suspend); not counted "
+					"against lockstep_hung_ms=%d (ticket 0997)", QpcToMs(gap) / 1000.0, g_cfg.hungMs);
+			}
+		}
 		if (first || now - lastCheck >= checkEvery)   // the slow checks every 10 ms
 		{
 			lastCheck = now;
@@ -3663,34 +3686,41 @@ template <class Pred> static int LkExactWait(Pred ready, HANDLE ev, HANDLE timer
 				g_lkxDeadLogged = g_lkxProcPid;
 				return LKX_DEAD;
 			}
-			if (first) pid0 = g_lkxProcPid;
-			const int64_t n = g_src->newest();
-			if (n != seen) { seen = n; progQpc = now; }
-			stallMs = QpcToMs(now - progQpc);
-			hbAgeMs = hb ? QpcToMs(now - hb) : -1.0;
-			if (hb && now - hb > hung) return LKX_HUNG_HB;
-			bool busyOk = false;   // ticket 0922
-			if (cap > 0 && g_fs)
+			if (first)
+			{
+				pid0 = g_lkxProcPid;
+				if (hb && now - hb > w.hung)   // ticket 0997: before 0997 this ended the game at once
+				{
+					g_lkxOldHb++;
+					if (g_lkxOldHbLogs < 20)
+					{
+						g_lkxOldHbLogs++;
+						Log("lockstep: exact: the server's heartbeat was %.1f s old when the wait began (a freeze of both processes: a "
+							"system sleep, a suspend): its age counts from the wait's start, lockstep_hung_ms=%d of waiting (ticket 0997)",
+							QpcToMs(now - hb) / 1000.0, g_cfg.hungMs);
+					}
+				}
+			}
+			bool busy = false; int64_t word = 0;   // ticket 0922
+			if (g_fs)
 			{
 				const VPFrameServer* bs = VPFRAME_SERVER(g_fs);
 				if (bs->busyAbi == VPFRAME_BUSY_ABI && bs->busy)
 				{
-					const int64_t w = InterlockedCompareExchange64((volatile LONGLONG*)&bs->busyProgress, 0, 0);
-					if (!busySeen || w != busyWord) { busyWord = w; busyMoved = now; busySeen = true; }
-					busyOk = now - busyMoved <= hung;
+					busy = true;
+					word = InterlockedCompareExchange64((volatile LONGLONG*)&bs->busyProgress, 0, 0);
 				}
 			}
-			if (now - progQpc > hung && (!hb || now - hb < f))
+			bool carriedNow = false;
+			const int r = w.Check(now, g_src->newest(), hb, busy, word, &carriedNow);
+			stallMs = QpcToMs(now - w.prog);
+			hbAgeMs = hb ? QpcToMs(now - hb) : -1.0;   // the log's heartbeat age: from the heartbeat itself, as before 0997
+			if (r != lkhung::GOING) return r;
+			if (carriedNow)
 			{
-				if (!busyOk) return LKX_HUNG_NOPROG;
-				if (now - t0 > cap) return LKX_HUNG_BUSYCAP;
-				if (!busyCarried)
-				{
-					busyCarried = true;
-					g_lkxBusyWaits++;
-					Log("lockstep: exact: no frame for %.1f s but the server says BUSY and its progress word moves: the wait goes on, up to "
-						"lockstep_busy_cap_ms=%d (ticket 0922)", QpcToMs(now - progQpc) / 1000.0, g_cfg.busyCapMs);
-				}
+				g_lkxBusyWaits++;
+				Log("lockstep: exact: no frame for %.1f s but the server says BUSY and its progress word moves: the wait goes on, up to "
+					"lockstep_busy_cap_ms=%d (ticket 0922)", QpcToMs(now - w.prog) / 1000.0, g_cfg.busyCapMs);
 			}
 		}
 		LARGE_INTEGER due; due.QuadPart = -std::max<int64_t>(1, slice * 10000000 / f);
@@ -3763,6 +3793,21 @@ static int64_t g_lkHeldRunCountQpc;        // 0880: the start of the run's count
 static double g_lkHeldRunMs;               // 0880: the run's counted time (its lockstep frames only), against lockstep_hung_ms
 static int64_t g_lkHeldRunNoUv;            // 0880: frames of the run without a lockstep UpdateViews (not counted)
 static int g_lkHeldPauseLogs;              // 0880: pause / resume lines written (up to 20 per process)
+static int g_lkHeldCapLogs;                // 0997: capped-step lines written (up to 20 per process)
+
+// Ticket 0997: one step of the run's clock (from its counted stretch's start to now) counts at most lkhung::kFreezeGapMs: a
+// freeze of the process between two held frames (a system sleep) is not a hold of the server (lk_hung.h)
+static double LkHeldStepMs(int64_t now, int64_t want)
+{
+	const double ms = QpcToMs(now - g_lkHeldRunCountQpc), counted = lkhung::HeldStepMs(ms);
+	if (counted < ms && g_lkHeldCapLogs < 20)
+	{
+		g_lkHeldCapLogs++;
+		Log("lockstep: held run: %.1f s between two clock reads of the run at frame %lld (a freeze of the process: a system sleep, a "
+			"suspend); %.0f ms counted (ticket 0997)", ms / 1000.0, want, counted);
+	}
+	return counted;
+}
 
 // The hold reasons of frame `want` (0: not held). Main thread.
 static uint32_t LkHeld(int64_t want)
@@ -3801,7 +3846,7 @@ static void LkHeldSkip(int64_t want, uint32_t reasons, double waitedMs)
 				"UpdateViews not counted; ticket 0880)", want, g_lkHeldRunMs, QpcToMs(now - g_lkHeldRunQpc), g_lkHeldRunNoUv);
 		}
 	}
-	else { g_lkHeldRunMs += QpcToMs(now - g_lkHeldRunCountQpc); g_lkHeldRunCountQpc = now; }
+	else { g_lkHeldRunMs += LkHeldStepMs(now, want); g_lkHeldRunCountQpc = now; }   // 0997: a step at most 1 s
 	g_lkHeldRunFrames++; g_lkCntHeld++; g_lkI.heldSkips++;
 	const double runMs = g_lkHeldRunMs, wallMs = QpcToMs(now - g_lkHeldRunQpc);
 	char why[160]; LkHoldText(reasons, why, sizeof(why));
@@ -3831,7 +3876,7 @@ static void LkHeldRunEnd(int64_t want)
 {
 	if (!g_lkHeldRunQpc) return;
 	const int64_t now = Qpc();
-	if (g_lkHeldRunCountQpc) g_lkHeldRunMs += QpcToMs(now - g_lkHeldRunCountQpc);
+	if (g_lkHeldRunCountQpc) g_lkHeldRunMs += LkHeldStepMs(now, want);   // 0997
 	Log("lockstep: held run ended at frame %lld: %lld frames held, %.0f ms counted, %.0f ms wall, %lld frames without UpdateViews not "
 		"counted%s", want, g_lkHeldRunFrames, g_lkHeldRunMs, QpcToMs(now - g_lkHeldRunQpc), g_lkHeldRunNoUv,
 		g_lkHeldRunFault ? " (after its fault)" : "");
@@ -3847,7 +3892,7 @@ static void LkHeldRunNoLockstepFrame(int64_t now)
 	if (!g_lkHeldRunQpc) return;
 	g_lkHeldRunNoUv++;
 	if (!g_lkHeldRunCountQpc) return;
-	g_lkHeldRunMs += QpcToMs(now - g_lkHeldRunCountQpc);
+	g_lkHeldRunMs += LkHeldStepMs(now, g_frameIndex);   // 0997
 	g_lkHeldRunCountQpc = 0;
 	if (g_lkHeldPauseLogs < 20)
 	{
@@ -5526,6 +5571,7 @@ static void OnPresent(IDXGISwapChain* sc)
 	ApplyConfigIfChanged();
 	if (g_cfg.mode == MODE_OFF) return;
 	int64_t now = Qpc();
+	ThawNote(now, "a Present");   // ticket 0997
 	// Issue 0141: read the pointer, then its creation number (the creating thread writes them in the other order). A
 	// pending chain at the target's own address is a new chain that got the released target's address: it is a
 	// different chain when its creation number differs, and goes through the same rule as any new chain.
@@ -5648,7 +5694,8 @@ static void OnPresent(IDXGISwapChain* sc)
 	{   // ticket 0339: the server's fog mask for the EXE's model draws (fow_models.cpp guards its own EXE reads and writes)
 		// the section's camera block: its presentCount is the one the overlay tap stamps its pairs with
 		FowModelsEnv fe = { g_dev, g_ctx, g_exeBase, g_camValidated > 0 ? 1u : 0u, g_hdr ? VPSHELL_CAMERA(g_hdr) : &g_camBlk, Log,
-			g_camLastStatus == VPCAM_OK ? 1 : 0, g_sceneThisFrame ? 1 : 0 };
+			g_camLastStatus == VPCAM_OK ? 1 : 0, g_sceneThisFrame ? 1 : 0, g_thaw.at,   // ticket 0997: the last thaw
+			g_hdr ? VPSHELL_EXEBOX(g_hdr) : nullptr };   // ticket 5109: the proxy's box block
 		FowModels_OnPresent(fe);
 	}
 	{   // ticket 0792: the landmark cull box (landmark_box.cpp checks the EXE by patterns and guards its own reads and writes);
@@ -5661,7 +5708,8 @@ static void OnPresent(IDXGISwapChain* sc)
 		UnitFilterEnv ue = { g_dev, g_exeBase, (int32_t)g_camValidated, g_hdr, g_cfg.staleMs, g_freq.QuadPart, g_camPresents,
 			g_cfg.mode == MODE_COMPOSITE && !g_disabled ? 1 : 0, g_cfg.unitFilter, Log,
 			g_cfg.handover == HO_RING ? 1 : 0, g_fs ? VPFRAME_SERVER(g_fs) : nullptr,   // issue 4761: the ring's liveness
-			g_cfg.modelFilter, g_cfg.modelTapPassed, g_cfg.modelTapSlotKb, g_swOn[SW_MODELS] ? 1 : 0, g_swOn[SW_UNITS] ? 1 : 0 };   // ticket 4874
+			g_cfg.modelFilter, g_cfg.modelTapPassed, g_cfg.modelTapSlotKb, g_swOn[SW_MODELS] ? 1 : 0, g_swOn[SW_UNITS] ? 1 : 0,   // ticket 4874
+			g_thaw.at };   // ticket 0997: the last thaw
 		UnitFilter_OnPresent(ue);
 	}
 	// ticket 0713: the last tap of this Present is written (<base>.Tap); ticket 0876: once the model publication's worker has

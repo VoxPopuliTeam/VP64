@@ -3833,7 +3833,9 @@ static void OnPresent(const UnitFilterEnv& e)
 		{
 			LARGE_INTEGER now; QueryPerformanceCounter(&now);
 			const int64_t hb = InterlockedCompareExchange64((volatile LONGLONG*)hbAt, 0, 0);
-			if (!e.qpcFreq || (double)(now.QuadPart - hb) * 1000.0 / (double)e.qpcFreq > (double)e.staleMs) reason = UFL_STALE;
+			// ticket 0997: the age from max(heartbeat, the composite's last thaw): a system sleep is not a stale server
+			const int64_t ref = hb > e.thawQpc ? hb : e.thawQpc;
+			if (!e.qpcFreq || (double)(now.QuadPart - ref) * 1000.0 / (double)e.qpcFreq > (double)e.staleMs) reason = UFL_STALE;
 			else if (!e.compositeOn) reason = UFL_NOTCOMPOSITE;
 		}
 		liveSpid = spid;

@@ -217,11 +217,14 @@ bool Scene::attach(const std::wstring& section)
 		m_unitsMode->attach(VPSHELL_MODE(m_hdr));
 	if(m_models)      // epic 0561, ticket 4875: the model bits' writer (a module made later attaches in configureModels)
 		m_models->attachMode(VPSHELL_MODE(m_hdr));
+	srvbox::Attach(VPSHELL_EXEBOX(m_hdr));   // ticket 5109: the proxy's box block for the install clocks (srv_exe_box.h)
 	return true;
 }
 
 void Scene::detach()
 {
+	if(m_hdr)
+		srvbox::Detach(VPSHELL_EXEBOX(m_hdr));   // ticket 5109
 	m_decalReader.reset();   // issue 4105
 	decalCloseControl();
 	m_decalPid = 0;
@@ -1085,7 +1088,7 @@ bool Scene::decide(SceneFrame& out)
 	{   // issue 3954: the fog holds the frame until it can be drawn; never a game frame without it (srv_fow_scene.h admit)
 		const OverlayTapReader::State os = m_ovl ? m_ovl->state() : OverlayTapReader::State::Absent;
 		m_fow.setExePid(exePid());   // ticket 0339: the mask handed to the EXE's model draws (srv_fow_mask_pub.h)
-		if(!m_fow.admit(m_cam, m_grid.mapW, m_grid.mapH, m_ovl ? &os : nullptr, m_ovlHave ? &m_ovlFrame : nullptr, QpcToMs(Qpc())))
+		if(!m_fow.admit(m_cam, m_grid.mapW, m_grid.mapH, m_grid.wrapX, m_ovl ? &os : nullptr, m_ovlHave ? &m_ovlFrame : nullptr, QpcToMs(Qpc())))
 		{
 			if(m_res && m_rInit)   // ticket 0424: Scene::idle bakes this held camera's visible set (srv_residency_source.h)
 				m_res->noteHeldView(m_cam);
@@ -2192,7 +2195,7 @@ void Scene::decalPoll()
 				      m_opt.decalWaitMs);
 		}
 		const double mark = m_decalWaitFrom ? loadProgressMark(now, m_decalMarkMs) : -1.0;
-		m_decalClockField.step(nowMs, mark);
+		m_decalClockField.step(nowMs, mark, "decals", "decal set");   // ticket 5109: the notes from the field's clock only
 		m_decalClockScene.step(nowMs, mark);
 		const double waited = m_decalWaitFrom ? QpcToMs(now - m_decalWaitFrom) : 0.0;
 		const double slowMs = m_opt.decalWaitMs * kDecalSlowFactor;
@@ -2283,13 +2286,20 @@ double Scene::loadProgressMark(int64_t nowQpc, double ownMarkMs)
 
 std::string Scene::loadProgressText(const LoadWaitClock& c) const
 {
-	char b[400];
+	char b[520];
 	_snprintf_s(b, sizeof(b), _TRUNCATE,
 	            "%.0f ms of it without load progress, %.0f ms held by progress, %.0f ms of the server's own stalls not counted; the "
 	            "reads of pid %u: %.1f MB in all, %llu marks of %llu KiB; ticket 0958",
 	            c.countedMs, c.heldMs, c.stalledMs, m_loadPid, (double)m_loadProg.bytes / (1024.0 * 1024.0),
 	            (unsigned long long)m_loadProg.marks, (unsigned long long)(kLoadProgressBytes / 1024));
-	return b;
+	std::string s = b;
+	if(c.boxedMs > 0)   // ticket 5109
+	{
+		_snprintf_s(b, sizeof(b), _TRUNCATE, "; %.0f ms in %u box(es) of the EXE not counted (ticket 5109)", c.boxedMs,
+		            c.box.episodes + (c.box.inBox ? 1u : 0u));
+		s += b;
+	}
+	return s;
 }
 
 // epic 0431, ticket 4554 (trees.md 13.8): the forest's Tree_Shadow decals built or dropped since the last call. The
@@ -2508,7 +2518,7 @@ c5r::Status Scene::settle(ID3D11DeviceContext* ctx, const SceneFrame& f, uint32_
 bool Scene::fowAdmit(const VPShellCamera& cam, double nowMs)
 {
 	const OverlayTapReader::State os = m_ovl ? m_ovl->state() : OverlayTapReader::State::Absent;
-	return m_fow.admit(cam, m_grid.mapW, m_grid.mapH, m_ovl ? &os : nullptr, m_ovlHave ? &m_ovlFrame : nullptr, nowMs);
+	return m_fow.admit(cam, m_grid.mapW, m_grid.mapH, m_grid.wrapX, m_ovl ? &os : nullptr, m_ovlHave ? &m_ovlFrame : nullptr, nowMs);
 }
 
 bool Scene::cameraPending() const
@@ -2795,7 +2805,7 @@ void Scene::shadowPoll()
 			m_shClock.start(QpcToMs(now));
 		}
 		if(m_shWaitFrom)
-			m_shClock.step(QpcToMs(now), loadProgressMark(now));
+			m_shClock.step(QpcToMs(now), loadProgressMark(now), "shadows", "shadow tap");   // ticket 5109: boxes left out
 		if(m_shWaitFrom && m_shClock.countedMs > m_opt.shadowWaitMs)
 		{
 			char b[600];
@@ -2904,7 +2914,7 @@ void Scene::icePoll()
 			m_iceClock.start(QpcToMs(now));
 		}
 		if(m_iceWaitFrom)
-			m_iceClock.step(QpcToMs(now), loadProgressMark(now));
+			m_iceClock.step(QpcToMs(now), loadProgressMark(now), "ice", "ice tap");   // ticket 5109: boxes left out
 		if(m_iceWaitFrom && m_iceClock.countedMs > m_opt.iceWaitMs)
 		{
 			char b[600];
