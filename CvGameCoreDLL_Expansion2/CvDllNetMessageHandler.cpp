@@ -19,6 +19,28 @@ bool PlayerInvalid(PlayerTypes ePlayer)
 	return ePlayer<0 || ePlayer>=MAX_PLAYERS;
 }
 
+// A net message whose state is missing on this machine (a multiplayer peer out of step, or a modded UI) is refused
+// without effect; the first 20 refusals are logged.
+static void LogRefusedNetMessage(const char* szMessage, PlayerTypes ePlayer, int iValue, const char* szWhy)
+{
+	static int s_iNumLogged = 0;
+	if (s_iNumLogged < 20)
+	{
+		s_iNumLogged++;
+		CUSTOMLOG("%s from player %d (value %d) refused: %s", szMessage, (int)ePlayer, iValue, szWhy);
+	}
+}
+
+// The league a league message names, or NULL (logged) when there is none with that id: no league founded yet, or a
+// peer out of step. Every league handler dereferences it.
+static CvLeague* GetNetMessageLeague(const char* szMessage, LeagueTypes eLeague, PlayerTypes ePlayer)
+{
+	CvLeague* pLeague = GC.getGame().GetGameLeagues()->GetLeague(eLeague);
+	if (pLeague == NULL)
+		LogRefusedNetMessage(szMessage, ePlayer, (int)eLeague, "no league with this id");
+	return pLeague;
+}
+
 CvDllNetMessageHandler::CvDllNetMessageHandler()
 {
 }
@@ -457,6 +479,13 @@ void CvDllNetMessageHandler::ResponseMoveSpy(PlayerTypes ePlayer, int iSpyIndex,
 	CvPlayerAI& kPlayer = GET_PLAYER(ePlayer);
 	CvPlayerEspionage* pPlayerEspionage = kPlayer.GetEspionage();
 
+	// No such spy: the index checks of ExtractSpyFromCity and MoveSpyTo would stop the game.
+	if (pPlayerEspionage && (iSpyIndex < 0 || iSpyIndex >= pPlayerEspionage->GetNumSpies()))
+	{
+		LogRefusedNetMessage("MoveSpy", ePlayer, iSpyIndex, "no spy with this index");
+		return;
+	}
+
 	if(pPlayerEspionage)
 	{
 		if(iTargetCity == -1)
@@ -489,11 +518,18 @@ void CvDllNetMessageHandler::ResponseStageCoup(PlayerTypes eSpyPlayer, int iSpyI
 		return;
 
 	PRECONDITION(eSpyPlayer != NO_PLAYER, "eSpyPlayer invalid");
-	ASSERT(iSpyIndex >= 0, "iSpyIndex invalid");
 
 	CvPlayerAI& kPlayer = GET_PLAYER(eSpyPlayer);
 	CvPlayerEspionage* pPlayerEspionage = kPlayer.GetEspionage();
 
+	// No such spy: CanStageCoup's index check would stop the game.
+	if (pPlayerEspionage && (iSpyIndex < 0 || iSpyIndex >= pPlayerEspionage->GetNumSpies()))
+	{
+		LogRefusedNetMessage("StageCoup", eSpyPlayer, iSpyIndex, "no spy with this index");
+		return;
+	}
+
+	ASSERT(iSpyIndex >= 0, "iSpyIndex invalid");
 	ASSERT(pPlayerEspionage, "pPlayerEspionage is null");
 	if(pPlayerEspionage)
 	{
@@ -525,7 +561,9 @@ void CvDllNetMessageHandler::ResponseLeagueVoteEnact(LeagueTypes eLeague, int iR
 	PRECONDITION(eLeague != NO_LEAGUE, "eLeague invalid");
 	PRECONDITION(eVoter != NO_PLAYER, "eVoter invalid");
 
-	CvLeague* pLeague = GC.getGame().GetGameLeagues()->GetLeague(eLeague);
+	CvLeague* pLeague = GetNetMessageLeague("LeagueVoteEnact", eLeague, eVoter);
+	if (pLeague == NULL)
+		return;
 	ASSERT(pLeague->CanVote(eVoter), "eVoter not allowed to vote.");
 	pLeague->DoVoteEnact(iResolutionID, eVoter, iNumVotes, iChoice);
 }
@@ -539,7 +577,9 @@ void CvDllNetMessageHandler::ResponseLeagueVoteRepeal(LeagueTypes eLeague, int i
 	PRECONDITION(eLeague != NO_LEAGUE, "eLeague invalid");
 	PRECONDITION(eVoter != NO_PLAYER, "eVoter invalid");
 
-	CvLeague* pLeague = GC.getGame().GetGameLeagues()->GetLeague(eLeague);
+	CvLeague* pLeague = GetNetMessageLeague("LeagueVoteRepeal", eLeague, eVoter);
+	if (pLeague == NULL)
+		return;
 	ASSERT(pLeague->CanVote(eVoter), "eVoter not allowed to vote.");
 	pLeague->DoVoteRepeal(iResolutionID, eVoter, iNumVotes, iChoice);
 }
@@ -553,7 +593,9 @@ void CvDllNetMessageHandler::ResponseLeagueVoteAbstain(LeagueTypes eLeague, Play
 	PRECONDITION(eLeague != NO_LEAGUE, "eLeague invalid");
 	PRECONDITION(eVoter != NO_PLAYER, "eVoter invalid");
 
-	CvLeague* pLeague = GC.getGame().GetGameLeagues()->GetLeague(eLeague);
+	CvLeague* pLeague = GetNetMessageLeague("LeagueVoteAbstain", eLeague, eVoter);
+	if (pLeague == NULL)
+		return;
 	ASSERT(pLeague->CanVote(eVoter), "eVoter not allowed to vote.");
 	pLeague->DoVoteAbstain(eVoter, iNumVotes);
 }
@@ -568,7 +610,9 @@ void CvDllNetMessageHandler::ResponseLeagueProposeEnact(LeagueTypes eLeague, Res
 	PRECONDITION(eResolution != NO_RESOLUTION, "eResolution invalid");
 	PRECONDITION(eProposer != NO_PLAYER, "eProposer invalid");
 
-	CvLeague* pLeague = GC.getGame().GetGameLeagues()->GetLeague(eLeague);
+	CvLeague* pLeague = GetNetMessageLeague("LeagueProposeEnact", eLeague, eProposer);
+	if (pLeague == NULL)
+		return;
 	ASSERT(pLeague->CanProposeEnact(eResolution, eProposer, iChoice), "eProposer not allowed to enact Resolution.");
 	pLeague->DoProposeEnact(eResolution, eProposer, iChoice);
 }
@@ -582,7 +626,9 @@ void CvDllNetMessageHandler::ResponseLeagueProposeRepeal(LeagueTypes eLeague, in
 	PRECONDITION(eLeague != NO_LEAGUE, "eLeague invalid");
 	PRECONDITION(eProposer != NO_PLAYER, "eProposer invalid");
 
-	CvLeague* pLeague = GC.getGame().GetGameLeagues()->GetLeague(eLeague);
+	CvLeague* pLeague = GetNetMessageLeague("LeagueProposeRepeal", eLeague, eProposer);
+	if (pLeague == NULL)
+		return;
 	ASSERT(pLeague->CanProposeRepeal(iResolutionID, eProposer), "eProposer not allowed to repeal Resolution.");
 	pLeague->DoProposeRepeal(iResolutionID, eProposer);
 }
@@ -593,7 +639,9 @@ void CvDllNetMessageHandler::ResponseLeagueEditName(LeagueTypes eLeague, PlayerT
 	if (!GC.getGame().isFinalInitialized() || PlayerInvalid(ePlayer))
 		return;
 
-	CvLeague* pLeague = GC.getGame().GetGameLeagues()->GetLeague(eLeague);
+	CvLeague* pLeague = GetNetMessageLeague("LeagueEditName", eLeague, ePlayer);
+	if (pLeague == NULL)
+		return;
 	pLeague->DoChangeCustomName(ePlayer, szCustomName);
 }
 //------------------------------------------------------------------------------
@@ -650,6 +698,13 @@ void CvDllNetMessageHandler::ResponseChangeIdeology(PlayerTypes ePlayer)
 	if (kPlayer.isAlive())
 	{
 		PolicyBranchTypes ePreferredIdeology = kPlayer.GetCulture()->GetPublicOpinionPreferredIdeology();
+		// No ideology, no preferred one, or the same one: DoSwitchIdeologies' check would stop the game.
+		PolicyBranchTypes eCurrentIdeology = kPlayer.GetPlayerPolicies()->GetLateGamePolicyTree();
+		if (eCurrentIdeology == NO_POLICY_BRANCH_TYPE || ePreferredIdeology == NO_POLICY_BRANCH_TYPE || ePreferredIdeology == eCurrentIdeology)
+		{
+			LogRefusedNetMessage("ChangeIdeology", ePlayer, (int)ePreferredIdeology, "no ideology to switch from or to");
+			return;
+		}
 		kPlayer.SetAnarchyNumTurns(/*2 in CP, 3 in VP*/ GD_INT_GET(SWITCH_POLICY_BRANCHES_ANARCHY_TURNS));
 		kPlayer.GetPlayerPolicies()->DoSwitchIdeologies(ePreferredIdeology);
 	}
