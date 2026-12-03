@@ -786,6 +786,77 @@ static void CaseChangesTiles()
 	CHECK(ch.size() == 300 - 256 && ch[0].all && r3.counters().changeOverflow == 1);
 }
 
+// Ticket 5163 (fork #39): a new load on a SMALLER map whose first image (from a tap of 0.1b6h1 or older) lists the
+// previous, larger map's removed decals as changed rectangles outside the new world. The image is accepted: the
+// rectangles outside the world are dropped (counted, one log line), the others kept; NaN or inverted ones still refuse.
+// Both forms of the reporter's session: a reader with the old map's set in force (an in-game load: the same server), and
+// a fresh reader with no set (a new server after Exit to Main Menu: before the fix no set ever came, and the install
+// bound ended the game).
+static void CaseChangedOutside()
+{
+	TImage bigMap;   // load 3: a larger world, a decal near its east edge
+	bigMap.generation = 25;
+	bigMap.loadSeq = 3;
+	bigMap.world[2] = 6399;
+	bigMap.world[3] = 4351;
+	bigMap.decals.push_back(D(10, 10, 20, 20, 0.7f, 0, 1));
+	bigMap.decals.push_back(D(5445.2f, 1734.2f, 5461.76f, 1753.32f, 0.5f, 1, 2));
+	bigMap.changed = {{10, 10, 20, 20}, {5445.2f, 1734.2f, 5461.76f, 1753.32f}};
+	TImage smallMap = Standard(26);   // load 6: the 1023 x 1023 world; the old decals listed as removed
+	smallMap.loadSeq = 6;
+	smallMap.changed = {{10, 10, 20, 20}, {100, 62, 130, 64}, {300, 300, 700, 400}, {5, 5, 60, 60},
+	                 {5445.2f, 1734.2f, 5461.76f, 1753.32f}};
+	for(int form = 0; form < 2; ++form)   // 0: the old map's set in force; 1: a fresh reader
+	{
+		printf("  changed outside, %s\n", form ? "a fresh reader (no set in force)" : "the previous load's set in force");
+		Producer p(FakePid());
+		DecalTapReader r(p.pid);
+		std::vector<DecalChange> ch;
+		if(form == 0)
+		{
+			CHECK(p.serve(25, Build(bigMap)));
+			CHECK(r.poll() && r.generation() == 25);
+			CHECK(r.drainChanges(ch));
+			ch.clear();
+		}
+		CHECK(p.serve(26, Build(smallMap)));
+		const bool accepted = r.poll();
+		const DecalTapCounters c = r.counters();
+		if(!accepted || p.b->ackGeneration != 26 || p.b->ackResult != DTACK_OK || r.generation() != 26 ||
+		   c.changedOutsideSets != 1 || c.changedOutsideRects != 1 || c.refused != 0)
+		{
+			printf("FAIL changed outside (form %d): accepted %d, ack %u/%d, generation %u, outside sets %llu rects %llu, refused %llu, why '%s'\n",
+			       form, accepted, p.b->ackGeneration, p.b->ackResult, r.generation(), (unsigned long long)c.changedOutsideSets,
+			       (unsigned long long)c.changedOutsideRects, (unsigned long long)c.refused, r.lastWhy().c_str());
+			g_fail++;
+		}
+		CHECK(r.drainChanges(ch) && ch.size() == 1);
+		if(ch.size() == 1)
+		{
+			// the image's own list carries no rectangle outside the world; with a set in force the reader's content diff
+			// adds the removed old decal's rectangle, which raises no tile (tilesForRects clamps to the new world)
+			size_t outsideRects = 0;
+			for(const DecalRect& x : ch[0].rects)
+				outsideRects += x.v[2] > 1024.f;
+			CHECK(outsideRects == (form == 0 ? 1u : 0u) && ch[0].generation == 26);
+			for(const auto& t : ChangeTiles(ch[0]))
+				CHECK(t.first >= 0 && t.first < 1024 && t.second >= 0 && t.second < 1024);
+			CHECK(!ChangeTiles(ch[0]).empty());
+		}
+		// an inverted changed rectangle still refuses
+		TImage bad = Standard(27);
+		bad.loadSeq = 6;
+		bad.changed.push_back({40, 40, 30, 50});
+		CHECK(p.serve(27, Build(bad)));
+		CHECK(!r.poll() && p.b->ackResult == (int32_t)c5r::Err::BadLayout && r.counters().refusedBy[DREF_CHANGED] == 1);
+		CHECK(r.generation() == 26);
+	}
+	// the file form takes the same image too (a recorded .dtap of such a load)
+	DecalTapReader rf(FakePid());
+	const std::vector<uint8_t> b = Build(smallMap);
+	CHECK(rf.loadImage(b.data(), b.size()).ok() && rf.counters().changedOutsideRects == 1);
+}
+
 static std::vector<uint32_t> Brute(const DecalSet& s, int ox, int oy)
 {
 	std::vector<uint32_t> v;
@@ -2319,6 +2390,7 @@ static const Case kCases[] = {
 	{"refusals_other", CaseRefusalsOther},
 	{"torn", CaseTorn},
 	{"changes_tiles", CaseChangesTiles},
+	{"changed_outside", CaseChangedOutside},
 	{"tile_query", CaseTileQuery},
 	{"area", CaseArea},
 	{"walk", CaseWalk},

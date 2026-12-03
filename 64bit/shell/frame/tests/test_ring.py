@@ -192,7 +192,8 @@ def test_msaa_world_resolved_into_the_slots(run, samples):
     """Ticket 0809: the consumer sends its scene's sample count with the request; the sink draws the frame at that count
     into private multisampled targets and resolves it into the single-sampled slots: every frame still reads back exactly
     (colour and depth), and the producer's transparent corner triangle (--edge) has anti-aliased texels only when
-    samples > 1, each carrying the frame's own colour (the alpha-weighted resolve) with a partial alpha."""
+    samples > 1, each the plain mean of its samples: the frame's colour times the partial alpha (ticket 5153; before it
+    the alpha-weighted resolve kept the full colour there, which the consumer's edge check now counts as bad)."""
     base = run.base()
     pr = producer(run, base, "--edge")
     co = consumer(run, base, "--samples", str(samples), "--frames", "200", "--verify", "--edge-check", "--bound-us", "500000")
@@ -209,6 +210,29 @@ def test_msaa_world_resolved_into_the_slots(run, samples):
         assert "the world is drawn at %d samples and resolved" % samples in text(pr), text(pr)[-1500:]
     assert wait_exit(pr, 30) == 0
     assert re.search(r"draw_samples %d resolve_gpu_ms" % samples, text(pr)), text(pr)[-1000:]
+    assert "LOUD" not in text(co) and "LOUD" not in text(pr), (text(co)[-1500:], text(pr)[-1500:])
+
+
+@pytest.mark.parametrize("samples", [1, 2, 4, 8])
+def test_msaa_colour_with_alpha_zero_kept(run, samples):
+    """Ticket 5153 (fork #37: black bands under the polar ice at MSAA 4): a texel the world draws with a colour and alpha
+    0 (the producer's --edge-colour triangle; the ice's underwater skirt in the product, research polar-ice.md 14) keeps
+    its colour through the resolve at every sample count, inside the triangle (every sample alpha 0) and on its
+    anti-aliased edge (samples of alpha 0 and 1, the same rgb). The alpha-weighted resolve of 0809 made the inside black
+    (rgb 0 where the samples' alpha sums to 0): edge_bad > 0 at samples > 1."""
+    base = run.base()
+    pr = producer(run, base, "--edge-colour")
+    co = consumer(run, base, "--samples", str(samples), "--frames", "200", "--verify", "--edge-colour", "--bound-us", "500000")
+    assert wait_exit(co) == 0, text(co)[-3000:]
+    r = result(co)
+    assert r["exact"] == 200 and r["verify_fail"] == 0 and r["order_fail"] == 0, r
+    assert r["draw_samples"] == samples and r["edge_frames"] == 5, r
+    assert r["edge_bad"] == 0, text(co)[-3000:]
+    if samples == 1:
+        assert r["edge_partial"] == 0, r
+    else:
+        assert r["edge_partial"] >= 5, r   # the triangle's edge: samples of alpha 0 and 1 in one texel
+    assert wait_exit(pr, 30) == 0
     assert "LOUD" not in text(co) and "LOUD" not in text(pr), (text(co)[-1500:], text(pr)[-1500:])
 
 

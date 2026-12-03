@@ -127,6 +127,8 @@ struct DecalTapCounters
 	// 0365: accepted sets built from the previous one's (the delta), built whole, and deltas that fell back to the whole
 	// path (deltaRefused: the image did not match its changed rectangles; the others: not tried, deltaWhy says why)
 	uint64_t deltaSets = 0, wholeSets = 0, deltaRefused = 0, deltaGridWhole = 0;
+	// 5163: accepted images that carried changed rectangles outside the world, and those rectangles (dropped)
+	uint64_t changedOutsideSets = 0, changedOutsideRects = 0;
 	double lastTotalMs = 0;         // 0365: the whole apply of the last accepted image (lastApplyMs plus the change queue)
 	// 0393: sets applied after one with the other tie rule (the walk block appeared or went), the tiles they raised for
 	// it (DecalChange::tieTiles) and the time of the last comparison (c5r::decal::tieRuleTiles, inside lastTotalMs)
@@ -145,6 +147,10 @@ struct DecalDeltaInfo
 	uint32_t cellsSorted = 0;
 	std::string why;                // not tried / refused: why (empty when used)
 	std::string gridWhy;
+	// 5163: changed rectangles (finite, ordered) outside the world, dropped from the change list instead of refusing the
+	// image (a tap of 0.1b6h1 or older lists a previous, larger map's removed decals so at a new load); the first one
+	uint32_t changedOutside = 0;
+	std::string changedOutsideFirst;
 };
 
 // The checks and the build, on a copy of the image (n bytes). `block`: the control block it came from (null for a

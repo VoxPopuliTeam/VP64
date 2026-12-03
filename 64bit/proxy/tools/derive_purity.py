@@ -92,7 +92,9 @@ FORMAT_HEADER = '# vp64-purity 1'
 # rows and drops one, Player.IsMinorCivDisplayedQuestForPlayer, whose one citation of CvLuaIsMajorCivIndex and its
 # wrapper now holds the new function between them; re-audited by hand (both unchanged, still pure), the citation split
 # in two, `[cited at d351d20b3]`. Was 126d6de1a5a19f3cd556a7045314a57be31c8ffa.
-AUDITED_AT = 'd351d20b35da48724feca9b41e5b0059d3ade4a4'
+# Re-baselined 2026-12-02 at the hotfix 0.1b6h2 pin 691d75577 (ticket 5148: 5119, 5120, 5124's eight and 5132's
+# commits on d351d20b3): the derivation keeps all 169 rows, 0 dropped. Was d351d20b35da48724feca9b41e5b0059d3ade4a4.
+AUDITED_AT = '691d75577b41fc59dea9fb037873be71648b35b9'
 # One-off 9087 (D286): the lists of the VP 5.4.8 builds (proxy/model-vp-5.4.8, C5_VP_RELEASE=5.4.8) are audited at the
 # 5.4.8 pin (deps/vp-5.4.8/dll.lock); --make-baseline there uses this commit. Re-baselined 2026-11-27 at x64-548-backport
 # e11d5b9ef (1b87dd185 + 7 upstream crash fixes): the derivation keeps all 169 rows there, so beta 4's audit (1b87dd185,

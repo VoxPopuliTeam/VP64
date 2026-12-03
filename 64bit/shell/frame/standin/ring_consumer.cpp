@@ -8,6 +8,7 @@
 //   ring_consumer.exe --base NAME [--mode ring|v3] [--sync fence|cpu] [--slots N] [--width W --height H] [--frames N]
 //                     [--seconds S] [--bound-us B] [--passes N] [--iters N] [--verify] [--hold-every N --hold-frames M]
 //                     [--resize-at F:WxH] [--warmup N] [--csv PATH] [--log PATH] [--publish-only]
+//                     [--samples N] [--edge-check | --edge-colour]
 // Exit: 0 done (the checks are in the last line, "result: ..."), 2 arguments, 3 device, 4 source open refused,
 //       6 a verification failed (wrong picture, frame order), 7 v3 setup failed.
 #include "standin_util.h"
@@ -73,11 +74,16 @@ static bool VerifyFrame(ID3D11Device* dev, ID3D11DeviceContext* ctx, const vpfra
 }
 
 // Ticket 0809 (--edge-check, with the producer's --edge): row y = h/16 of the colour over x < w/4 crosses the diagonal of
-// the producer's transparent corner triangle. Counts the texels with a partial alpha (an anti-aliased edge: only a
-// multisampled world has them) and the texels whose colour is wrong: a partial or opaque texel must carry the frame's own
-// rgb exactly (+-1: the resolve weights colour by alpha), a transparent one (0,0,0,0).
-static bool EdgeRow(ID3D11Device* dev, ID3D11DeviceContext* ctx, const vpframe::SourceFrame& f, uint32_t w, uint32_t h, int64_t& partial,
-	int64_t& bad, Log& log)
+// the producer's corner triangle. Counts the texels with a partial alpha (an anti-aliased edge: only a multisampled world
+// has them) and the texels whose colour is wrong. The resolve is the plain mean of the samples (ticket 5153), so:
+//  - the producer's --edge triangle is transparent black (0,0,0,0): a texel holds the frame's rgb times its alpha
+//    (want * a / 255, +-2 for the two roundings), a transparent one (0,0,0,0);
+//  - with --edge-colour (the producer's --edge-colour: the triangle carries the frame's rgb with alpha 0, as the polar
+//    ice's underwater skirt does) every texel holds the frame's rgb exactly (+-1) whatever its alpha.
+// Before 5153 the resolve weighted the colour by alpha: a partial texel of --edge held the full colour and a texel of
+// --edge-colour inside the triangle was black; both count as bad here.
+static bool EdgeRow(ID3D11Device* dev, ID3D11DeviceContext* ctx, const vpframe::SourceFrame& f, uint32_t w, uint32_t h, bool edgeColour,
+	int64_t& partial, int64_t& bad, Log& log)
 {
 	const uint32_t y = h / 16, n = w / 4;
 	const uint32_t want = FrameBgra(f.frameId);
@@ -86,18 +92,15 @@ static bool EdgeRow(ID3D11Device* dev, ID3D11DeviceContext* ctx, const vpframe::
 		uint32_t c = 0;
 		if (!ReadTexel(dev, ctx, f.colour, x, y, c)) { log.line("edge: readback failed (frame %lld)", f.frameId); return false; }
 		const uint32_t a = c >> 24;
-		bool ok;
-		if (a == 0) ok = c == 0;
-		else
+		bool ok = true;
+		for (int k = 0; k < 24; k += 8)
 		{
-			ok = true;
-			for (int k = 0; k < 24; k += 8)
-			{
-				const int d = (int)((c >> k) & 255) - (int)((want >> k) & 255);
-				if (d < -1 || d > 1) ok = false;
-			}
-			if (a < 255) partial++;
+			const int wc = (int)((want >> k) & 255);
+			const int e = edgeColour ? wc : (int)((double)wc * (double)a / 255.0 + 0.5);
+			const int d = (int)((c >> k) & 255) - e;
+			if (d < (edgeColour ? -1 : -2) || d > (edgeColour ? 1 : 2)) ok = false;
 		}
+		if (a > 0 && a < 255) partial++;
 		if (!ok)
 		{
 			if (bad < 5) log.line("edge: frame %lld texel (%u,%u) is %08X, frame colour %08X", f.frameId, x, y, c, want);
@@ -118,12 +121,14 @@ int wmain(int argc, wchar_t** argv)
 	double seconds = 0;
 	uint32_t noCtx4 = 0;   // ticket 0875: --test-no-ctx4 HR (hex): the ID3D11Device5 query answers HR (RingSource's test switch)
 	uint32_t samples = 1; bool edgeCheck = false;   // ticket 0809: --samples N (the scene's count sent with the request), --edge-check
+	bool edgeColour = false;                        // ticket 5153: --edge-colour (the producer's --edge-colour; implies --edge-check)
 	int64_t edgePartial = 0, edgeBad = 0, edgeFrames = 0;
 	for (int i = 1; i < argc; ++i)
 	{
 		const wchar_t* a = argv[i]; const wchar_t* v = i + 1 < argc ? argv[i + 1] : nullptr;
 		if (ArgIs(a, L"--verify")) { verify = true; continue; }
 		if (ArgIs(a, L"--edge-check")) { edgeCheck = true; continue; }
+		if (ArgIs(a, L"--edge-colour")) { edgeCheck = true; edgeColour = true; continue; }   // ticket 5153
 		if (ArgIs(a, L"--publish-only")) { publishOnly = true; continue; }
 		if (!v) { fwprintf(stderr, L"ring_consumer: %ls needs a value\n", a); return 2; }
 		++i;
@@ -340,7 +345,10 @@ int wmain(int argc, wchar_t** argv)
 			lastTaken = sf.frameId;
 			if (take == vpframe::Take::Exact) exact++; else older++;
 			if (verify && !v3 && !VerifyFrame(dev, ctx, sf, w, h, log, "take")) verifyFail++;
-			if (edgeCheck && !v3 && edgeFrames < 5 && EdgeRow(dev, ctx, sf, w, h, edgePartial, edgeBad, log)) edgeFrames++;   // 0809
+			// 0809; ticket 5153: from frame 100 on, where the frame's blue (F & 255) is large enough that a colour scaled by
+			// a partial alpha or a black texel differs from the frame's colour by more than the roundings
+			if (edgeCheck && !v3 && edgeFrames < 5 && sf.frameId >= 100 && EdgeRow(dev, ctx, sf, w, h, edgeColour, edgePartial, edgeBad, log))
+				edgeFrames++;
 		}
 		else none++;
 		int64_t r0 = Qpc();

@@ -460,15 +460,29 @@ uint32_t CheckImpl(const uint8_t* p, size_t n, const VPShellDecalTapControl* blo
 	std::vector<DecalRect> ch(img.changedCount);
 	if(img.changedCount)
 		memcpy(ch.data(), p + img.changedOffset, (size_t)blk[3].bytes);
+	// 5163: a finite, ordered changed rectangle outside the world is dropped, not a refusal: it names no tile of this
+	// world (no decal of this image or of a set in force of the same world lies there), and a tap of 0.1b6h1 or older
+	// lists the removed decals of the previous load's (larger) map that way at a new load (terrain-decals.md 23)
+	uint32_t outside = 0;
+	DecalRect firstOutside = {};
+	size_t keep = 0;
 	for(uint32_t i = 0; i < img.changedCount; ++i)
 	{
 		const float* r = ch[i].v;
-		if(!Finite4(r) || r[0] > r[2] || r[1] > r[3] || !InsideWorld(r, w))
+		if(!Finite4(r) || r[0] > r[2] || r[1] > r[3])
 		{
 			why = Fmt("changed rectangle %u: %g, %g .. %g, %g", i, r[0], r[1], r[2], r[3]);
 			return DREF_CHANGED;
 		}
+		if(!InsideWorld(r, w))
+		{
+			if(!outside++)
+				firstOutside = ch[i];
+			continue;
+		}
+		ch[keep++] = ch[i];
 	}
+	ch.resize(keep);
 	// the area block's bits: none set past the last tile
 	std::vector<uint8_t> area;
 	if(hasArea)
@@ -598,6 +612,10 @@ uint32_t CheckImpl(const uint8_t* p, size_t n, const VPShellDecalTapControl* blo
 		TryDelta(img, *prev, s, ch, di);
 	else
 		di.why = "no set in force";
+	di.changedOutside = outside;   // after TryDelta, which starts from an empty info
+	if(outside)
+		di.changedOutsideFirst = Fmt("%g, %g .. %g, %g (world %g, %g .. %g, %g)", firstOutside.v[0], firstOutside.v[1],
+		                             firstOutside.v[2], firstOutside.v[3], w[0], w[1], w[2], w[3]);
 	if(!di.used)
 	{
 		for(Decal& d : s.decals)
@@ -771,6 +789,17 @@ void DecalTapReader::refuse(uint32_t reason, const std::string& why, bool fromFi
 void DecalTapReader::apply(DecalSet&& set, std::vector<DecalRect>&& changed, std::vector<uint8_t>&& raw, double ms,
                            const DecalDeltaInfo& delta, int64_t q0)
 {
+	if(delta.changedOutside)
+	{
+		{
+			std::lock_guard<std::mutex> g(m_mu);
+			m_counters.changedOutsideSets++;
+			m_counters.changedOutsideRects += delta.changedOutside;
+		}
+		RNote("decals: generation %u (load %u): %u changed rectangles outside the world dropped, the first %s: rectangles of "
+		      "decals no longer in this world (a tap of 0.1b6h1 or older lists a previous, larger map's so; ticket 5163)",
+		      set.generation, set.loadSeq, delta.changedOutside, delta.changedOutsideFirst.c_str());
+	}
 	std::shared_ptr<const DecalSet> prev = current();
 	DecalChange c;
 	c.generation = set.generation;

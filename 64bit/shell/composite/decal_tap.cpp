@@ -201,6 +201,11 @@ static uint32_t g_walkHolds, g_walkHoldRun;   // holds in all; holds of the publ
 static uint32_t g_walkMissBatch;              // the batch the last miss names (DT_NIL: none)
 static bool g_walkRetry;                      // a hold asks the poll for a new build
 static Pub* g_base; static uint32_t g_nBase; static uint32_t g_baseGen;   // the last acknowledged generation's set
+// 5163: the load of the published generation and of the diff base. A base of another load is never diffed against: the
+// first set of a new load lists only its own decals (changedSince 0). Before, the base outlived the load (and a proxy
+// boot: the composite stays loaded in the EXE), so a new game on a smaller map listed the old map's removed decals as
+// changed rectangles outside the new world, and the server refused every set until its install bound ended the game.
+static uint32_t g_pubLoad, g_baseLoad;
 static uint32_t g_lastAck, g_lastAdded, g_lastRemoved, g_changedSince;
 static int64_t g_netQpc;
 static double g_readCpuMs; static bool g_reading;
@@ -234,7 +239,7 @@ struct Stage
 	uint64_t decalOff, nameOff, vertOff, chOff, hashOff, areaOff;
 	unsigned char* area; uint32_t areaX, areaY, areaSet;   // 4111: the tiles' +0x300 (per tile 0 / 1, y * areaX + x)
 	unsigned char* walk; uint64_t walkOff; uint32_t walkBytes, walkSmall, walkLarge;   // 0366: the walk block (null: none)
-	uint32_t n, vBytes, used, nNames, nv, nChanged, added, removed, presents, steps, baseGen;
+	uint32_t n, vBytes, used, nNames, nv, nChanged, added, removed, presents, steps, baseGen, load;
 	bool midDone, limitLogged;
 	int64_t startQpc; float buildMs, cpuMs; char why[64];
 };
@@ -1861,6 +1866,13 @@ static bool StepBuild(int64_t t0)
 			if (!g_st.ch) { DropStage(); g_buildRestarts = 0; g_walkHoldRun = 0; Fail(VPDTAP_FAIL_TOO_BIG, "out of memory (changed set)", false); WindowEnd("failed", g_generation); return false; }
 			Pub* ch = g_st.ch; const Pub* set = g_st.set;
 			uint32_t nChanged = 0, added = 0, removed = 0;
+			if (g_baseGen && g_baseLoad != g_loadSeq)
+			{
+				// 5163: the base is of another load: dropped, this set lists every decal of its own load
+				DLOG("decal_tap: a new load (%u after %u): the diff base (generation %u, %u decals) is dropped; the next "
+					"generation lists every decal of this load (changedSince 0)", g_loadSeq, g_baseLoad, g_baseGen, g_nBase);
+				free(g_base); g_base = nullptr; g_nBase = 0; g_baseGen = 0;
+			}
 			if (!g_baseGen)
 				for (uint32_t i = 0; i < n; ++i) { ch[nChanged++] = set[i]; added++; }
 			else
@@ -1975,7 +1987,7 @@ static bool StepBuild(int64_t t0)
 			free(g_st.tmp); g_st.tmp = nullptr;
 			VPShellDecalImage h = {};
 			h.magic = VPSHELL_DECAL_MAGIC; h.version = VPSHELL_DECAL_IMAGE_VERSION; h.headerBytes = sizeof(h); h.decalBytes = sizeof(VPShellDecalRecord);
-			h.generation = g_generation + 1; h.loadSeq = g_loadSeq; h.decalCount = g_st.n; h.nameCount = g_st.nNames; h.vertexCount = g_st.nv;
+			h.generation = g_generation + 1; h.loadSeq = g_loadSeq; g_st.load = g_loadSeq; h.decalCount = g_st.n; h.nameCount = g_st.nNames; h.vertexCount = g_st.nv;
 			h.changedCount = g_st.nChanged; h.decalOffset = (uint32_t)g_st.decalOff; h.nameOffset = (uint32_t)g_st.nameOff;
 			h.vertexOffset = (uint32_t)g_st.vertOff; h.changedOffset = (uint32_t)g_st.chOff;
 			for (int i = 0; i < 4; ++i) h.worldRect[i] = F32(g_hdr, 0x6C + 4 * i);
@@ -2054,7 +2066,7 @@ static bool StepPublish(int64_t t0)
 	free(g_areaPub); g_areaPub = g_st.area; g_st.area = nullptr; g_areaPubX = g_st.areaX; g_areaPubY = g_st.areaY; g_areaPubSet = g_st.areaSet;
 	free(g_walkPub); g_walkPub = g_st.walk; g_st.walk = nullptr; g_walkPubBytes = g_walkPub ? g_st.walkBytes : 0;
 	g_walkPubSmall = g_walkPub ? g_st.walkSmall : 0; g_walkPubLarge = g_walkPub ? g_st.walkLarge : 0;
-	g_generation = gen; g_publishCount++;
+	g_generation = gen; g_publishCount++; g_pubLoad = g_st.load;
 	g_imageBytes = g_st.total; g_fnv = g_st.fnv; g_changedSince = g_st.baseGen; g_lastAdded = g_st.added; g_lastRemoved = g_st.removed;
 	wcsncpy_s(g_imageName, name, _TRUNCATE);
 	g_readyQpc = Qpc();
@@ -2110,7 +2122,7 @@ static void CheckAck()
 	{
 		// the diff base becomes this generation's set
 		Pub* nb = (Pub*)malloc(sizeof(Pub) * (g_nPub ? g_nPub : 1));
-		if (nb) { memcpy(nb, g_pub, sizeof(Pub) * g_nPub); free(g_base); g_base = nb; g_nBase = g_nPub; g_baseGen = ack; }
+		if (nb) { memcpy(nb, g_pub, sizeof(Pub) * g_nPub); free(g_base); g_base = nb; g_nBase = g_nPub; g_baseGen = ack; g_baseLoad = g_pubLoad; }
 		CloseSections(true);
 		g_wantVersion++;
 		DLOG("decal_tap: generation %u acknowledged by pid %u; its section closed", ack, g_ctl->ackServerPid);

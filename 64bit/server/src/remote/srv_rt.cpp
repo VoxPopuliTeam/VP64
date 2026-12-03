@@ -9,6 +9,8 @@
 #include "server_hooks.gen.h"
 #include <FireWorks/FMemoryStream.h>
 #include <stdio.h>
+#include <string.h>
+#include <exception>
 #include <map>
 #include <unordered_map>
 #include <string>
@@ -366,6 +368,33 @@ std::string ServedCallsText()
 
 bool HandleRt(uint32_t method, vpipc::Reader& args, vpipc::Writer& ret, vpipc::Channel& ch);	// srv_remote_main.cpp
 
+namespace
+{
+// Ticket 5134: a served save read (any interface's Read(FDataStream &): the game, map, players, teams, deals, ...).
+bool IsSaveRead(uint32_t method)
+{
+	if((method >> 16) == vpw::kRtTypeProxyToServer || IsOutbound(method))
+		return false;
+	const char* sz = vpk_method_key(method);  // "ICvGame1::Read(FDataStream &)": the interface is part of the key
+	return sz && strstr(sz, "::Read(FDataStream") != NULL;
+}
+
+// Ticket 5134 (K51): the DLL's read of a save threw a C++ exception (its FDataStream raises std::runtime_error on a bad
+// string length or a read past the end: a save read out of step, most often made with other mods than the active ones).
+// Before 5134 it escaped the service thread: VP's crash filter ended the server with 0xE06D7363, no server-fatal record
+// was written and the player's report said only server-death / PeerDied. Now the server ends on purpose (exit 2, a
+// server-exception record; srv_remote_savemods.cpp turns it into save-mod-mismatch when the DLL had reported a game data
+// hash mismatch for this load). Only for a save read: any other served call's exception goes on as before.
+__declspec(noreturn) void SaveReadThrew(uint32_t method, const char* szWhat)
+{
+	const std::string served = ServedCallsText();
+	std::string why = "save-read: the DLL threw a C++ exception while reading the save in " + MethodKey(method) + " (" + (szWhat && *szWhat ? szWhat : "an exception of no std type") +
+	                  "); served calls: " + served + " (ticket 5134)";
+	SrvLog("remote: LOUD: %s", why.c_str());
+	ReportAndExit(2, why.c_str());
+}
+}  // namespace
+
 void OnCall(void*, vpipc::Channel& ch, uint32_t method, vpipc::Reader& args, vpipc::Writer& ret)
 {
 	// Ticket 4652: the served frame of the turn budget, first and last thing of the call (also on unwinding).
@@ -402,11 +431,26 @@ void OnCall(void*, vpipc::Channel& ch, uint32_t method, vpipc::Reader& args, vpi
 			SrvRemote::ServedLeave();
 		}
 	} servedScope = {SrvRemote::GenChangeEnter(method)};  // issue 2801: no canonical object while the DLL rebuilds
-	bool bKnown;
-	if((method >> 16) == vpw::kRtTypeProxyToServer)
-		bKnown = HandleRt(method, args, ret, ch) || HandleLuaRt(method, args, ret, ch);
-	else
-		bKnown = DispatchGenerated(method, args, ret, ch);
+	bool bKnown = false;
+	try
+	{
+		if((method >> 16) == vpw::kRtTypeProxyToServer)
+			bKnown = HandleRt(method, args, ret, ch) || HandleLuaRt(method, args, ret, ch);
+		else
+			bKnown = DispatchGenerated(method, args, ret, ch);
+	}
+	catch(const std::exception& e)
+	{
+		if(!IsSaveRead(method))
+			throw;  // as before 5134: the process's filters decide
+		SaveReadThrew(method, e.what());
+	}
+	catch(...)
+	{
+		if(!IsSaveRead(method))
+			throw;
+		SaveReadThrew(method, NULL);
+	}
 	if(!bKnown)
 	{
 		const long n = InterlockedIncrement(&s_lUnknownMethods);

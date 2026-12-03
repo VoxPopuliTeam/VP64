@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-CASES = ["section_and_file_equal", "refusals", "refusals_other", "torn", "changes_tiles", "tile_query", "area", "walk", "fuzz",
+CASES = ["section_and_file_equal", "refusals", "refusals_other", "torn", "changes_tiles", "changed_outside", "tile_query", "area", "walk", "fuzz",
          "delta", "selftest_fail"]
 EXPECT_FAIL = {"selftest_fail"}
 

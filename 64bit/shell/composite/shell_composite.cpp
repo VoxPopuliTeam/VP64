@@ -1761,7 +1761,7 @@ static void LsFlush()
 //   * Per-frame records (lockstep_csv=1) and a "lockstep 1s:" line next to the stats line.
 // Nothing here runs unless lockstep, handover=ring or depth_write is set (SourcePath); the version-3 path without them is
 // the code above, unchanged.
-enum { LK_EXACT = 0, LK_OLDER = 1, LK_NONE = 2, LK_NOPUB = 3, LK_NOINS = 4, LK_HELD = 5, LK_NOTMAP = 6 };   // 5: ticket 0691 (MC #11169); 6: ticket 0866
+enum { LK_EXACT = 0, LK_OLDER = 1, LK_NONE = 2, LK_NOPUB = 3, LK_NOINS = 4, LK_HELD = 5, LK_NOTMAP = 6, LK_NOUV = 7 };   // 5: ticket 0691 (MC #11169); 6: ticket 0866; 7: ticket 5140
 
 static inline bool SourcePathWanted() { return g_cfg.lockstep || g_cfg.handover == HO_RING || g_cfg.depthWrite; }
 static inline bool SourcePath()
@@ -1859,6 +1859,8 @@ struct LkStats
 	int hungEnds, deadEnds;                        // ticket 0691: exact waits ended hung / dead
 	int heldSkips, heldFaults;                     // ticket 0691 (MC #11169): frames the server held (not waited for); stuck holds
 	int notMap;                                    // ticket 0866: insertions without UpdateViews, camera not the map's: no world drawn
+	int noUv;                                      // ticket 5140: insertions without UpdateViews while the hook counts, camera the map's
+	                                               // (or not read): no world drawn
 };
 static LkStats g_lkI;                       // per stats interval
 static float g_lkWaitUs[16384]; static int g_nLkWait;
@@ -1883,7 +1885,7 @@ static LONG g_lkTail;
 static volatile LONG g_lkDropped;
 static LkRow g_lkCur;                      // this frame's row
 static bool g_lkCurIns;                    // this frame had an insertion on the source path
-static const char* kLkKindNames[] = { "exact", "older", "none", "nopub", "noins", "held", "notmap" };
+static const char* kLkKindNames[] = { "exact", "older", "none", "nopub", "noins", "held", "notmap", "nouv" };
 
 static int64_t LkPubQpc(int64_t f) { const LkPub& e = g_lkPubTab[f & 255]; return e.f == f ? e.qpc : 0; }
 
@@ -2398,7 +2400,7 @@ static void LkFlush()
 	FILE* f = _wfsopen(p, L"a", _SH_DENYNO);
 	if (!f) return;
 	if (fresh)
-		fprintf(f, "# qpc_freq=%lld pid=%u kinds=0 exact,1 older,2 none,3 nopub,4 noins,5 held,6 notmap pub_src=1 updateviews,2 present\n"
+		fprintf(f, "# qpc_freq=%lld pid=%u kinds=0 exact,1 older,2 none,3 nopub,4 noins,5 held,6 notmap,7 nouv pub_src=1 updateviews,2 present\n"
 			"frame,pub_f,pub_src,pub_qpc,deadline_qpc,ins_qpc,wait0_qpc,wait1_qpc,taken_f,kind,age,slot,wait_off,depth,cmp,"
 			"srv_cam_pub_qpc,srv_wake_qpc,srv_submit_qpc,srv_ready_qpc,srv_cpu_ms,srv_gpu_ms,present_qpc,cam_x,cam_y,cam_z,unbaked,"
 			"wu,world_age_ms\n",   // ticket 0688: the last two (wu = -1 with pacing=0)
@@ -3905,6 +3907,8 @@ static void LkHeldRunNoLockstepFrame(int64_t now)
 
 static int64_t g_lkNotMapRun;   // ticket 0866: frames in the current run of kind notmap (0: none)
 static int g_lkNotMapLogs;      // ticket 0866: the run start / end lines written (up to 20)
+static int64_t g_lkNoUvRun;     // ticket 5140: frames in the current run of kind nouv (0: none)
+static int g_lkNoUvLogs;        // ticket 5140: the run start / end lines written (up to 20)
 
 // The insertion with lockstep / a FrameSource (SourcePath()). Main thread; under SafeComposite's SEH guard.
 static void CompositeSource(ID3D11RenderTargetView* rtv)
@@ -3940,6 +3944,40 @@ static void CompositeSource(ID3D11RenderTargetView* rtv)
 			Push(g_cc, g_nCc, QpcToMs(Qpc() - t0));
 			return;
 		}
+		// Ticket 5140 (fork issue #35; research 16.16): a leader screen whose scene is only a picture (a FallbackImage-only
+		// LeaderScene, as custom civilizations use, and every leader under UseScreenShots = 1) keeps view mode 1, has no
+		// world UpdateViews, and clears the back buffer with a depth, so the insert rule matches in every frame and the
+		// server's newest frame was drawn over the EXE's picture (kind nopub). With the UpdateViews hook on and counting
+		// (0844's SceneTargetGuard conditions: on since the last Present, its count not moved since then), a frame without
+		// UpdateViews draws no world whatever the view mode (kind nouv): every map frame of the game has UpdateViews (16.13.3),
+		// so this reaches only frames that show no 3D world in stock. With the hook off or refused (every frame published at
+		// Present), and in a frame whose UpdateViews ran but was not published (the source not open yet, a wrong thread, a
+		// camera read refused), the frame is drawn as before.
+		if (g_lsOn && g_lsOnAtPrev && g_lsUvCount == g_lsUvAtPrev)
+		{
+			if (!g_lkNoUvRun++ && g_lkNoUvLogs < 20)
+			{
+				g_lkNoUvLogs++;
+				Log("insertion: frame %lld: no world drawn: a frame without the world's UpdateViews while the UpdateViews hook counts "
+					"(view mode %d: a leader screen, a static-picture one included; ticket 5140; logged at the start of each run, up to 20 "
+					"times)", g_frameIndex, vm == kCamModeUnknown ? -1 : (int)vm);
+			}
+			row.kind = LK_NOUV; row.takenF = 0; row.age = 0; row.unbaked = -1;
+			g_lkI.noUv++; g_noDraw++;
+			Push(g_cc, g_nCc, QpcToMs(Qpc() - t0));
+			return;
+		}
+	}
+	if (g_lkNoUvRun)
+	{
+		if (g_lkNoUvLogs < 20)
+		{
+			g_lkNoUvLogs++;
+			Log("insertion: frame %lld: the server's world is inserted again (%s) after %lld frames without UpdateViews (ticket 5140)",
+				g_frameIndex, want ? "a frame with UpdateViews" : "a frame whose UpdateViews ran unpublished, or the hook not counting",
+				g_lkNoUvRun);
+		}
+		g_lkNoUvRun = 0;
 	}
 	if (g_lkNotMapRun)
 	{
@@ -5481,14 +5519,14 @@ static void StatsTick(int64_t now)
 			"waits=%d wait_mean_us=%.1f wait_p99_us=%.1f wait_max_us=%.1f late_start=%d overrun=%d overrun_max_us=%.1f wait_off=%d giveups=%d recoveries=%d gave_up=%d "
 			"depth=%d depth_nodsv=%d depth_refused=%d depth_nosrc=%d cmp_n=%d cmp_diff=%d uv_us_mean=%.2f uv_us_p99=%.2f uv_us_max=%.2f "
 			"wrong_thread=%d src_fail=%d last_f=%lld rows=%ld dropped=%ld unbaked_n=%d gray_frames=%d gray_tiles=%lld mode=%s hung_ms=%d hung_ends=%d dead_ends=%d hung=%d "
-			"held_skip=%d held_faults=%d notmap=%d busy_waits=%lld%s",
+			"held_skip=%d held_faults=%d notmap=%d nouv=%d busy_waits=%lld%s",
 			g_cfg.lockstep, g_src ? g_src->name() : "-", (int)g_srcOpen, g_cfg.boundUs, g_cfg.giveup, g_lsState == 1 ? (g_lsOn ? "on" : "off") : g_lsState < 0 ? "refused" : "none",
 			g_lkI.pubUv, g_lkI.pubPresent, g_lkI.exact, g_lkI.older, g_lkI.none, g_lkI.nopub, g_lkI.noins,
 			g_lkI.waits, wM, wP, wX, g_lkLate.lateStart, g_lkLate.overrun, g_lkLate.overrunMaxUs, g_lkI.waitOff, g_lkI.giveups, g_lkI.recoveries, (int)g_lkGaveUp,
 			g_lkI.depthN, g_lkI.depthNoDsv, g_lkI.depthRefused, g_lkI.depthNoSrc, g_lkI.cmpN, g_lkI.cmpDiff, uM, uP, uX,
 			g_lkI.wrongThread, g_lkI.srcFail, g_lkLastF, (long)g_lkHead, (long)g_lkDropped, g_lkI.unbakedN, g_lkI.grayFrames,
 			(long long)g_lkI.grayTiles, g_cfg.lockstepExact ? "exact" : "bounded", g_cfg.hungMs, g_lkI.hungEnds, g_lkI.deadEnds, (int)g_lkxHung,
-			g_lkI.heldSkips, g_lkI.heldFaults, g_lkI.notMap, (long long)g_lkxBusyWaits, ring);   // 0691; notmap: 0866; busy_waits: 0922 (cumulative)
+			g_lkI.heldSkips, g_lkI.heldFaults, g_lkI.notMap, g_lkI.noUv, (long long)g_lkxBusyWaits, ring);   // 0691; notmap: 0866; nouv: 5140; busy_waits: 0922 (cumulative)
 	}
 	PcSecond(now);   // ticket 0688: the second's pacing numbers for the control thread's "pacing 1s:" line
 	ResetIntervalStats();

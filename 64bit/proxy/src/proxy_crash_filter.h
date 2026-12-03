@@ -2,8 +2,9 @@
 //
 // The proxy runs inside the EXE. When the EXE (or anything else in its process) faults and nothing handles it, the
 // filter installed here writes <run folder>\exe-crash.txt: the exception code, the faulting module and RVA (and, in the
-// EXE, the VA at the EXE file's ImageBase), the access address of an access violation, and the thread id. Nothing else: no code
-// bytes, no stack, no memory of the process (D83, D119's privacy rule). The 64-bit server reads that file after the EXE
+// EXE, the VA at the EXE file's ImageBase), the access address of an access violation, the thread id and (ticket 5142)
+// the code addresses found on the faulting thread's stack as module + offset. Nothing else: no code bytes, no other
+// stack value, no memory content of the process (D83, D119's privacy rule). The 64-bit server reads that file after the EXE
 // has ended and quotes its first line in its D119 report (stage exe-crash, ticket 0418,
 // research/03-dll-engine-boundary/error-report-exe-crash.md section 4 and 10).
 //
@@ -34,7 +35,14 @@ bool Uninstall(char* line, size_t lineCap);
 
 // The record for one exception, as the filter writes it (exposed for the tests). Lines end in "\r\n"; the first line
 // is the one the server quotes. Returns the length written (always NUL-terminated; cut at cap - 1).
-size_t FormatRecord(const EXCEPTION_RECORD* er, DWORD threadId, DWORD bootThread, char* out, size_t cap);
+// ctx (ticket 5142): the faulting thread's context. With it the record adds "stack: " (how many slots were read upward
+// from its stack pointer, how many hold code addresses), "return: at esp+0x<slot>: <module>+0x<offset>" for the first
+// 24 values that are addresses inside the code of the EXE, the proxy, shell_composite.dll or d3d11.dll, and "frame: "
+// lines for the frame-pointer chain while it stays inside the stack. No other value of the stack is written; reads are
+// bounded by VirtualQuery and done under SEH, so a bad stack pointer gives one "stack: ... not in readable memory" line.
+// NULL: one "stack: no context record" line.
+size_t FormatRecord(const EXCEPTION_RECORD* er, DWORD threadId, DWORD bootThread, char* out, size_t cap,
+                    const CONTEXT* ctx = NULL);
 
 // "<module file name>+0x<RVA>" for an address inside a mapped image, else "an address in no module (0x...)"; *base
 // is 0 when there is no module; *imageBase is the EXE file's preferred ImageBase when the address is in the EXE, else 0

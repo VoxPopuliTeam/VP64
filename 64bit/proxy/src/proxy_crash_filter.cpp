@@ -7,8 +7,13 @@
 //  - no loader lock: the module of an address comes from VirtualQuery (its allocation base) and its file name from
 //    K32GetMappedFileNameA (resolved at Install, not in the filter); never GetModuleFileName / GetModuleHandleEx;
 //  - small stack: everything large is static, guarded by the once-flag;
-//  - no read of the process's memory at all: VirtualQuery and the mapped file's name only. The EXE's preferred ImageBase
-//    (for the VA form) is read from the EXE's file header at Install. No code bytes, no stack, no data (D83).
+//  - one read of the process's memory only (ticket 5142): up to 256 pointer-sized slots upward from the faulting thread's
+//    stack pointer, and the frame-pointer chain while it stays inside the stack's readable memory, each read bounded by
+//    VirtualQuery and done under SEH. Of what it reads, the record keeps ONLY values that are addresses inside the code
+//    (an executable, committed image page) of the EXE, the proxy, shell_composite.dll or d3d11.dll, written as module +
+//    offset (and the EXE's VA). No other stack value, no code bytes, no data (D83; the MC's ruling of 2026-12-02 in
+//    ticket 5115's log). Otherwise VirtualQuery and the mapped file's name only. The EXE's preferred ImageBase (for the
+//    VA form) is read from the EXE's file header at Install.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "proxy_crash_filter.h"
 
@@ -29,7 +34,8 @@ HANDLE g_log = INVALID_HANDLE_VALUE;
 DWORD g_bootThread = 0;
 double (*g_now)() = NULL;
 MappedNameFn g_mappedName = NULL;
-char g_record[2048];     // the record (static: the filter may run on the last pages of an overflowed stack)
+char g_record[6144];     // the record (static: the filter may run on the last pages of an overflowed stack); 5142: was 2048
+                         // (the code addresses add up to about 3 KB)
 char g_logLine[1024];
 char g_nameBuf[MAX_PATH * 2];
 
@@ -183,11 +189,290 @@ size_t Len(const char* s)
 	return n;
 }
 
+// ------------------------------------------------------------------ code addresses on the faulting stack (ticket 5142)
+// Which code is on the faulting thread's stack: return addresses (and stale ones) of the listed modules, as module +
+// offset. Why: two player crashes of fork #27 (ticket 5115, research/06 fork26-worker-planner-crash.md 6.6) showed a
+// bad draw-object index in an EXE worker but not whose code had queued it.
+#ifdef _WIN64
+#define C5_CTX_SP Rsp
+#define C5_CTX_FP Rbp
+const char* const kSpName = "rsp";
+const char* const kFpName = "rbp";
+#else
+#define C5_CTX_SP Esp
+#define C5_CTX_FP Ebp
+const char* const kSpName = "esp";
+const char* const kFpName = "ebp";
+#endif
+const int kScanSlots = 256;   // slots read upward from the stack pointer
+const int kMaxReturns = 24;   // code addresses listed from them
+const int kMaxFrames = 16;    // frames of the frame-pointer chain
+
+ULONG_PTR g_selfBase = 0;     // this image (the proxy): the allocation base of Filter's code
+struct SeenBase
+{
+	ULONG_PTR base;
+	bool listed;
+};
+SeenBase g_seen[32];          // modules met by the scan: listed or not (names looked up once per module)
+int g_nSeen = 0;
+char g_codeName[MAX_PATH * 2];
+ULONG_PTR g_retSlot[kMaxReturns];
+ULONG_PTR g_retVal[kMaxReturns];
+
+bool SameNameI(const char* a, const char* b)
+{
+	for (;; ++a, ++b)
+	{
+		char x = *a, y = *b;
+		if (x >= 'A' && x <= 'Z') x = (char)(x - 'A' + 'a');
+		if (y >= 'A' && y <= 'Z') y = (char)(y - 'A' + 'a');
+		if (x != y) return false;
+		if (!x) return true;
+	}
+}
+
+ULONG_PTR SelfBase()
+{
+	if (!g_selfBase)
+	{
+		MEMORY_BASIC_INFORMATION m;
+		if (VirtualQuery((const void*)&Filter, &m, sizeof(m)) && m.AllocationBase) g_selfBase = (ULONG_PTR)m.AllocationBase;
+	}
+	return g_selfBase;
+}
+
+// Whether the image at `base` is one of the listed modules: the EXE, the proxy, or by file name shell_composite.dll or
+// d3d11.dll (names by K32GetMappedFileNameA: no loader lock).
+bool ListedModule(ULONG_PTR base)
+{
+	if (!base) return false;
+	if (base == g_exeBase || base == SelfBase()) return true;
+	for (int i = 0; i < g_nSeen; ++i)
+		if (g_seen[i].base == base) return g_seen[i].listed;
+	bool listed = false;
+	if (g_mappedName)
+	{
+		const DWORD k = g_mappedName(GetCurrentProcess(), (LPVOID)base, g_codeName, (DWORD)sizeof(g_codeName));
+		if (k && k < sizeof(g_codeName))
+		{
+			g_codeName[k] = 0;
+			const char* f = FileNamePart(g_codeName);
+			listed = SameNameI(f, "shell_composite.dll") || SameNameI(f, "d3d11.dll");
+		}
+	}
+	if (g_nSeen < (int)(sizeof(g_seen) / sizeof(g_seen[0])))
+	{
+		g_seen[g_nSeen].base = base;
+		g_seen[g_nSeen].listed = listed;
+		++g_nSeen;
+	}
+	return listed;
+}
+
+// 1 when v is an address inside an executable, committed image page of a listed module; 2 when it is inside such a
+// page of another module; 0 when it is not code at all.
+int CodeKind(ULONG_PTR v)
+{
+	if (v < 0x10000) return 0;
+	MEMORY_BASIC_INFORMATION m;
+	if (!VirtualQuery((const void*)v, &m, sizeof(m))) return 0;
+	if (m.State != MEM_COMMIT || m.Type != MEM_IMAGE || !m.AllocationBase || (m.Protect & PAGE_GUARD)) return 0;
+	if (!(m.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY))) return 0;
+	return ListedModule((ULONG_PTR)m.AllocationBase) ? 1 : 2;
+}
+
+// The end of the readable memory that holds `sp` (0 when sp is not in readable committed memory).
+ULONG_PTR ReadableEnd(ULONG_PTR sp)
+{
+	MEMORY_BASIC_INFORMATION m;
+	if (!sp || !VirtualQuery((const void*)sp, &m, sizeof(m))) return 0;
+	if (m.State != MEM_COMMIT || (m.Protect & (PAGE_GUARD | PAGE_NOACCESS)) || !m.Protect) return 0;
+	if (!(m.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE |
+	                   PAGE_EXECUTE_WRITECOPY)))
+		return 0;
+	const ULONG_PTR end = (ULONG_PTR)m.BaseAddress + m.RegionSize;
+	return end > sp ? end : 0;
+}
+
+// One slot, read in a function of its own so that the __try around the call catches a fault in it (clang's SEH
+// catches faults in calls; the bounds above make one unlikely).
+__declspec(noinline) ULONG_PTR ReadSlot(const volatile ULONG_PTR* p)
+{
+	return *p;
+}
+
+bool SafeRead(ULONG_PTR addr, ULONG_PTR* v)
+{
+	__try
+	{
+		*v = ReadSlot((const volatile ULONG_PTR*)addr);
+		return true;
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER)
+	{
+		return false;
+	}
+}
+
+// "<module>+0x<offset>" and, for the EXE, " (VA 0x...)".
+void CodeText(Out& o, ULONG_PTR v)
+{
+	char d[MAX_PATH + 64];
+	ULONG_PTR base = 0, pref = 0;
+	DescribeAddress((const void*)v, d, sizeof(d), &base, &pref);
+	o.s(d);
+	if (base && pref)
+	{
+		o.s(" (VA ");
+		o.hex(pref + (v - base), 8);
+		o.ch(')');
+	}
+}
+
+void SlotText(Out& o, const char* reg, ULONG_PTR off)
+{
+	o.s("at ");
+	o.s(reg);
+	o.ch('+');
+	o.hex(off, 1);
+	o.s(": ");
+}
+
+// The lines "stack: ", "return: " (up to kMaxReturns) and "frame: " for one context.
+void AppendStack(Out& o, const CONTEXT* ctx)
+{
+	if (!ctx)
+	{
+		o.s("stack: no context record: no scan and no frame chain");
+		o.nl();
+		return;
+	}
+	const ULONG_PTR ps = sizeof(ULONG_PTR);
+	const ULONG_PTR sp = ((ULONG_PTR)ctx->C5_CTX_SP + ps - 1) & ~(ps - 1);
+	const ULONG_PTR end = ReadableEnd(sp);
+	if (!end)
+	{
+		o.s("stack: the faulting thread's ");
+		o.s(kSpName);
+		o.s(" is not in readable memory: no scan and no frame chain");
+		o.nl();
+		return;
+	}
+	ULONG_PTR lim = sp + kScanSlots * ps;
+	if (lim < sp || lim > end) lim = end;
+	int listed = 0, code = 0, other = 0, slots = 0;
+	bool cut = false;
+	for (ULONG_PTR a = sp; a + ps <= lim; a += ps)
+	{
+		ULONG_PTR v = 0;
+		if (!SafeRead(a, &v))
+		{
+			cut = true;
+			break;
+		}
+		++slots;
+		const int k = CodeKind(v);
+		if (k == 2) ++other;
+		if (k != 1) continue;
+		if (listed < kMaxReturns)
+		{
+			g_retSlot[listed] = a - sp;
+			g_retVal[listed] = v;
+			++listed;
+		}
+		++code;
+	}
+	o.s("stack: ");
+	o.dec(slots);
+	o.s(ps == 8 ? " 8-byte" : " 4-byte");
+	o.s(" slots read upward from the faulting thread's ");
+	o.s(kSpName);
+	if (slots < kScanSlots) o.s(cut ? " (a read failed there)" : " (its readable memory ends there)");
+	o.s("; ");
+	o.dec(code);
+	o.s(" hold code addresses of the EXE, the proxy, shell_composite.dll or d3d11.dll");
+	if (code > listed)
+	{
+		o.s(", the first ");
+		o.dec(listed);
+		o.s(" listed");
+	}
+	o.s("; ");
+	o.dec(other);
+	o.s(" hold code addresses of other modules (not listed); no other value is written");
+	o.nl();
+	for (int i = 0; i < listed; ++i)
+	{
+		o.s("return: ");
+		SlotText(o, kSpName, g_retSlot[i]);
+		CodeText(o, g_retVal[i]);
+		o.nl();
+	}
+	// the frame-pointer chain: [fp] the caller's fp, [fp + ps] the return address; only while it stays inside [sp, end)
+	ULONG_PTR fp = (ULONG_PTR)ctx->C5_CTX_FP;
+	for (int f = 0;; ++f)
+	{
+		const char* stop = NULL;
+		ULONG_PTR next = 0, ret = 0;
+		if (f == kMaxFrames)
+			stop = "the frame limit (16)";
+		else if ((fp & (ps - 1)) || fp < sp || fp >= end || end - fp < 2 * ps)
+			stop = f ? "the next frame pointer is not inside the stack" : "the frame pointer is not inside the stack";
+		else if (!SafeRead(fp, &next) || !SafeRead(fp + ps, &ret))
+			stop = "a slot of the chain could not be read";
+		if (stop)
+		{
+			o.s("frame: the ");
+			o.s(kFpName);
+			o.s(" chain ends after ");
+			o.dec(f);
+			o.s(f == 1 ? " frame: " : " frames: ");
+			o.s(stop);
+			o.nl();
+			return;
+		}
+		const int k = CodeKind(ret);
+		o.s("frame: ");
+		o.dec(f + 1);
+		o.ch(' ');
+		SlotText(o, kSpName, fp + ps - sp);
+		if (k == 1)
+			CodeText(o, ret);
+		else
+			o.s(k == 2 ? "a code address of another module (not listed)" : "not a code address (not written)");
+		o.nl();
+		if (k == 0)
+		{
+			o.s("frame: the ");
+			o.s(kFpName);
+			o.s(" chain ends after ");
+			o.dec(f + 1);
+			o.s(f == 0 ? " frame: " : " frames: ");
+			o.s("its return slot holds no code address");
+			o.nl();
+			return;
+		}
+		if (next <= fp)
+		{
+			o.s("frame: the ");
+			o.s(kFpName);
+			o.s(" chain ends after ");
+			o.dec(f + 1);
+			o.s(f == 0 ? " frame: " : " frames: ");
+			o.s("the next frame pointer is not above this one");
+			o.nl();
+			return;
+		}
+		fp = next;
+	}
+}
+
 void Record(EXCEPTION_POINTERS* ep)
 {
 	const DWORD tid = GetCurrentThreadId();
 	const EXCEPTION_RECORD* er = ep ? ep->ExceptionRecord : NULL;
-	const size_t n = FormatRecord(er, tid, g_bootThread, g_record, sizeof(g_record));
+	const size_t n = FormatRecord(er, tid, g_bootThread, g_record, sizeof(g_record), ep ? ep->ContextRecord : NULL);
 	bool written = false;
 	DWORD err = 0;
 	if (g_recordPath[0])
@@ -321,7 +606,7 @@ void DescribeAddress(const void* addr, char* out, size_t cap, ULONG_PTR* baseOut
 	if (imageBaseOut) *imageBaseOut = pref;
 }
 
-size_t FormatRecord(const EXCEPTION_RECORD* er, DWORD threadId, DWORD bootThread, char* out, size_t cap)
+size_t FormatRecord(const EXCEPTION_RECORD* er, DWORD threadId, DWORD bootThread, char* out, size_t cap, const CONTEXT* ctx)
 {
 	Out o(out, cap);
 	if (!er)
@@ -435,8 +720,10 @@ size_t FormatRecord(const EXCEPTION_RECORD* er, DWORD threadId, DWORD bootThread
 	o.s((er->ExceptionFlags & EXCEPTION_NONCONTINUABLE) ? " (noncontinuable)" : "");
 	if (er->ExceptionRecord) o.s("; a nested exception record follows (not read)");
 	o.nl();
-	o.s("written by: the proxy's chained unhandled-exception filter (ticket 0419); no code bytes, no stack and no memory "
-	    "of the process (D83)");
+	AppendStack(o, ctx);  // ticket 5142
+	o.s("written by: the proxy's chained unhandled-exception filter (tickets 0419, 5142); no code bytes and no memory "
+	    "content of the process: of its stack only addresses inside the code of the EXE, the proxy, shell_composite.dll "
+	    "and d3d11.dll, as module + offset (D83)");
 	o.nl();
 	return o.n;
 }

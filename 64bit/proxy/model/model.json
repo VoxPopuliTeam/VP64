@@ -1,12 +1,12 @@
 {
  "generated_by": "proxy/gen/classify.py (+ extract_model.py, verify_slots.py, extract_lua.py)",
- "generated_at": "2026-12-01T07:09:41",
+ "generated_at": "2026-12-02T20:55:48",
  "source": {
-  "fork_path": "C:/c5-64bit-work/5087/src-x64-d351d20b",
-  "commit": "d351d20b35da48724feca9b41e5b0059d3ade4a4"
+  "fork_path": "C:/c5-64bit-work/5148/src-x64-691d7557",
+  "commit": "691d75577b41fc59dea9fb037873be71648b35b9"
  },
  "usage_scan_source": {
-  "commit": "d351d20b35da48724feca9b41e5b0059d3ade4a4"
+  "commit": "691d75577b41fc59dea9fb037873be71648b35b9"
  },
  "toolchains": {
   "x86": "clang-cl 19.1.7 -m32, VS 2008 (VC9) headers via vsvars32.bat, DLL release defines",
@@ -137784,10 +137784,10 @@
  },
  "lua": {
   "generated_by": "proxy/gen/extract_lua.py",
-  "generated_at": "2026-12-01T07:09:39-05:00",
+  "generated_at": "2026-12-02T20:55:46-05:00",
   "source": {
-   "fork_path": "C:/c5-64bit-work/5087/src-x64-d351d20b",
-   "commit": "d351d20b35da48724feca9b41e5b0059d3ade4a4"
+   "fork_path": "C:/c5-64bit-work/5148/src-x64-691d7557",
+   "commit": "691d75577b41fc59dea9fb037873be71648b35b9"
   },
   "counts": {
    "raw_grep_Method_tokens": 3492,
@@ -138032,68 +138032,68 @@
     "tus": [
      [
       "CvLuaArea.cpp",
-      186748130,
-      109644
+      186748235,
+      109645
      ],
      [
       "CvLuaCity.cpp",
-      192155404,
-      110944
+      192156360,
+      110945
      ],
      [
       "CvLuaDeal.cpp",
-      188061791,
-      111312
+      188061896,
+      111313
      ],
      [
       "CvLuaExe.cpp",
-      186545480,
-      109570
+      186545585,
+      109571
      ],
      [
       "CvLuaFractal.cpp",
-      186567091,
-      109574
+      186567196,
+      109575
      ],
      [
       "CvLuaGame.cpp",
-      190543782,
-      110678
+      190543887,
+      110679
      ],
      [
       "CvLuaLeague.cpp",
-      188205075,
-      110111
+      188205180,
+      110112
      ],
      [
       "CvLuaMap.cpp",
-      186835250,
-      109673
+      186835355,
+      109674
      ],
      [
       "CvLuaPlayer.cpp",
-      208451649,
-      115925
+      208451754,
+      115926
      ],
      [
       "CvLuaPlot.cpp",
-      189460285,
-      110152
+      189460390,
+      110153
      ],
      [
       "CvLuaTeam.cpp",
-      187938563,
-      109958
+      187938668,
+      109959
      ],
      [
       "CvLuaTeamTech.cpp",
-      186805367,
-      109638
+      186805472,
+      109639
      ],
      [
       "CvLuaUnit.cpp",
-      191829144,
-      111830
+      191829249,
+      111831
      ]
     ],
     "note": "x86 configuration only; clang text AST streamed, not stored; [TU, AST bytes, methods in TU]"
@@ -140186,7 +140186,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6296,
+    "line": 6297,
     "wrapper": null,
     "calls": [
      {
@@ -140349,7 +140349,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3680,
+    "line": 3681,
     "wrapper": null,
     "calls": [
      {
@@ -140483,7 +140483,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5536,
+    "line": 5537,
     "wrapper": null,
     "calls": [
      {
@@ -140745,7 +140745,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6423,
+    "line": 6424,
     "wrapper": "CvCity::CanAirlift",
     "calls": [
      {
@@ -140801,7 +140801,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2828,
+    "line": 2829,
     "wrapper": null,
     "calls": [
      {
@@ -140941,7 +140941,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2817,
+    "line": 2818,
     "wrapper": null,
     "calls": [
      {
@@ -141495,7 +141495,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6227,
+    "line": 6228,
     "wrapper": null,
     "calls": [
      {
@@ -141556,7 +141556,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5420,
+    "line": 5421,
     "wrapper": "CvCity::canRangeStrike",
     "calls": [
      {
@@ -141612,7 +141612,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5431,
+    "line": 5432,
     "wrapper": "CvCity::canRangeStrikeAt",
     "calls": [
      {
@@ -141680,7 +141680,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5425,
+    "line": 5426,
     "wrapper": "CvCity::CanRangeStrikeNow",
     "calls": [
      {
@@ -141736,7 +141736,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6424,
+    "line": 6425,
     "wrapper": "CvCity::CanSealift",
     "calls": [
      {
@@ -142008,7 +142008,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3035,
+    "line": 3036,
     "wrapper": "CvCity::changeBaseGreatPeopleRate",
     "calls": [
      {
@@ -142068,7 +142068,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4664,
+    "line": 4665,
     "wrapper": "CvCity::ChangeBaseYieldRateFromBuildings",
     "calls": [
      {
@@ -142134,7 +142134,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4684,
+    "line": 4685,
     "wrapper": "CvCity::ChangeBaseYieldRateFromMisc",
     "calls": [
      {
@@ -142200,7 +142200,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4737,
+    "line": 4738,
     "wrapper": "CvCity::ChangeBaseYieldRateFromReligion",
     "calls": [
      {
@@ -142266,7 +142266,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4674,
+    "line": 4675,
     "wrapper": "CvCity::ChangeBaseYieldRateFromSpecialists",
     "calls": [
      {
@@ -142332,7 +142332,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4654,
+    "line": 4655,
     "wrapper": "CvCity::ChangeBaseYieldRateFromTerrain",
     "calls": [
      {
@@ -142398,7 +142398,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4942,
+    "line": 4943,
     "wrapper": null,
     "calls": [
      {
@@ -142471,7 +142471,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4987,
+    "line": 4988,
     "wrapper": null,
     "calls": [
      {
@@ -142544,7 +142544,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3922,
+    "line": 3923,
     "wrapper": "CvCity::changeCityAutomatonWorkersChange",
     "calls": [
      {
@@ -142604,7 +142604,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3908,
+    "line": 3909,
     "wrapper": "CvCity::changeCityWorkingChange",
     "calls": [
      {
@@ -142664,7 +142664,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3308,
+    "line": 3309,
     "wrapper": null,
     "calls": [
      {
@@ -142723,7 +142723,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5384,
+    "line": 5385,
     "wrapper": "CvCity::changeDamage",
     "calls": [
      {
@@ -142783,7 +142783,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6834,
+    "line": 6835,
     "wrapper": null,
     "calls": [
      {
@@ -142842,7 +142842,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3566,
+    "line": 3567,
     "wrapper": null,
     "calls": [
      {
@@ -142901,7 +142901,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4230,
+    "line": 4231,
     "wrapper": "CvCity::changeFood",
     "calls": [
      {
@@ -142961,7 +142961,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4199,
+    "line": 4200,
     "wrapper": "CvCity::changeHealRate",
     "calls": [
      {
@@ -143021,7 +143021,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3138,
+    "line": 3139,
     "wrapper": "CvCity::ChangeJONSCultureLevel",
     "calls": [
      {
@@ -143081,7 +143081,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3183,
+    "line": 3184,
     "wrapper": null,
     "calls": [
      {
@@ -143140,7 +143140,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3200,
+    "line": 3201,
     "wrapper": null,
     "calls": [
      {
@@ -143199,7 +143199,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3285,
+    "line": 3286,
     "wrapper": null,
     "calls": [
      {
@@ -143258,7 +143258,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3217,
+    "line": 3218,
     "wrapper": null,
     "calls": [
      {
@@ -143317,7 +143317,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3114,
+    "line": 3115,
     "wrapper": "CvCity::ChangeJONSCultureStored",
     "calls": [
      {
@@ -143377,7 +143377,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3120,
+    "line": 3121,
     "wrapper": "CvCity::ChangeJONSCultureStoredTimes100",
     "calls": [
      {
@@ -143437,7 +143437,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6814,
+    "line": 6815,
     "wrapper": null,
     "calls": [
      {
@@ -143496,7 +143496,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4263,
+    "line": 4264,
     "wrapper": "CvCity::changeOverflowProduction",
     "calls": [
      {
@@ -143556,7 +143556,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6751,
+    "line": 6752,
     "wrapper": null,
     "calls": [
      {
@@ -143615,7 +143615,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6777,
+    "line": 6778,
     "wrapper": null,
     "calls": [
      {
@@ -143674,7 +143674,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2933,
+    "line": 2934,
     "wrapper": null,
     "calls": [
      {
@@ -143799,7 +143799,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4383,
+    "line": 4384,
     "wrapper": "CvCity::ChangeRazingTurns",
     "calls": [
      {
@@ -143859,7 +143859,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6731,
+    "line": 6732,
     "wrapper": null,
     "calls": [
      {
@@ -143918,7 +143918,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4367,
+    "line": 4368,
     "wrapper": "CvCity::ChangeResistanceTurns",
     "calls": [
      {
@@ -143978,7 +143978,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6648,
+    "line": 6649,
     "wrapper": null,
     "calls": [
      {
@@ -144037,7 +144037,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5182,
+    "line": 5183,
     "wrapper": null,
     "calls": [
      {
@@ -144110,7 +144110,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3349,
+    "line": 3350,
     "wrapper": "CvCity::changeTourismRateModifier",
     "calls": [
      {
@@ -144170,7 +144170,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5053,
+    "line": 5054,
     "wrapper": null,
     "calls": [
      {
@@ -144235,7 +144235,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4500,
+    "line": 4501,
     "wrapper": "CvCity::ChangeWeLoveTheKingDayCounter",
     "calls": [
      {
@@ -144301,7 +144301,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3871,
+    "line": 3872,
     "wrapper": "CvCity::ChangeWonderProductionModifier",
     "calls": [
      {
@@ -144361,7 +144361,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3243,
+    "line": 3244,
     "wrapper": "CvCity::ChangeYieldFromTraits",
     "calls": [
      {
@@ -144480,7 +144480,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3447,
+    "line": 3448,
     "wrapper": null,
     "calls": [
      {
@@ -144595,7 +144595,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5736,
+    "line": 5737,
     "wrapper": "CvCity::clearOrderQueue",
     "calls": [
      {
@@ -144709,7 +144709,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3669,
+    "line": 3670,
     "wrapper": null,
     "calls": [
      {
@@ -144788,7 +144788,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6413,
+    "line": 6414,
     "wrapper": "CvCity::CountFeature",
     "calls": [
      {
@@ -144850,7 +144850,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6415,
+    "line": 6416,
     "wrapper": "CvCity::CountImprovement",
     "calls": [
      {
@@ -144973,7 +144973,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6340,
+    "line": 6341,
     "wrapper": null,
     "calls": [
      {
@@ -145144,7 +145144,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6306,
+    "line": 6307,
     "wrapper": null,
     "calls": [
      {
@@ -145205,7 +145205,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6317,
+    "line": 6318,
     "wrapper": null,
     "calls": [
      {
@@ -145272,7 +145272,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6329,
+    "line": 6330,
     "wrapper": null,
     "calls": [
      {
@@ -145333,7 +145333,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6351,
+    "line": 6352,
     "wrapper": null,
     "calls": [
      {
@@ -145394,7 +145394,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6417,
+    "line": 6418,
     "wrapper": "CvCity::CountPlotType",
     "calls": [
      {
@@ -145456,7 +145456,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6419,
+    "line": 6420,
     "wrapper": "CvCity::CountResource",
     "calls": [
      {
@@ -145518,7 +145518,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6421,
+    "line": 6422,
     "wrapper": "CvCity::CountTerrain",
     "calls": [
      {
@@ -145580,7 +145580,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6414,
+    "line": 6415,
     "wrapper": "CvCity::CountWorkedFeature",
     "calls": [
      {
@@ -145642,7 +145642,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6416,
+    "line": 6417,
     "wrapper": "CvCity::CountWorkedImprovement",
     "calls": [
      {
@@ -145704,7 +145704,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6418,
+    "line": 6419,
     "wrapper": "CvCity::CountWorkedPlotType",
     "calls": [
      {
@@ -145766,7 +145766,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6420,
+    "line": 6421,
     "wrapper": "CvCity::CountWorkedResource",
     "calls": [
      {
@@ -145828,7 +145828,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6422,
+    "line": 6423,
     "wrapper": "CvCity::CountWorkedTerrain",
     "calls": [
      {
@@ -145890,7 +145890,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4301,
+    "line": 4302,
     "wrapper": null,
     "calls": [
      {
@@ -146083,7 +146083,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6559,
+    "line": 6560,
     "wrapper": null,
     "calls": [
      {
@@ -146142,7 +146142,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6539,
+    "line": 6540,
     "wrapper": null,
     "calls": [
      {
@@ -146221,7 +146221,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6552,
+    "line": 6553,
     "wrapper": null,
     "calls": [
      {
@@ -146280,7 +146280,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5934,
+    "line": 5935,
     "wrapper": null,
     "calls": [
      {
@@ -146364,7 +146364,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3144,
+    "line": 3145,
     "wrapper": "CvCity::DoJONSCultureLevelIncrease",
     "calls": [
      {
@@ -146472,7 +146472,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5233,
+    "line": 5234,
     "wrapper": null,
     "calls": [
      {
@@ -146610,7 +146610,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5243,
+    "line": 5244,
     "wrapper": null,
     "calls": [
      {
@@ -147069,7 +147069,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5898,
+    "line": 5899,
     "wrapper": null,
     "calls": [
      {
@@ -147162,7 +147162,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6426,
+    "line": 6427,
     "wrapper": null,
     "calls": [
      {
@@ -147217,7 +147217,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5464,
+    "line": 5465,
     "wrapper": null,
     "calls": [
      {
@@ -147285,7 +147285,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4104,
+    "line": 4105,
     "wrapper": null,
     "calls": [
      {
@@ -147395,7 +147395,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2978,
+    "line": 2979,
     "wrapper": "CvCity::getAutomatons",
     "calls": [
      {
@@ -147451,7 +147451,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2990,
+    "line": 2991,
     "wrapper": "CvCity::getBaseGreatPeopleRate",
     "calls": [
      {
@@ -147507,7 +147507,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3167,
+    "line": 3168,
     "wrapper": null,
     "calls": [
      {
@@ -147562,7 +147562,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3372,
+    "line": 3373,
     "wrapper": null,
     "calls": [
      {
@@ -147617,7 +147617,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4602,
+    "line": 4603,
     "wrapper": null,
     "calls": [
      {
@@ -147678,7 +147678,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4659,
+    "line": 4660,
     "wrapper": "CvCity::GetBaseYieldRateFromBuildings",
     "calls": [
      {
@@ -147740,7 +147740,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4640,
+    "line": 4641,
     "wrapper": null,
     "calls": [
      {
@@ -147801,7 +147801,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4705,
+    "line": 4706,
     "wrapper": "CvCity::GetBaseYieldRateFromLeague",
     "calls": [
      {
@@ -147863,7 +147863,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4679,
+    "line": 4680,
     "wrapper": "CvCity::GetBaseYieldRateFromMisc",
     "calls": [
      {
@@ -147925,7 +147925,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5851,
+    "line": 5852,
     "wrapper": null,
     "calls": [
      {
@@ -148026,7 +148026,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4690,
+    "line": 4691,
     "wrapper": null,
     "calls": [],
     "shape_rule": "textual_body_parse[I]",
@@ -148064,7 +148064,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4729,
+    "line": 4730,
     "wrapper": null,
     "calls": [
      {
@@ -148125,7 +148125,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4669,
+    "line": 4670,
     "wrapper": "CvCity::GetBaseYieldRateFromSpecialists",
     "calls": [
      {
@@ -148187,7 +148187,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4649,
+    "line": 4650,
     "wrapper": "CvCity::GetBaseYieldRateFromTerrain",
     "calls": [
      {
@@ -148249,7 +148249,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4696,
+    "line": 4697,
     "wrapper": null,
     "calls": [
      {
@@ -148334,7 +148334,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4765,
+    "line": 4766,
     "wrapper": null,
     "calls": [
      {
@@ -148395,7 +148395,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4612,
+    "line": 4613,
     "wrapper": null,
     "calls": [
      {
@@ -148456,7 +148456,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3934,
+    "line": 3935,
     "wrapper": null,
     "calls": [
      {
@@ -148511,7 +148511,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5400,
+    "line": 5401,
     "wrapper": null,
     "calls": [
      {
@@ -148566,7 +148566,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3076,
+    "line": 3077,
     "wrapper": null,
     "calls": [
      {
@@ -148621,7 +148621,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3470,
+    "line": 3471,
     "wrapper": null,
     "calls": [
      {
@@ -148738,7 +148738,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6170,
+    "line": 6171,
     "wrapper": null,
     "calls": [
      {
@@ -148800,7 +148800,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4314,
+    "line": 4315,
     "wrapper": null,
     "calls": [
      {
@@ -148863,7 +148863,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6070,
+    "line": 6071,
     "wrapper": null,
     "calls": [
      {
@@ -148993,7 +148993,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6188,
+    "line": 6189,
     "wrapper": null,
     "calls": [
      {
@@ -149055,7 +149055,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6088,
+    "line": 6089,
     "wrapper": null,
     "calls": [
      {
@@ -149117,7 +149117,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5683,
+    "line": 5684,
     "wrapper": null,
     "calls": [
      {
@@ -149285,7 +149285,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5000,
+    "line": 5001,
     "wrapper": null,
     "calls": [
      {
@@ -149354,7 +149354,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5017,
+    "line": 5018,
     "wrapper": null,
     "calls": [
      {
@@ -149423,7 +149423,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4911,
+    "line": 4912,
     "wrapper": null,
     "calls": [
      {
@@ -149614,7 +149614,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4956,
+    "line": 4957,
     "wrapper": null,
     "calls": [
      {
@@ -149813,7 +149813,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6656,
+    "line": 6657,
     "wrapper": null,
     "calls": [
      {
@@ -149880,7 +149880,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5800,
+    "line": 5801,
     "wrapper": null,
     "calls": [
      {
@@ -149955,7 +149955,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5862,
+    "line": 5863,
     "wrapper": null,
     "calls": [
      {
@@ -151014,7 +151014,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2875,
+    "line": 2876,
     "wrapper": null,
     "calls": [
      {
@@ -151081,7 +151081,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3887,
+    "line": 3888,
     "wrapper": "CvCity::getBuyPlotDistance",
     "calls": [
      {
@@ -151137,7 +151137,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2846,
+    "line": 2847,
     "wrapper": null,
     "calls": [
      {
@@ -151217,7 +151217,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4083,
+    "line": 4084,
     "wrapper": null,
     "calls": [
      {
@@ -151272,7 +151272,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3915,
+    "line": 3916,
     "wrapper": "CvCity::GetCityAutomatonWorkersChange",
     "calls": [
      {
@@ -151328,7 +151328,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5410,
+    "line": 5411,
     "wrapper": null,
     "calls": [
      {
@@ -151383,7 +151383,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6588,
+    "line": 6589,
     "wrapper": null,
     "calls": [
      {
@@ -151460,7 +151460,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6566,
+    "line": 6567,
     "wrapper": null,
     "calls": [
      {
@@ -151537,7 +151537,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4183,
+    "line": 4184,
     "wrapper": null,
     "calls": [
      {
@@ -151739,7 +151739,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4069,
+    "line": 4070,
     "wrapper": null,
     "calls": [
      {
@@ -151849,7 +151849,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4174,
+    "line": 4175,
     "wrapper": null,
     "calls": [
      {
@@ -151916,7 +151916,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3901,
+    "line": 3902,
     "wrapper": "CvCity::GetCityWorkingChange",
     "calls": [
      {
@@ -151972,7 +151972,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3317,
+    "line": 3318,
     "wrapper": null,
     "calls": [
      {
@@ -152145,7 +152145,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 7016,
+    "line": 7017,
     "wrapper": null,
     "calls": [
      {
@@ -152275,7 +152275,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6383,
+    "line": 6384,
     "wrapper": "CvCity::GetConnectionGoldTimes100",
     "calls": [
      {
@@ -152331,7 +152331,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6157,
+    "line": 6158,
     "wrapper": null,
     "calls": [
      {
@@ -152410,7 +152410,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3955,
+    "line": 3956,
     "wrapper": null,
     "calls": [
      {
@@ -152465,7 +152465,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6030,
+    "line": 6031,
     "wrapper": null,
     "calls": [
      {
@@ -152552,7 +152552,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3300,
+    "line": 3301,
     "wrapper": null,
     "calls": [
      {
@@ -152745,7 +152745,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5368,
+    "line": 5369,
     "wrapper": null,
     "calls": [
      {
@@ -152800,7 +152800,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6459,
+    "line": 6460,
     "wrapper": null,
     "calls": [
      {
@@ -152873,7 +152873,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6848,
+    "line": 6849,
     "wrapper": null,
     "calls": [
      {
@@ -152928,7 +152928,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4832,
+    "line": 4833,
     "wrapper": "CvCity::getDomainFreeExperience",
     "calls": [
      {
@@ -152990,7 +152990,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4838,
+    "line": 4839,
     "wrapper": "CvCity::getDomainProductionModifier",
     "calls": [
      {
@@ -153052,7 +153052,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4076,
+    "line": 4077,
     "wrapper": null,
     "calls": [
      {
@@ -153303,7 +153303,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3002,
+    "line": 3003,
     "wrapper": "CvCity::GetEventGPPFromSpecialists",
     "calls": [
      {
@@ -153359,7 +153359,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5190,
+    "line": 5191,
     "wrapper": null,
     "calls": [
      {
@@ -153476,7 +153476,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4814,
+    "line": 4815,
     "wrapper": null,
     "calls": [
      {
@@ -153537,7 +153537,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4825,
+    "line": 4826,
     "wrapper": "CvCity::getExtraSpecialistYield",
     "calls": [
      {
@@ -153605,7 +153605,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3455,
+    "line": 3456,
     "wrapper": null,
     "calls": [
      {
@@ -153708,7 +153708,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3526,
+    "line": 3527,
     "wrapper": null,
     "calls": [
      {
@@ -153763,7 +153763,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3534,
+    "line": 3535,
     "wrapper": null,
     "calls": [
      {
@@ -153818,7 +153818,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3542,
+    "line": 3543,
     "wrapper": null,
     "calls": [
      {
@@ -153873,7 +153873,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3558,
+    "line": 3559,
     "wrapper": null,
     "calls": [
      {
@@ -153928,7 +153928,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3550,
+    "line": 3551,
     "wrapper": null,
     "calls": [
      {
@@ -154241,7 +154241,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4269,
+    "line": 4270,
     "wrapper": "CvCity::getFeatureProduction",
     "calls": [
      {
@@ -154297,7 +154297,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3427,
+    "line": 3428,
     "wrapper": null,
     "calls": [
      {
@@ -154546,7 +154546,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5265,
+    "line": 5266,
     "wrapper": null,
     "calls": [
      {
@@ -154609,7 +154609,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4212,
+    "line": 4213,
     "wrapper": "CvCity::getFood",
     "calls": [
      {
@@ -154733,7 +154733,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4236,
+    "line": 4237,
     "wrapper": null,
     "calls": [
      {
@@ -154812,7 +154812,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4218,
+    "line": 4219,
     "wrapper": "CvCity::getFoodTimes100",
     "calls": [
      {
@@ -154924,7 +154924,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4324,
+    "line": 4325,
     "wrapper": null,
     "calls": [
      {
@@ -154979,7 +154979,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5309,
+    "line": 5310,
     "wrapper": "CvCity::getFreePromotionCount",
     "calls": [
      {
@@ -155041,7 +155041,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5918,
+    "line": 5919,
     "wrapper": null,
     "calls": [
      {
@@ -155096,7 +155096,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2902,
+    "line": 2903,
     "wrapper": "CvCity::getGameTurnAcquired",
     "calls": [
      {
@@ -155152,7 +155152,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2896,
+    "line": 2897,
     "wrapper": "CvCity::getGameTurnFounded",
     "calls": [
      {
@@ -155208,7 +155208,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2908,
+    "line": 2909,
     "wrapper": "CvCity::getGameTurnLastExpanded",
     "calls": [
      {
@@ -155264,7 +155264,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2886,
+    "line": 2887,
     "wrapper": null,
     "calls": [
      {
@@ -155378,7 +155378,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3941,
+    "line": 3942,
     "wrapper": null,
     "calls": [
      {
@@ -155433,7 +155433,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2996,
+    "line": 2997,
     "wrapper": "CvCity::getGreatPeopleRate",
     "calls": [
      {
@@ -155489,7 +155489,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3041,
+    "line": 3042,
     "wrapper": "CvCity::getGreatPeopleRateModifier",
     "calls": [
      {
@@ -155545,7 +155545,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5889,
+    "line": 5890,
     "wrapper": null,
     "calls": [
      {
@@ -155702,7 +155702,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4429,
+    "line": 4430,
     "wrapper": null,
     "calls": [
      {
@@ -155757,7 +155757,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4418,
+    "line": 4419,
     "wrapper": "CvCity::GetHappinessFromBuildings",
     "calls": [
      {
@@ -155813,7 +155813,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2954,
+    "line": 2955,
     "wrapper": "CvCity::getHighestPopulation",
     "calls": [
      {
@@ -155869,7 +155869,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6665,
+    "line": 6666,
     "wrapper": "CvCity::GetHurryProduction",
     "calls": [
      {
@@ -156047,7 +156047,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3046,
+    "line": 3047,
     "wrapper": "CvCity::GetImprovementGreatPersonRateModifier",
     "calls": [
      {
@@ -156103,7 +156103,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3126,
+    "line": 3127,
     "wrapper": "CvCity::GetJONSCultureLevel",
     "calls": [
      {
@@ -156159,7 +156159,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3158,
+    "line": 3159,
     "wrapper": null,
     "calls": [
      {
@@ -156214,7 +156214,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3175,
+    "line": 3176,
     "wrapper": null,
     "calls": [
      {
@@ -156269,7 +156269,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3227,
+    "line": 3228,
     "wrapper": null,
     "calls": [
      {
@@ -156324,7 +156324,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3294,
+    "line": 3295,
     "wrapper": "CvCity::GetJONSCulturePerTurnFromLeagues",
     "calls": [
      {
@@ -156380,7 +156380,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3192,
+    "line": 3193,
     "wrapper": null,
     "calls": [
      {
@@ -156435,7 +156435,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3277,
+    "line": 3278,
     "wrapper": null,
     "calls": [
      {
@@ -156490,7 +156490,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3209,
+    "line": 3210,
     "wrapper": null,
     "calls": [
      {
@@ -156545,7 +156545,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3236,
+    "line": 3237,
     "wrapper": null,
     "calls": [
      {
@@ -156624,7 +156624,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3085,
+    "line": 3086,
     "wrapper": null,
     "calls": [
      {
@@ -156679,7 +156679,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3093,
+    "line": 3094,
     "wrapper": "CvCity::GetJONSCultureStoredTimes100",
     "calls": [
      {
@@ -156735,7 +156735,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3150,
+    "line": 3151,
     "wrapper": "CvCity::GetJONSCultureThreshold",
     "calls": [
      {
@@ -156797,7 +156797,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4589,
+    "line": 4590,
     "wrapper": null,
     "calls": [
      {
@@ -156858,7 +156858,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3768,
+    "line": 3769,
     "wrapper": null,
     "calls": [
      {
@@ -157032,7 +157032,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4423,
+    "line": 4424,
     "wrapper": "CvCity::GetLocalHappiness",
     "calls": [
      {
@@ -157100,7 +157100,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3877,
+    "line": 3878,
     "wrapper": null,
     "calls": [
      {
@@ -157161,7 +157161,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6828,
+    "line": 6829,
     "wrapper": null,
     "calls": [
      {
@@ -157216,7 +157216,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6854,
+    "line": 6855,
     "wrapper": null,
     "calls": [
      {
@@ -157271,7 +157271,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4245,
+    "line": 4246,
     "wrapper": "CvCity::getMaxFoodKeptPercent",
     "calls": [
      {
@@ -157327,7 +157327,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5390,
+    "line": 5391,
     "wrapper": null,
     "calls": [
      {
@@ -157391,7 +157391,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4281,
+    "line": 4282,
     "wrapper": null,
     "calls": [
      {
@@ -157446,7 +157446,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6044,
+    "line": 6045,
     "wrapper": null,
     "calls": [
      {
@@ -157595,7 +157595,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6008,
+    "line": 6009,
     "wrapper": null,
     "calls": [
      {
@@ -157736,7 +157736,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5475,
+    "line": 5476,
     "wrapper": null,
     "calls": [
      {
@@ -157832,7 +157832,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4868,
+    "line": 4869,
     "wrapper": null,
     "calls": [
      {
@@ -157887,7 +157887,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4879,
+    "line": 4880,
     "wrapper": null,
     "calls": [
      {
@@ -157942,7 +157942,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2836,
+    "line": 2837,
     "wrapper": null,
     "calls": [
      {
@@ -158006,7 +158006,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4334,
+    "line": 4335,
     "wrapper": null,
     "calls": [
      {
@@ -158130,7 +158130,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3397,
+    "line": 3398,
     "wrapper": null,
     "calls": [
      {
@@ -158337,7 +158337,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3823,
+    "line": 3824,
     "wrapper": null,
     "calls": [
      {
@@ -158400,7 +158400,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6219,
+    "line": 6220,
     "wrapper": null,
     "calls": [
      {
@@ -158455,7 +158455,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3618,
+    "line": 3619,
     "wrapper": null,
     "calls": [
      {
@@ -158524,7 +158524,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5223,
+    "line": 5224,
     "wrapper": null,
     "calls": [
      {
@@ -158593,7 +158593,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5558,
+    "line": 5559,
     "wrapper": null,
     "calls": [
      {
@@ -158656,7 +158656,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5600,
+    "line": 5601,
     "wrapper": null,
     "calls": [
      {
@@ -158725,7 +158725,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3364,
+    "line": 3365,
     "wrapper": null,
     "calls": [
      {
@@ -158788,7 +158788,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3355,
+    "line": 3356,
     "wrapper": null,
     "calls": [
      {
@@ -158857,7 +158857,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3388,
+    "line": 3389,
     "wrapper": null,
     "calls": [
      {
@@ -158926,7 +158926,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5726,
+    "line": 5727,
     "wrapper": null,
     "calls": [
      {
@@ -159051,7 +159051,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3817,
+    "line": 3818,
     "wrapper": "CvCity::getNumNationalWonders",
     "calls": [
      {
@@ -159320,7 +159320,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5568,
+    "line": 5569,
     "wrapper": null,
     "calls": [
      {
@@ -159389,7 +159389,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5090,
+    "line": 5091,
     "wrapper": null,
     "calls": [
      {
@@ -159466,7 +159466,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5214,
+    "line": 5215,
     "wrapper": null,
     "calls": [
      {
@@ -159535,7 +159535,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3811,
+    "line": 3812,
     "wrapper": "CvCity::getNumTeamWonders",
     "calls": [
      {
@@ -159591,7 +159591,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4506,
+    "line": 4507,
     "wrapper": "CvCity::GetNumThingsProduced",
     "calls": [
      {
@@ -159647,7 +159647,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4850,
+    "line": 4851,
     "wrapper": "CvCity::GetNumTimesOwned",
     "calls": [
      {
@@ -159709,7 +159709,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3832,
+    "line": 3833,
     "wrapper": null,
     "calls": [
      {
@@ -159838,7 +159838,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3793,
+    "line": 3794,
     "wrapper": null,
     "calls": [
      {
@@ -159969,7 +159969,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3805,
+    "line": 3806,
     "wrapper": "CvCity::getNumWorldWonders",
     "calls": [
      {
@@ -160025,7 +160025,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5777,
+    "line": 5778,
     "wrapper": null,
     "calls": [
      {
@@ -160087,7 +160087,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5770,
+    "line": 5771,
     "wrapper": "CvCity::getOrderQueueLength",
     "calls": [
      {
@@ -160143,7 +160143,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6709,
+    "line": 6710,
     "wrapper": null,
     "calls": [
      {
@@ -160198,7 +160198,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4561,
+    "line": 4562,
     "wrapper": "CvCity::getOriginalOwner",
     "calls": [
      {
@@ -160263,7 +160263,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4251,
+    "line": 4252,
     "wrapper": "CvCity::getOverflowProduction",
     "calls": [
      {
@@ -160319,7 +160319,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4543,
+    "line": 4544,
     "wrapper": "CvCity::getOwner",
     "calls": [
      {
@@ -160495,7 +160495,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6765,
+    "line": 6766,
     "wrapper": null,
     "calls": [
      {
@@ -160550,7 +160550,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6771,
+    "line": 6772,
     "wrapper": null,
     "calls": [
      {
@@ -160605,7 +160605,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6792,
+    "line": 6793,
     "wrapper": null,
     "calls": [
      {
@@ -160740,7 +160740,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2914,
+    "line": 2915,
     "wrapper": "CvCity::getPopulation",
     "calls": [
      {
@@ -160802,7 +160802,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3656,
+    "line": 3657,
     "wrapper": null,
     "calls": [
      {
@@ -160879,7 +160879,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4555,
+    "line": 4556,
     "wrapper": "CvCity::getPreviousOwner",
     "calls": [
      {
@@ -161926,7 +161926,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6685,
+    "line": 6686,
     "wrapper": null,
     "calls": [
      {
@@ -162481,7 +162481,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5495,
+    "line": 5496,
     "wrapper": null,
     "calls": [
      {
@@ -162697,7 +162697,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4378,
+    "line": 4379,
     "wrapper": "CvCity::GetRazingTurns",
     "calls": [
      {
@@ -162753,7 +162753,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2946,
+    "line": 2947,
     "wrapper": null,
     "calls": [
      {
@@ -162808,7 +162808,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3689,
+    "line": 3690,
     "wrapper": null,
     "calls": [
      {
@@ -162925,7 +162925,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3711,
+    "line": 3712,
     "wrapper": null,
     "calls": [
      {
@@ -163152,7 +163152,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5832,
+    "line": 5833,
     "wrapper": null,
     "calls": [
      {
@@ -163267,7 +163267,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6251,
+    "line": 6252,
     "wrapper": null,
     "calls": [
      {
@@ -163434,7 +163434,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3051,
+    "line": 3052,
     "wrapper": null,
     "calls": [
      {
@@ -163527,7 +163527,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5812,
+    "line": 5813,
     "wrapper": null,
     "calls": [
      {
@@ -163636,7 +163636,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3629,
+    "line": 3630,
     "wrapper": null,
     "calls": [
      {
@@ -163699,7 +163699,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3962,
+    "line": 3963,
     "wrapper": null,
     "calls": [
      {
@@ -163778,7 +163778,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3927,
+    "line": 3928,
     "wrapper": null,
     "calls": [
      {
@@ -163849,7 +163849,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6745,
+    "line": 6746,
     "wrapper": null,
     "calls": [
      {
@@ -163904,7 +163904,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4362,
+    "line": 4363,
     "wrapper": "CvCity::GetResistanceTurns",
     "calls": [
      {
@@ -164022,7 +164022,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5907,
+    "line": 5908,
     "wrapper": null,
     "calls": [
      {
@@ -164183,7 +164183,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4578,
+    "line": 4579,
     "wrapper": null,
     "calls": [
      {
@@ -164244,7 +164244,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6635,
+    "line": 6636,
     "wrapper": null,
     "calls": [
      {
@@ -164299,7 +164299,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6474,
+    "line": 6475,
     "wrapper": null,
     "calls": [
      {
@@ -164378,7 +164378,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3948,
+    "line": 3949,
     "wrapper": null,
     "calls": [
      {
@@ -164433,7 +164433,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4567,
+    "line": 4568,
     "wrapper": null,
     "calls": [
      {
@@ -164494,7 +164494,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3638,
+    "line": 3639,
     "wrapper": null,
     "calls": [
      {
@@ -164557,7 +164557,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3647,
+    "line": 3648,
     "wrapper": null,
     "calls": [
      {
@@ -164620,7 +164620,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5656,
+    "line": 5657,
     "wrapper": null,
     "calls": [
      {
@@ -164689,7 +164689,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4291,
+    "line": 4292,
     "wrapper": null,
     "calls": [
      {
@@ -164744,7 +164744,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5129,
+    "line": 5130,
     "wrapper": null,
     "calls": [
      {
@@ -164869,7 +164869,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5109,
+    "line": 5110,
     "wrapper": null,
     "calls": [
      {
@@ -164938,7 +164938,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5336,
+    "line": 5337,
     "wrapper": null,
     "calls": [
      {
@@ -164993,7 +164993,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5162,
+    "line": 5163,
     "wrapper": null,
     "calls": [
      {
@@ -165062,7 +165062,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5172,
+    "line": 5173,
     "wrapper": null,
     "calls": [
      {
@@ -165131,7 +165131,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3007,
+    "line": 3008,
     "wrapper": null,
     "calls": [
      {
@@ -165219,7 +165219,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5079,
+    "line": 5080,
     "wrapper": null,
     "calls": [
      {
@@ -165288,7 +165288,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6236,
+    "line": 6237,
     "wrapper": null,
     "calls": [
      {
@@ -165379,7 +165379,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5965,
+    "line": 5966,
     "wrapper": null,
     "calls": [
      {
@@ -165566,7 +165566,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5355,
+    "line": 5356,
     "wrapper": null,
     "calls": [
      {
@@ -165640,7 +165640,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4549,
+    "line": 4550,
     "wrapper": "CvCity::getTeam",
     "calls": [
      {
@@ -165705,7 +165705,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3497,
+    "line": 3498,
     "wrapper": null,
     "calls": [
      {
@@ -165774,7 +165774,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3517,
+    "line": 3518,
     "wrapper": null,
     "calls": [
      {
@@ -165837,7 +165837,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3507,
+    "line": 3508,
     "wrapper": null,
     "calls": [
      {
@@ -165906,7 +165906,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3978,
+    "line": 3979,
     "wrapper": null,
     "calls": [
      {
@@ -165999,7 +165999,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4029,
+    "line": 4030,
     "wrapper": null,
     "calls": [
      {
@@ -166092,7 +166092,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3995,
+    "line": 3996,
     "wrapper": null,
     "calls": [
      {
@@ -166185,7 +166185,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4046,
+    "line": 4047,
     "wrapper": null,
     "calls": [
      {
@@ -166302,7 +166302,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4012,
+    "line": 4013,
     "wrapper": null,
     "calls": [
      {
@@ -166395,7 +166395,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5674,
+    "line": 5675,
     "wrapper": null,
     "calls": [
      {
@@ -166458,7 +166458,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3029,
+    "line": 3030,
     "wrapper": "CvCity::getTotalGreatPeopleRateModifier",
     "calls": [
      {
@@ -166570,7 +166570,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3437,
+    "line": 3438,
     "wrapper": null,
     "calls": [
      {
@@ -166633,7 +166633,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5119,
+    "line": 5120,
     "wrapper": null,
     "calls": [
      {
@@ -166696,7 +166696,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3408,
+    "line": 3409,
     "wrapper": null,
     "calls": [
      {
@@ -166781,7 +166781,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3343,
+    "line": 3344,
     "wrapper": "CvCity::getTourismRateModifier",
     "calls": [
      {
@@ -166837,7 +166837,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3417,
+    "line": 3418,
     "wrapper": null,
     "calls": [
      {
@@ -166900,7 +166900,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5879,
+    "line": 5880,
     "wrapper": null,
     "calls": [
      {
@@ -166961,7 +166961,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4096,
+    "line": 4097,
     "wrapper": null,
     "calls": [
      {
@@ -167016,7 +167016,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4159,
+    "line": 4160,
     "wrapper": null,
     "calls": [
      {
@@ -167071,7 +167071,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4145,
+    "line": 4146,
     "wrapper": null,
     "calls": [
      {
@@ -167126,7 +167126,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4131,
+    "line": 4132,
     "wrapper": null,
     "calls": [
      {
@@ -167181,7 +167181,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4138,
+    "line": 4139,
     "wrapper": null,
     "calls": [
      {
@@ -167236,7 +167236,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4152,
+    "line": 4153,
     "wrapper": null,
     "calls": [
      {
@@ -167291,7 +167291,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4110,
+    "line": 4111,
     "wrapper": null,
     "calls": [
      {
@@ -167384,7 +167384,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5303,
+    "line": 5304,
     "wrapper": "CvCity::getUnitCombatFreeExperience",
     "calls": [
      {
@@ -167607,7 +167607,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5034,
+    "line": 5035,
     "wrapper": null,
     "calls": [
      {
@@ -167920,7 +167920,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4488,
+    "line": 4489,
     "wrapper": "CvCity::GetWeLoveTheKingDayCounter",
     "calls": [
      {
@@ -167976,7 +167976,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3865,
+    "line": 3866,
     "wrapper": "CvCity::GetWonderProductionModifier",
     "calls": [
      {
@@ -168032,7 +168032,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3894,
+    "line": 3895,
     "wrapper": "CvCity::getWorkPlotDistance",
     "calls": [
      {
@@ -168435,7 +168435,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5871,
+    "line": 5872,
     "wrapper": null,
     "calls": [
      {
@@ -168496,7 +168496,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5948,
+    "line": 5949,
     "wrapper": null,
     "calls": [
      {
@@ -168613,7 +168613,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4710,
+    "line": 4711,
     "wrapper": null,
     "calls": [
      {
@@ -168674,7 +168674,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6982,
+    "line": 6983,
     "wrapper": null,
     "calls": [
      {
@@ -168735,7 +168735,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6999,
+    "line": 7000,
     "wrapper": null,
     "calls": [
      {
@@ -168796,7 +168796,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6948,
+    "line": 6949,
     "wrapper": null,
     "calls": [
      {
@@ -168857,7 +168857,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6965,
+    "line": 6966,
     "wrapper": null,
     "calls": [
      {
@@ -168918,7 +168918,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3255,
+    "line": 3256,
     "wrapper": null,
     "calls": [
      {
@@ -169003,7 +169003,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4754,
+    "line": 4755,
     "wrapper": null,
     "calls": [
      {
@@ -169080,7 +169080,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6913,
+    "line": 6914,
     "wrapper": null,
     "calls": [
      {
@@ -169141,7 +169141,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6931,
+    "line": 6932,
     "wrapper": null,
     "calls": [
      {
@@ -169202,7 +169202,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6879,
+    "line": 6880,
     "wrapper": null,
     "calls": [
      {
@@ -169263,7 +169263,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6896,
+    "line": 6897,
     "wrapper": null,
     "calls": [
      {
@@ -169362,7 +169362,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4748,
+    "line": 4749,
     "wrapper": "CvCity::GetYieldPerPopInEmpireTimes100",
     "calls": [
      {
@@ -169424,7 +169424,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4742,
+    "line": 4743,
     "wrapper": "CvCity::GetYieldPerPopTimes100",
     "calls": [
      {
@@ -169486,7 +169486,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4621,
+    "line": 4622,
     "wrapper": null,
     "calls": [
      {
@@ -169547,7 +169547,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3249,
+    "line": 3250,
     "wrapper": "CvCity::GetYieldPerTurnFromTraits",
     "calls": [
      {
@@ -169609,7 +169609,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4777,
+    "line": 4778,
     "wrapper": null,
     "calls": [
      {
@@ -169676,7 +169676,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4802,
+    "line": 4803,
     "wrapper": null,
     "calls": [
      {
@@ -169737,7 +169737,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4789,
+    "line": 4790,
     "wrapper": null,
     "calls": [
      {
@@ -169927,7 +169927,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6388,
+    "line": 6389,
     "wrapper": "CvCity::HasAnyDomesticTradeRoute",
     "calls": [
      {
@@ -169989,7 +169989,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6389,
+    "line": 6390,
     "wrapper": "CvCity::HasAnyInternationalTradeRoute",
     "calls": [
      {
@@ -170051,7 +170051,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6370,
+    "line": 6371,
     "wrapper": "CvCity::HasAnyNaturalWonder",
     "calls": [
      {
@@ -170107,7 +170107,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6376,
+    "line": 6377,
     "wrapper": "CvCity::HasAnyReligion",
     "calls": [
      {
@@ -170163,7 +170163,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6365,
+    "line": 6366,
     "wrapper": "CvCity::HasAnyWonder",
     "calls": [
      {
@@ -170219,7 +170219,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6362,
+    "line": 6363,
     "wrapper": "CvCity::HasBelief",
     "calls": [
      {
@@ -170281,7 +170281,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6363,
+    "line": 6364,
     "wrapper": "CvCity::HasBuilding",
     "calls": [
      {
@@ -170343,7 +170343,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6364,
+    "line": 6365,
     "wrapper": "CvCity::HasBuildingClass",
     "calls": [
      {
@@ -170405,7 +170405,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3586,
+    "line": 3587,
     "wrapper": null,
     "calls": [
      {
@@ -170466,7 +170466,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6143,
+    "line": 6144,
     "wrapper": null,
     "calls": [
      {
@@ -170545,7 +170545,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6105,
+    "line": 6106,
     "wrapper": null,
     "calls": [
      {
@@ -170654,7 +170654,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6368,
+    "line": 6369,
     "wrapper": "CvCity::HasFeature",
     "calls": [
      {
@@ -170716,7 +170716,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6372,
+    "line": 6373,
     "wrapper": "CvCity::HasImprovement",
     "calls": [
      {
@@ -170778,7 +170778,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6869,
+    "line": 6870,
     "wrapper": null,
     "calls": [
      {
@@ -170839,7 +170839,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6371,
+    "line": 6372,
     "wrapper": "CvCity::HasNaturalWonder",
     "calls": [
      {
@@ -170901,7 +170901,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5941,
+    "line": 5942,
     "wrapper": null,
     "calls": [
      {
@@ -170956,7 +170956,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6722,
+    "line": 6723,
     "wrapper": null,
     "calls": [
      {
@@ -171011,7 +171011,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5436,
+    "line": 5437,
     "wrapper": "CvCity::isMadeAttack",
     "calls": [
      {
@@ -171067,7 +171067,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6805,
+    "line": 6806,
     "wrapper": null,
     "calls": [
      {
@@ -171122,7 +171122,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6374,
+    "line": 6375,
     "wrapper": "CvCity::HasPlotType",
     "calls": [
      {
@@ -171184,7 +171184,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6699,
+    "line": 6700,
     "wrapper": null,
     "calls": [
      {
@@ -171245,7 +171245,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6377,
+    "line": 6378,
     "wrapper": "CvCity::HasReligion",
     "calls": [
      {
@@ -171307,7 +171307,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6378,
+    "line": 6379,
     "wrapper": "CvCity::HasResource",
     "calls": [
      {
@@ -171369,7 +171369,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6385,
+    "line": 6386,
     "wrapper": "CvCity::HasSpecialist",
     "calls": [
      {
@@ -171431,7 +171431,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6384,
+    "line": 6385,
     "wrapper": "CvCity::HasSpecialistSlot",
     "calls": [
      {
@@ -171493,7 +171493,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6124,
+    "line": 6125,
     "wrapper": null,
     "calls": [
      {
@@ -171594,7 +171594,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6386,
+    "line": 6387,
     "wrapper": "CvCity::HasTerrain",
     "calls": [
      {
@@ -171656,7 +171656,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6393,
+    "line": 6394,
     "wrapper": "CvCity::HasTradeRouteFrom",
     "calls": [
      {
@@ -171719,7 +171719,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6392,
+    "line": 6393,
     "wrapper": "CvCity::HasTradeRouteFromAnyCity",
     "calls": [
      {
@@ -171775,7 +171775,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6391,
+    "line": 6392,
     "wrapper": "CvCity::HasTradeRouteTo",
     "calls": [
      {
@@ -171838,7 +171838,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6390,
+    "line": 6391,
     "wrapper": "CvCity::HasTradeRouteToAnyCity",
     "calls": [
      {
@@ -171894,7 +171894,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6366,
+    "line": 6367,
     "wrapper": "CvCity::HasWonder",
     "calls": [
      {
@@ -171956,7 +171956,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6369,
+    "line": 6370,
     "wrapper": "CvCity::HasWorkedFeature",
     "calls": [
      {
@@ -172018,7 +172018,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6373,
+    "line": 6374,
     "wrapper": "CvCity::HasWorkedImprovement",
     "calls": [
      {
@@ -172080,7 +172080,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6375,
+    "line": 6376,
     "wrapper": "CvCity::HasWorkedPlotType",
     "calls": [
      {
@@ -172142,7 +172142,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6379,
+    "line": 6380,
     "wrapper": "CvCity::HasWorkedResource",
     "calls": [
      {
@@ -172204,7 +172204,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6387,
+    "line": 6388,
     "wrapper": "CvCity::HasWorkedTerrain",
     "calls": [
      {
@@ -172322,7 +172322,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6395,
+    "line": 6396,
     "wrapper": "CvCity::IsAdjacentToFeature",
     "calls": [
      {
@@ -172384,7 +172384,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6402,
+    "line": 6403,
     "wrapper": "CvCity::IsAdjacentToImprovement",
     "calls": [
      {
@@ -172446,7 +172446,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6405,
+    "line": 6406,
     "wrapper": "CvCity::IsAdjacentToPlotType",
     "calls": [
      {
@@ -172508,7 +172508,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6408,
+    "line": 6409,
     "wrapper": "CvCity::IsAdjacentToResource",
     "calls": [
      {
@@ -172570,7 +172570,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6411,
+    "line": 6412,
     "wrapper": "CvCity::IsAdjacentToTerrain",
     "calls": [
      {
@@ -172688,7 +172688,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4462,
+    "line": 4463,
     "wrapper": "CvCity::IsBlockadedWaterAndLand",
     "calls": [
      {
@@ -172799,7 +172799,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4476,
+    "line": 4477,
     "wrapper": "CvCity::IsBorderObstacleLand",
     "calls": [
      {
@@ -172855,7 +172855,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4481,
+    "line": 4482,
     "wrapper": "CvCity::IsBorderObstacleWater",
     "calls": [
      {
@@ -173040,7 +173040,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5636,
+    "line": 5637,
     "wrapper": null,
     "calls": [
      {
@@ -173185,7 +173185,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5062,
+    "line": 5063,
     "wrapper": null,
     "calls": [
      {
@@ -173410,7 +173410,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6490,
+    "line": 6491,
     "wrapper": null,
     "calls": [
      {
@@ -173533,7 +173533,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6610,
+    "line": 6611,
     "wrapper": null,
     "calls": [
      {
@@ -173600,7 +173600,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6621,
+    "line": 6622,
     "wrapper": null,
     "calls": [
      {
@@ -173679,7 +173679,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6367,
+    "line": 6368,
     "wrapper": "CvCity::IsCivilization",
     "calls": [
      {
@@ -173808,7 +173808,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6670,
+    "line": 6671,
     "wrapper": null,
     "calls": [
      {
@@ -173863,7 +173863,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6382,
+    "line": 6383,
     "wrapper": "CvCity::IsConnectedTo",
     "calls": [
      {
@@ -173926,7 +173926,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6380,
+    "line": 6381,
     "wrapper": "CvCity::IsConnectedToCapital",
     "calls": [
      {
@@ -173982,7 +173982,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4450,
+    "line": 4451,
     "wrapper": "CvCity::isDrafted",
     "calls": [
      {
@@ -174038,7 +174038,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4844,
+    "line": 4845,
     "wrapper": "CvCity::isEverOwned",
     "calls": [
      {
@@ -174156,7 +174156,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6451,
+    "line": 6452,
     "wrapper": null,
     "calls": [
      {
@@ -174235,7 +174235,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5289,
+    "line": 5290,
     "wrapper": null,
     "calls": [
      {
@@ -174298,7 +174298,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5547,
+    "line": 5548,
     "wrapper": null,
     "calls": [
      {
@@ -174368,7 +174368,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5926,
+    "line": 5927,
     "wrapper": null,
     "calls": [
      {
@@ -174462,7 +174462,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5315,
+    "line": 5316,
     "wrapper": null,
     "calls": [
      {
@@ -174674,7 +174674,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4899,
+    "line": 4900,
     "wrapper": null,
     "calls": [
      {
@@ -174741,7 +174741,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5708,
+    "line": 5709,
     "wrapper": null,
     "calls": [
      {
@@ -174818,7 +174818,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3608,
+    "line": 3609,
     "wrapper": null,
     "calls": [
      {
@@ -174881,7 +174881,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3597,
+    "line": 3598,
     "wrapper": null,
     "calls": [
      {
@@ -175011,7 +175011,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4395,
+    "line": 4396,
     "wrapper": "CvCity::IsIgnoreCityForHappiness",
     "calls": [
      {
@@ -175067,7 +175067,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6381,
+    "line": 6382,
     "wrapper": "CvCity::IsIndustrialConnectedToCapital",
     "calls": [
      {
@@ -175123,7 +175123,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4467,
+    "line": 4468,
     "wrapper": null,
     "calls": [
      {
@@ -175233,7 +175233,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4438,
+    "line": 4439,
     "wrapper": "CvCity::isNeverLost",
     "calls": [
      {
@@ -175289,7 +175289,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5253,
+    "line": 5254,
     "wrapper": null,
     "calls": [
      {
@@ -175352,7 +175352,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4206,
+    "line": 4207,
     "wrapper": "CvCity::IsNoOccupiedUnhappiness",
     "calls": [
      {
@@ -175454,7 +175454,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4389,
+    "line": 4390,
     "wrapper": "CvCity::IsOccupied",
     "calls": [
      {
@@ -175510,7 +175510,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6394,
+    "line": 6395,
     "wrapper": "CvCity::IsOnFeature",
     "calls": [
      {
@@ -175572,7 +175572,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6401,
+    "line": 6402,
     "wrapper": "CvCity::IsOnImprovement",
     "calls": [
      {
@@ -175634,7 +175634,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6404,
+    "line": 6405,
     "wrapper": "CvCity::IsOnPlotType",
     "calls": [
      {
@@ -175696,7 +175696,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6407,
+    "line": 6408,
     "wrapper": "CvCity::IsOnResource",
     "calls": [
      {
@@ -175758,7 +175758,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6410,
+    "line": 6411,
     "wrapper": "CvCity::IsOnTerrain",
     "calls": [
      {
@@ -176058,7 +176058,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4525,
+    "line": 4526,
     "wrapper": "CvCity::isProductionAutomated",
     "calls": [
      {
@@ -176338,7 +176338,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6443,
+    "line": 6444,
     "wrapper": null,
     "calls": [
      {
@@ -176473,7 +176473,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4407,
+    "line": 4408,
     "wrapper": "CvCity::IsPuppet",
     "calls": [
      {
@@ -176529,7 +176529,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4373,
+    "line": 4374,
     "wrapper": "CvCity::IsRazing",
     "calls": [
      {
@@ -176585,7 +176585,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3575,
+    "line": 3576,
     "wrapper": null,
     "calls": [
      {
@@ -176648,7 +176648,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4357,
+    "line": 4358,
     "wrapper": "CvCity::IsResistance",
     "calls": [
      {
@@ -176704,7 +176704,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4856,
+    "line": 4857,
     "wrapper": "CvCity::isRevealed",
     "calls": [
      {
@@ -176833,7 +176833,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3487,
+    "line": 3488,
     "wrapper": null,
     "calls": [
      {
@@ -177039,7 +177039,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6396,
+    "line": 6397,
     "wrapper": "CvCity::IsWithinDistanceOfFeature",
     "calls": [
      {
@@ -177107,7 +177107,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6403,
+    "line": 6404,
     "wrapper": "CvCity::IsWithinDistanceOfImprovement",
     "calls": [
      {
@@ -177175,7 +177175,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6406,
+    "line": 6407,
     "wrapper": "CvCity::IsWithinDistanceOfPlotType",
     "calls": [
      {
@@ -177243,7 +177243,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6409,
+    "line": 6410,
     "wrapper": "CvCity::IsWithinDistanceOfResource",
     "calls": [
      {
@@ -177311,7 +177311,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6412,
+    "line": 6413,
     "wrapper": "CvCity::IsWithinDistanceOfTerrain",
     "calls": [
      {
@@ -177379,7 +177379,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6397,
+    "line": 6398,
     "wrapper": "CvCity::IsWithinDistanceOfUnit",
     "calls": [
      {
@@ -177459,7 +177459,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6398,
+    "line": 6399,
     "wrapper": "CvCity::IsWithinDistanceOfUnitClass",
     "calls": [
      {
@@ -177539,7 +177539,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6399,
+    "line": 6400,
     "wrapper": "CvCity::IsWithinDistanceOfUnitCombatType",
     "calls": [
      {
@@ -177619,7 +177619,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6400,
+    "line": 6401,
     "wrapper": "CvCity::IsWithinDistanceOfUnitPromotion",
     "calls": [
      {
@@ -177699,7 +177699,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5525,
+    "line": 5526,
     "wrapper": null,
     "calls": [
      {
@@ -178018,7 +178018,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5758,
+    "line": 5759,
     "wrapper": null,
     "calls": [
      {
@@ -178238,7 +178238,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5742,
+    "line": 5743,
     "wrapper": null,
     "calls": [
      {
@@ -178333,7 +178333,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5451,
+    "line": 5452,
     "wrapper": null,
     "calls": [
      {
@@ -178401,7 +178401,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5441,
+    "line": 5442,
     "wrapper": null,
     "calls": [
      {
@@ -178463,7 +178463,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3380,
+    "line": 3381,
     "wrapper": null,
     "calls": [
      {
@@ -178516,7 +178516,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6434,
+    "line": 6435,
     "wrapper": null,
     "calls": [
      {
@@ -178575,7 +178575,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2984,
+    "line": 2985,
     "wrapper": "CvCity::setAutomatons",
     "calls": [
      {
@@ -178641,7 +178641,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5694,
+    "line": 5695,
     "wrapper": null,
     "calls": [
      {
@@ -178780,7 +178780,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4928,
+    "line": 4929,
     "wrapper": null,
     "calls": [
      {
@@ -178853,7 +178853,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4973,
+    "line": 4974,
     "wrapper": null,
     "calls": [
      {
@@ -178926,7 +178926,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6206,
+    "line": 6207,
     "wrapper": null,
     "calls": [
      {
@@ -179005,7 +179005,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6602,
+    "line": 6603,
     "wrapper": null,
     "calls": [
      {
@@ -179070,7 +179070,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6580,
+    "line": 6581,
     "wrapper": null,
     "calls": [
      {
@@ -179135,7 +179135,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4537,
+    "line": 4538,
     "wrapper": "CvCity::setCitySizeBoost",
     "calls": [
      {
@@ -179195,7 +179195,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6678,
+    "line": 6679,
     "wrapper": null,
     "calls": [
      {
@@ -179254,7 +179254,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5378,
+    "line": 5379,
     "wrapper": "CvCity::setDamage",
     "calls": [
      {
@@ -179320,7 +179320,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6841,
+    "line": 6842,
     "wrapper": null,
     "calls": [
      {
@@ -179379,7 +179379,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4456,
+    "line": 4457,
     "wrapper": "CvCity::setDrafted",
     "calls": [
      {
@@ -179439,7 +179439,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4275,
+    "line": 4276,
     "wrapper": "CvCity::setFeatureProduction",
     "calls": [
      {
@@ -179499,7 +179499,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5277,
+    "line": 5278,
     "wrapper": null,
     "calls": [
      {
@@ -179566,7 +179566,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4224,
+    "line": 4225,
     "wrapper": "CvCity::setFood",
     "calls": [
      {
@@ -179626,7 +179626,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2960,
+    "line": 2961,
     "wrapper": "CvCity::setHighestPopulation",
     "calls": [
      {
@@ -179686,7 +179686,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3132,
+    "line": 3133,
     "wrapper": "CvCity::SetJONSCultureLevel",
     "calls": [
      {
@@ -179746,7 +179746,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3099,
+    "line": 3100,
     "wrapper": null,
     "calls": [
      {
@@ -179805,7 +179805,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 3108,
+    "line": 3109,
     "wrapper": "CvCity::SetJONSCultureStoredTimes100",
     "calls": [
      {
@@ -179865,7 +179865,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6821,
+    "line": 6822,
     "wrapper": null,
     "calls": [
      {
@@ -179924,7 +179924,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6861,
+    "line": 6862,
     "wrapper": null,
     "calls": [
      {
@@ -179983,7 +179983,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4887,
+    "line": 4888,
     "wrapper": null,
     "calls": [
      {
@@ -180048,7 +180048,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4444,
+    "line": 4445,
     "wrapper": "CvCity::setNeverLost",
     "calls": [
      {
@@ -180108,7 +180108,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5617,
+    "line": 5618,
     "wrapper": null,
     "calls": [
      {
@@ -180187,7 +180187,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5585,
+    "line": 5586,
     "wrapper": null,
     "calls": [
      {
@@ -180266,7 +180266,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4401,
+    "line": 4402,
     "wrapper": "CvCity::SetOccupied",
     "calls": [
      {
@@ -180326,7 +180326,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6715,
+    "line": 6716,
     "wrapper": null,
     "calls": [
      {
@@ -180385,7 +180385,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4257,
+    "line": 4258,
     "wrapper": "CvCity::setOverflowProduction",
     "calls": [
      {
@@ -180445,7 +180445,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6758,
+    "line": 6759,
     "wrapper": null,
     "calls": [
      {
@@ -180504,7 +180504,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6784,
+    "line": 6785,
     "wrapper": null,
     "calls": [
      {
@@ -180563,7 +180563,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6798,
+    "line": 6799,
     "wrapper": null,
     "calls": [
      {
@@ -180622,7 +180622,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 2920,
+    "line": 2921,
     "wrapper": null,
     "calls": [
      {
@@ -180747,7 +180747,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4531,
+    "line": 4532,
     "wrapper": "CvCity::setProductionAutomated",
     "calls": [
      {
@@ -180813,7 +180813,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6691,
+    "line": 6692,
     "wrapper": null,
     "calls": [
      {
@@ -180872,7 +180872,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4413,
+    "line": 4414,
     "wrapper": "CvCity::SetPuppet",
     "calls": [
      {
@@ -180932,7 +180932,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6738,
+    "line": 6739,
     "wrapper": null,
     "calls": [
      {
@@ -181051,7 +181051,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4862,
+    "line": 4863,
     "wrapper": "CvCity::setRevealed",
     "calls": [
      {
@@ -181119,7 +181119,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6641,
+    "line": 6642,
     "wrapper": null,
     "calls": [
      {
@@ -181178,7 +181178,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5044,
+    "line": 5045,
     "wrapper": null,
     "calls": [
      {
@@ -181243,7 +181243,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4494,
+    "line": 4495,
     "wrapper": "CvCity::SetWeLoveTheKingDayCounter",
     "calls": [
      {
@@ -181303,7 +181303,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6990,
+    "line": 6991,
     "wrapper": null,
     "calls": [
      {
@@ -181368,7 +181368,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 7007,
+    "line": 7008,
     "wrapper": null,
     "calls": [
      {
@@ -181433,7 +181433,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6956,
+    "line": 6957,
     "wrapper": null,
     "calls": [
      {
@@ -181498,7 +181498,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6973,
+    "line": 6974,
     "wrapper": null,
     "calls": [
      {
@@ -181563,7 +181563,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6921,
+    "line": 6922,
     "wrapper": null,
     "calls": [
      {
@@ -181628,7 +181628,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6939,
+    "line": 6940,
     "wrapper": null,
     "calls": [
      {
@@ -181693,7 +181693,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6887,
+    "line": 6888,
     "wrapper": null,
     "calls": [
      {
@@ -181758,7 +181758,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 6904,
+    "line": 6905,
     "wrapper": null,
     "calls": [
      {
@@ -181823,7 +181823,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4630,
+    "line": 4631,
     "wrapper": null,
     "calls": [
      {
@@ -181888,7 +181888,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 5346,
+    "line": 5347,
     "wrapper": null,
     "calls": [
      {
@@ -182031,7 +182031,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4090,
+    "line": 4091,
     "wrapper": null,
     "calls": [
      {
@@ -182086,7 +182086,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4166,
+    "line": 4167,
     "wrapper": null,
     "calls": [
      {
@@ -182157,7 +182157,7 @@
     "instance_type": "CvCity",
     "self": true,
     "file": "CvGameCoreDLL_Expansion2/Lua/CvLuaCity.cpp",
-    "line": 4190,
+    "line": 4191,
     "wrapper": null,
     "calls": [
      {
@@ -207560,7 +207560,7 @@
     "shape_rule": "textual_body_parse[I]",
     "args": [
      {
-      "pos": 2,
+      "pos": 1,
       "accessor": "CvLuaArgs::toValue<BuildingClassTypes>",
       "kind": "integer",
       "optional": false
@@ -309517,6 +309517,12 @@
      },
      {
       "pos": 2,
+      "accessor": "lua_tointeger",
+      "kind": "integer",
+      "optional": false
+     },
+     {
+      "pos": 3,
       "accessor": "lua_tointeger",
       "kind": "integer",
       "optional": false

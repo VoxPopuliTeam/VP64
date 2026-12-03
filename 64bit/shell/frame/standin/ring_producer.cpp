@@ -7,6 +7,7 @@
 //   ring_producer.exe --base NAME [--mode ring|v3] [--sync fence|cpu] [--slots N] [--seconds S] [--idle-exit S]
 //                     [--passes N] [--iters N] [--width W --height H (v3)] [--log PATH] [--test-skip-cpu-wait]
 //                     [--unbaked N | --unbaked frame] [--test-refuse-fence HR] [--test-no-ctx4 HR]
+//                     [--edge | --edge-colour] [--max-samples N]
 // --test-refuse-fence / --test-no-ctx4 (ticket 0875): CreateFence(SHARED) / the ID3D11Device5 query answer HR (hex), as a
 // driver that refuses the shared fence would (RingSink's test switches).
 // --unbaked (issue 0139): the slot record's count of land tiles drawn without their bake: N for every frame, or
@@ -23,6 +24,28 @@
 using namespace standin;
 using vpframe::ring::SafeRelease;
 
+// Ticket 5153: --edge-colour: --edge's corner triangle (Gpu::vsEdge), but drawn with the frame's own rgb and alpha 0, no
+// blending: a colour with alpha 0, as the polar ice's underwater skirt leaves in the server's world (IceShader returns
+// alpha 0 below the water and its blend copies the source alpha; research polar-ice.md 14). The resolve must keep the
+// colour; the alpha-weighted resolve of 0809 made it black.
+static void EdgeColour(Gpu& gpu, ID3D11DeviceContext* ctx, ID3D11RenderTargetView* rtv, uint32_t w, uint32_t h, const float frameCol[4])
+{
+	const float c[4] = { frameCol[0], frameCol[1], frameCol[2], 0.0f };
+	D3D11_MAPPED_SUBRESOURCE m;
+	if (SUCCEEDED(ctx->Map(gpu.cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) { memset(m.pData, 0, 32); memcpy(m.pData, c, 16); ctx->Unmap(gpu.cb, 0); }
+	D3D11_VIEWPORT vp = { 0, 0, (float)w, (float)h, 0, 1 };
+	ctx->OMSetRenderTargets(1, &rtv, nullptr);
+	ctx->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
+	ctx->RSSetViewports(1, &vp);
+	ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	ctx->IASetInputLayout(nullptr);
+	ctx->VSSetShader(gpu.vsEdge, nullptr, 0);
+	ctx->PSSetShader(gpu.psLoad, nullptr, 0);
+	ctx->PSSetConstantBuffers(0, 1, &gpu.cb);
+	ctx->Draw(3, 0);
+	ctx->OMSetRenderTargets(0, nullptr, nullptr);
+}
+
 int wmain(int argc, wchar_t** argv)
 {
 	SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
@@ -35,11 +58,13 @@ int wmain(int argc, wchar_t** argv)
 	double seconds = 60, idleExit = 0;
 	uint32_t refuseFence = 0, noCtx4 = 0;   // ticket 0875
 	bool edge = false; uint32_t maxSamples = 8;   // ticket 0809: --edge, --max-samples N
+	bool edgeColour = false;                      // ticket 5153: --edge-colour
 	for (int i = 1; i < argc; ++i)
 	{
 		const wchar_t* a = argv[i]; const wchar_t* v = i + 1 < argc ? argv[i + 1] : nullptr;
 		if (ArgIs(a, L"--test-skip-cpu-wait")) { skipCpuWait = true; continue; }
 		if (ArgIs(a, L"--edge")) { edge = true; continue; }
+		if (ArgIs(a, L"--edge-colour")) { edgeColour = true; continue; }   // ticket 5153
 		if (!v) { fwprintf(stderr, L"ring_producer: %ls needs a value\n", a); return 2; }
 		++i;
 		if (ArgIs(a, L"--base")) base = v;
@@ -188,6 +213,7 @@ int wmain(int argc, wchar_t** argv)
 			ctx->ClearDepthStencilView(t.depth, D3D11_CLEAR_DEPTH, FrameDepth(F), 0);
 			gpu.load(ctx, t.colour, t.width, t.height, col, iters, passes);
 			if (edge) gpu.edge(ctx, t.colour, t.width, t.height);   // ticket 0809
+			if (edgeColour) EdgeColour(gpu, ctx, t.colour, t.width, t.height, col);   // ticket 5153
 			vpframe::DrawReport rep; rep.cpuMs = (float)Ms(Qpc() - c0);
 			rep.tilesUnbaked = unbakedFrame ? (int32_t)(F % 1000) : unbaked;
 			int64_t e0 = Qpc();

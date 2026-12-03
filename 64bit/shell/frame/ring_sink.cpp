@@ -21,11 +21,14 @@ static const uint32_t kMaxDim = 16384;
 static const uint32_t kDepthNdcZ = 1;          // shell_shared.h VPDEPTH_NDC_Z
 static const double kCpuWaitLimitMs = 2000.0;  // CPU mode: a GPU that does not finish a frame in 2 s is an error
 
-// Ticket 0809: the resolve of a multisampled world into the slot. One full-screen triangle, two targets: the colour
-// weighted by each sample's alpha (rgb = sum(c * a) / sum(a), a = mean(a)), so that the composite's straight-alpha draw
-// of the resolved texel equals the mean of drawing each sample on its own (a plain mean would darken the world's
-// transparent edges); the depth is the nearest sample (NDC z, smaller = nearer, 1.0 = nothing drawn), so the EXE's later
-// draws lose to a server edge that covers any part of the pixel.
+// Ticket 0809: the resolve of a multisampled world into the slot. One full-screen triangle, two targets: the colour is
+// the plain mean of the samples (rgb = mean(c.rgb), a = mean(a)) and the depth the nearest sample (NDC z, smaller =
+// nearer, 1.0 = nothing drawn), so the EXE's later draws lose to a server edge that covers any part of the pixel.
+// Ticket 5153 (fork #37, 2026-12-02): was rgb = sum(c * a) / sum(a) (0 where sum(a) = 0), right only for a composite that
+// draws the slot with straight alpha. The shipped composite draws it opaque (shell_composite.ini blend=opaque), where the
+// stock equivalent of drawing each sample on its own is the plain mean, as the EXE's own resolve does. A colour with
+// alpha 0 is real world content: the polar ice's underwater skirt (IceShader returns alpha 0 below the water and its
+// blend copies the source alpha, research polar-ice.md 14) came out black at MSAA > 1.
 static const char kResolveHlsl[] =
 	"Texture2DMS<float4> C : register(t0);\n"
 	"Texture2DMS<float> D : register(t1);\n"
@@ -33,9 +36,9 @@ static const char kResolveHlsl[] =
 	"struct O { float4 c : SV_Target0; float d : SV_Target1; };\n"
 	"O PS(float4 p : SV_Position) {\n"
 	"  int2 xy = int2(p.xy); uint w, h, n; C.GetDimensions(w, h, n);\n"
-	"  float3 rgb = 0; float a = 0; float d = 1;\n"
-	"  [loop] for (uint i = 0; i < n; ++i) { float4 c = C.Load(xy, i); rgb += c.rgb * c.a; a += c.a; d = min(d, D.Load(xy, i)); }\n"
-	"  O o; o.c = float4(a > 0 ? rgb / a : float3(0, 0, 0), a / n); o.d = d; return o; }\n";
+	"  float4 s = 0; float d = 1;\n"
+	"  [loop] for (uint i = 0; i < n; ++i) { s += C.Load(xy, i); d = min(d, D.Load(xy, i)); }\n"
+	"  O o; o.c = s / n; o.d = d; return o; }\n";
 
 RingSink::RingSink() {}
 RingSink::~RingSink() { release(); }

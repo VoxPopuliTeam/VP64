@@ -1,9 +1,9 @@
 {
  "generated_by": "proxy/gen/extract_model.py",
- "generated_at": "2026-12-01T07:07:57",
+ "generated_at": "2026-12-02T20:54:02",
  "source": {
-  "fork_path": "C:/c5-64bit-work/5087/src-x64-d351d20b",
-  "commit": "d351d20b35da48724feca9b41e5b0059d3ade4a4"
+  "fork_path": "C:/c5-64bit-work/5148/src-x64-691d7557",
+  "commit": "691d75577b41fc59dea9fb037873be71648b35b9"
  },
  "toolchains": {
   "x86": "clang-cl 19.1.7 -m32, VS 2008 (VC9) headers via vsvars32.bat, DLL release defines",

@@ -20,8 +20,16 @@ desktop (COMMON rule 14; tools/harness/tests/desktops.py through proxy/tools/tes
             handle: the record still), badpath (the record cannot be written: the log says so, the chain still runs),
             uninstalled (Install then Uninstall: no record, the previous filter alone), noprev (no previous filter: the
             system's default ends the process with the code; SEM_NOGPFAULTERRORBOX, no box), fastfail (int 0x29 never
-            reaches a filter: no record; documents the limit).
-4. asan     the unit mode under MSVC /fsanitize=address (x86), with a canary that must be caught (COMMON rule 9), under
+            reaches a filter: no record; documents the limit). Ticket 5142: every record has its "stack:" line and the
+            ebp chain's end; a case whose stack holds the stand-in's code lists it ("return: at esp+0x..: <module>+0x.."),
+            at most 24, only listed modules; the case planted faults with three code addresses of the stand-in, a heap
+            pointer, a data address and a number in a local array: the three are listed 12 and 8 bytes apart, the
+            others are not written. The unit mode's StackUnit does the same on a fake stack and a fake CONTEXT (the
+            24 limit, the end of readable memory, the ebp chain and its ends, a bad esp in four forms).
+            external: the stand-in waits in Sleep three calls deep and proxy/tests/provoke_fault.py (the live
+            smoke's tool) sets its main thread's eip to 0x10 from outside: execution at 0x10, the stand-in's frames listed.
+   x64      proxy_crash_filter.cpp compiled for x64 (clang-cl -m64 /c, /W3), no warning (5142: the rsp/rbp form).
+4. asan    the unit mode under MSVC /fsanitize=address (x86), with a canary that must be caught (COMMON rule 9), under
             shell/tools/memcap.py.
 Exit code 0 when every check passes. Outputs only under --scratch. Python 3 standard library only.
 """
@@ -45,8 +53,13 @@ RESULTS = []
 VERBOSE = False
 DESKS = {}
 KEYS = ('exception ', 'code: ', 'where: ', 'module base: ', 'rva: ', "va at the EXE's ImageBase: ", 'access: ', 'thread: ',
-        'process: ', 'time: ', 'flags: ', 'written by: ', 'address: ')
+        'process: ', 'time: ', 'flags: ', 'written by: ', 'address: ', 'stack: ', 'return: ', 'frame: ')  # 5142: last 3
 EXE = 'crash_filter_standin.exe'
+RECORD_MAX = 6144   # the filter's static record buffer (5142: was 2048)
+# fault modes whose faulting stack holds code of the stand-in EXE above esp (main's frame at least); "two" faults in a
+# thread whose only caller is kernel32's thread start (not a listed module)
+EXE_ON_STACK = ('av-read', 'av-write', 'av-exec', 'ud2', 'dll-ud2', 'div0', 'cpp', 'stack', 'nolog', 'noprev', 'planted',
+                'external')
 
 
 def check(name, ok, detail=''):
@@ -131,6 +144,8 @@ CASES = [
     ('uninstalled', 0xC0000005, False, None, None, True),
     ('noprev', 0xC0000005, True, r'exception 0xC0000005 EXCEPTION_ACCESS_VIOLATION', 'read of 0x00000010', False),
     ('fastfail', 0xC0000409, False, None, None, False),
+    ('planted', 0xC0000005, True, r'exception 0xC0000005 EXCEPTION_ACCESS_VIOLATION at crash_filter_standin\.exe\+0x[0-9A-F]+'
+                                  r' \(VA 0x[0-9A-F]{8}\), thread \d+ \(the proxy\'s boot thread\)$', 'read of 0x00000010', True),
 ]
 
 
@@ -182,8 +197,9 @@ def fault_case(bindir, s, mode, code, want_rec, pat, access, want_prev):
         check('%s: the first line matches %r' % (tag, pat[:60]), re.search(pat, first) is not None, first)
     if access:
         check('%s: access line "%s"' % (tag, access), ('\r\naccess: %s\r\n' % access) in rec, rec[:600])
-    check('%s: every line is a known fact (no bytes, no memory: D83), under 2 KB' % tag,
-          known_lines(rec) and len(rec) < 2048 and rec.endswith('\r\n'), rec[:900])
+    check('%s: every line is a known fact (no bytes, no memory content: D83), under %d bytes' % (tag, RECORD_MAX),
+          known_lines(rec) and len(rec) < RECORD_MAX and rec.endswith('\r\n') and '\r\nwritten by: ' in rec, rec[:900])
+    stack_checks(tag, mode, rec, out)
     check('%s: the record names its process' % tag, re.search(r'\r\nprocess: \d+\r\n', rec) is not None, rec[:600])
     if mode == 'two':
         check('%s: one record (the once-flag): one "exception" line' % tag, rec.count('exception 0x') == 1, rec[:600])
@@ -197,6 +213,83 @@ def fault_case(bindir, s, mode, code, want_rec, pat, access, want_prev):
               ('; record %s\\exe-crash.txt; %s\n' % (w, 'handed on to the previous filter' if want_prev else
                                                      'no previous filter: the system\'s default handling follows')) in log,
               log[-700:])
+
+
+def stack_checks(tag, mode, rec, out):
+    """Ticket 5142: the stack lines of a real fault's record."""
+    m = re.search(r"\r\nstack: (\d+) 4-byte slots read upward from the faulting thread's esp", rec)
+    check('%s: a stack line (slots read from esp)' % tag, m is not None and int(m.group(1)) > 0, rec[-1500:])
+    check("%s: the ebp chain's end is stated" % tag,
+          re.search(r'\r\nframe: the ebp chain ends after \d+ frames?: ', rec) is not None, rec[-1500:])
+    rets = re.findall(r'\r\nreturn: at esp\+0x([0-9A-F]+): (\S+)', rec)
+    if mode in EXE_ON_STACK:
+        check('%s: a return line names code of the stand-in EXE' % tag,
+              any(w.startswith('crash_filter_standin.exe+0x') for _, w in rets), rec[-1500:])
+    check('%s: at most 24 return lines, each module + offset of a listed module' % tag,
+          len(rets) <= 24 and all(re.match(r'(crash_filter_standin\.exe|d3d11\.dll|shell_composite\.dll)\+0x[0-9A-F]+$', w)
+                                  for _, w in rets), rets)
+    if mode != 'planted':
+        return
+    want = re.findall(r'expect-return: (\S+ \(VA 0x[0-9A-F]{8}\))', out)
+    # every slot that holds each value (a value may also sit in a stale argument slot of the stand-in's own calls)
+    slots = [set(int(x, 16) for x in re.findall(r'\r\nreturn: at esp\+0x([0-9A-F]+): ' + re.escape(w) + r'\r\n', rec))
+             for w in want]
+    check('%s: the three planted code addresses are listed (module + offset, VA)' % tag,
+          len(want) == 3 and all(slots), '%s %s %s' % (want, slots, rec[-1500:]))
+    if len(want) == 3 and all(slots):
+        check('%s: the array: the three 12 and 8 bytes apart (its slots 0, 3, 5)' % tag,
+              any(s0 + 12 in slots[1] and s0 + 20 in slots[2] for s0 in slots[0]), slots)
+    absent = re.findall(r'expect-absent: (\S+)', out)
+    check('%s: the heap pointer, the data address and the number are not written' % tag,
+          len(absent) == 3 and not any(x in rec for x in absent), absent)
+
+
+def external_case(bindir, s):
+    """Ticket 5142: the live smoke's tool (proxy/tests/provoke_fault.py) on the stand-in first: the stand-in
+    waits in Sleep three calls deep; the tool sets its main thread's eip to 0x10 from outside; the record must name
+    execution at 0x00000010, and list the stand-in's code from that untouched stack."""
+    w = s / 'faults' / 'external'
+    if w.exists():
+        shutil.rmtree(w)
+    w.mkdir(parents=True)
+    tag = 'external (provoke_fault.py)'
+    p = rt.OnDesktop(desk().name, [str(bindir / EXE), 'wait', str(w)], dict(os.environ), s / 'faults' / 'external.out',
+                     cwd=bindir, detached=True)
+    import time
+    t0 = time.time()
+    while time.time() - t0 < 20 and 'waiting for an outside fault' not in text(s / 'faults' / 'external.out'):
+        time.sleep(0.1)
+    cp = subprocess.run([sys.executable, '-I', str(REPO / 'proxy' / 'tests' / 'provoke_fault.py'), '--pid',
+                         str(p.pid)], capture_output=True, text=True, timeout=60)
+    check('%s: the tool set eip and resumed the thread (exit 0)' % tag,
+          cp.returncode == 0 and 'eip set to 0x00000010' in cp.stdout, cp.stdout + cp.stderr)
+    rc = p.wait(30)
+    rec = text(w / 'exe-crash.txt')
+    first = rec.split('\r\n', 1)[0]
+    check('%s: exit code 0xC0000005' % tag, rc == 0xC0000005, 'rc %s; %s' % (rc, p.text()[-400:]))
+    check('%s: the first line: an access violation at an address in no module (0x00000010)' % tag,
+          first.startswith('exception 0xC0000005 EXCEPTION_ACCESS_VIOLATION at an address in no module (0x00000010), '
+                           'thread ') and "the proxy's boot thread" in first, first)
+    check('%s: access line "execution at 0x00000010"' % tag, '\r\naccess: execution at 0x00000010\r\n' in rec, rec[:700])
+    check('%s: every line is a known fact, under %d bytes' % (tag, RECORD_MAX),
+          known_lines(rec) and len(rec) < RECORD_MAX and '\r\nwritten by: ' in rec, rec[:900])
+    stack_checks(tag, 'external', rec, '')
+    rets = re.findall(r'\r\nreturn: at esp\+0x[0-9A-F]+: crash_filter_standin\.exe\+0x', rec)
+    check('%s: the waiting frames: at least 3 return lines in the stand-in (WaitDeep x 3, main)' % tag, len(rets) >= 3,
+          rec[-1500:])
+
+
+def x64_compile(s):
+    """Ticket 5142: proxy_crash_filter.cpp also compiles for x64 (the rsp/rbp form), /W3, no warning."""
+    d = s / 'x64'
+    d.mkdir(parents=True, exist_ok=True)
+    cp = rt.tc.run_in_env('x64', [rt.tc.CLANG, '-m64', '/c', '/MT', '/O2', '/EHsc', '/W3', '/D_CRT_SECURE_NO_WARNINGS',
+                                  '/I' + str(SRC), str(FILTER), '/Fo' + str(d / 'proxy_crash_filter.obj')], cwd=str(d))
+    out = (cp.stdout + cp.stderr)[-3000:]
+    if check('build: proxy_crash_filter.cpp compiles for x64 (clang-cl -m64, /W3)',
+             cp.returncode == 0 and (d / 'proxy_crash_filter.obj').exists(), out):
+        warn = [ln for ln in out.splitlines() if 'warning' in ln]
+        check('build: no warning in the x64 compile', not warn, '\n'.join(warn))
 
 
 def test_asan(s):
@@ -242,6 +335,7 @@ def main():
     s.mkdir(parents=True, exist_ok=True)
     try:
         bindir = build(s)
+        x64_compile(s)
         if bindir is not None:
             rc, out = run(bindir / EXE, ['unit'], s / 'unit.out')
             unit_summary('unit (proxy toolchain)', out, rc)
@@ -249,6 +343,8 @@ def main():
             for c in CASES:
                 if not only or c[0] in only:
                     fault_case(bindir, s, *c)
+            if not only or 'external' in only:
+                external_case(bindir, s)
         if not a.no_asan:
             test_asan(s)
     finally:

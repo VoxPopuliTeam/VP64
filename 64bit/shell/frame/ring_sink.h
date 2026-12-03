@@ -105,8 +105,8 @@ private:
 	ID3D11Texture2D* m_privDepth = nullptr;      // R32_TYPELESS, DSV D32_FLOAT; copied into the slot's R32_FLOAT
 	ID3D11DepthStencilView* m_dsv = nullptr;
 	uint32_t m_slotCount = 0, m_w = 0, m_h = 0, m_sync = 0, m_gen = 0;
-	// ticket 0809: with samples > 1 the host draws into these and end() resolves them into the slot (colour weighted by
-	// each sample's alpha, depth the nearest sample)
+	// ticket 0809: with samples > 1 the host draws into these and end() resolves them into the slot (colour the plain mean
+	// of the samples since ticket 5153, depth the nearest sample)
 	uint32_t m_samples = 1;
 	uint32_t m_askSamples = 1;                   // the request's count (kept for a regeneration of the same request)
 	ID3D11Texture2D* m_msColour = nullptr;

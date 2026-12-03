@@ -403,6 +403,33 @@ def test_change_makes_one_generation_with_its_rectangles(host):
     h.finish()
 
 
+def test_new_load_lists_only_its_own_decals(host):
+    """Ticket 5163 (fork #39): generation 1 of load 1 acknowledged, then a new load (gridSeq 2: a new game, or the same
+    composite after a proxy boot) whose decals differ: its first generation lists every decal of the new load and no
+    removed decal of the old one (changedSince 0, -0). Before the fix it was diffed against load 1's set, so the old
+    map's decals came as changed rectangles; on a smaller new map they lay outside its world and the server refused every
+    set until its install bound ended the game."""
+    h = host(dict(VPSHELL_DECAL_TEST="ok"), seconds=8)
+    h.wait_state("READY", generation=1, loadSeq=1)
+    h.ack(1)
+    h.wait(lambda c: c["heldSections"] == 0)
+    (h.dir / "decal_tap.grid").write_text("2")
+    time.sleep(0.2)
+    h.trigger("shell_composite.decalchange")
+    c = h.wait_state("READY", generation=2, timeout_s=3)
+    after = [d for d in DECALS if d[0] != 4] + [NEW_ROAD]
+    assert (c["loadSeq"], c["changedSince"], c["added"], c["removed"], c["decalCount"]) == (2, 0, 6, 0, 6), c
+    check_image(h.image(c), after, 2, 0, [d[5] for d in expected(after)])
+    h.wait_log(r"decal_tap: a new load \(2 after 1\): the diff base \(generation 1, 6 decals\) is dropped")
+    # within the new load the diff works again: acknowledged, then a change is listed against generation 2
+    h.ack(2)
+    h.wait(lambda c: c["heldSections"] == 0)
+    h.trigger("shell_composite.decalchange")
+    c = h.wait_state("READY", generation=3, timeout_s=3)
+    assert (c["loadSeq"], c["changedSince"], c["added"], c["removed"], c["decalCount"]) == (2, 2, 1, 0, 7), c
+    h.finish()
+
+
 def test_grid_not_valid_reads_nothing(host):
     h = host(dict(VPSHELL_DECAL_TEST="ok"), args=("--grid", "0"), seconds=3)
     time.sleep(1.5)

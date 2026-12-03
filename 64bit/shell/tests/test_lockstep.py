@@ -43,6 +43,7 @@ INI_BOUND_3400 = dict(INI, lockstep_bound_us="3400")
 EXACT, OLDER, NONE, NOPUB, NOINS = range(5)
 HELD = 5   # ticket 0691 (MC #11169): a frame the server held for EXE inputs (not waited for, no server world)
 NOTMAP = 6   # ticket 0866: an insertion without UpdateViews while the camera is not the map's (no server world)
+NOUV = 7     # ticket 5140: an insertion without UpdateViews while the UpdateViews hook counts, camera the map's (no server world)
 # Ticket 0490 (MC): the taps that read the real EXE refuse the stand-in's fake EXE and log "DISABLED", which finish()
 # refuses; since water_tap became 1 by default (3608, 2026-11-14 03:27) and decal, overlay, shadow, ice and cut followed,
 # 28 of these 36 tests failed on main. The stand-in runs with them off; finish() still refuses any other DISABLED line.
@@ -370,26 +371,38 @@ def test_tap_event_after_the_last_tap_of_each_present(lrun):
     assert sum(1 for a, b in zip(vals, vals[1:]) if b > a) >= 0.9 * (len(vals) - 1), vals[:20]
 
 
+NOUV_LINE = "no world drawn: a frame without the world's UpdateViews while the UpdateViews hook counts (view mode 1"
+
+
 def test_frames_without_updateviews_do_not_wait(lrun):
-    """--fake-uv-every 2: every other frame has no UpdateViews; its camera is published at Present (source 2), it does
-    not wait and takes the newest frame (kind nopub); the UpdateViews frames stay exact. Ticket 0866: this holds while
-    the camera is the map's (view mode 1, the fake EXE's default): no frame is kind notmap. With the camera not the map's
-    (the strategic view) such a frame draws no world: test_leader_scene.py's
-    test_single_sampled_back_buffer_strategic_view_draws_no_world."""
+    """--fake-uv-every 2: every other frame has no UpdateViews; its camera is published at Present (source 2) and it
+    does not wait; the UpdateViews frames stay exact. Ticket 5140 (fork issue #35, research 16.16): with the UpdateViews
+    hook on and counting, such a frame draws no world even while the camera is the map's (view mode 1, the fake EXE's
+    default): kind nouv, nothing taken, no frame nopub and none notmap, the run's start line written. Before 5140 it took
+    the server's newest frame (kind nopub), which in the game drew the world over a static-picture leader screen (a
+    FallbackImage-only LeaderScene, and every leader under UseScreenShots = 1). With the camera not the map's (the
+    strategic view) such a frame is kind notmap as before: test_leader_scene.py's
+    test_single_sampled_back_buffer_strategic_view_draws_no_world. With the hook refused every frame is still drawn
+    (nopub): test_no_hook_publishes_at_present."""
     lrun.set_ini(**INI)
     lrun.start_lockstep_server(seconds=SERVER_S)
     lrun.start_host(*HOST, "--fake-uv-every", "2", seconds=6)
-    lrun.finish()
-    rows = lrun.rows()[100:]
-    nopub = [x for x in rows if x["kind"] == NOPUB]
+    lines = lrun.finish()
+    # from row 300: in the first frames the UpdateViews hook runs before the lockstep publishes there (the source is not
+    # open yet), so a frame with UpdateViews can be published at Present and drawn as nopub (test_leader_scene.py)
+    rows = lrun.rows()[300:]
+    present = [x for x in rows if x["pub_src"] == 2]
     uv = [x for x in rows if x["pub_src"] == 1]
-    assert len(nopub) > 100 and len(uv) > 100, (len(nopub), len(uv))
-    assert all(x["pub_src"] == 2 and x["wait0_qpc"] == 0 and x["deadline_qpc"] == 0 for x in nopub)
-    assert not any(x["kind"] == NOTMAP for x in rows), sum(x["kind"] == NOTMAP for x in rows)
+    assert len(present) > 100 and len(uv) > 100, (len(present), len(uv))
+    assert all(x["kind"] == NOUV and x["taken_f"] == 0 and x["wait0_qpc"] == 0 and x["deadline_qpc"] == 0 for x in present), \
+        [(i, x["kind"]) for i, x in enumerate(rows) if x["pub_src"] == 2 and x["kind"] != NOUV][:10]
+    assert not any(x["kind"] in (NOPUB, NOTMAP) for x in rows), sorted({x["kind"] for x in rows})
     check_misses_justified(uv)
-    lines = lrun.ls_lines()
-    assert sum(d["pub_present"] for d in lines) > 100
-    assert sum(d.get("notmap", 0) for d in lines) == 0, lines[-1]
+    ls = lrun.ls_lines()
+    assert sum(d["pub_present"] for d in ls) > 100
+    assert sum(d.get("nouv", 0) for d in ls) >= len(present), ls[-1]
+    assert sum(d.get("notmap", 0) for d in ls) == 0, ls[-1]
+    assert any(NOUV_LINE in ln for ln in lines), [ln for ln in lines if "insertion: frame" in ln][:3]
 
 
 def release_setting(env: str, key: str) -> Path:
