@@ -16251,7 +16251,14 @@ bool CvCity::HasAccessToArea(int iAreaID) const
 			return true;
 		else
 		{
+#if !defined(VP64_SPEED_SMALLHEAP)
+#line 16254
 			std::vector<int> allAreas = pPlot->getAllAdjacentAreas();
+#else
+			// VP64 (ticket 5181): read the returned list in place (the find below calls nothing that refills it)
+			const std::vector<int>& allAreas = pPlot->getAllAdjacentAreas();
+#endif
+#line 16255
 			return std::find(allAreas.begin(), allAreas.end(), iAreaID) != allAreas.end();
 		}
 	}
