@@ -7968,7 +7968,7 @@ int CvGlobals::getInfoTypeForString(const char* szType, bool hideAssert) const
 
 
 #if !defined(VP64_SPEED_SMALLHEAP)
-#line 7969
+#line 7970
 	InfosMap::const_iterator it = m_infosMap.find(szType);
 #else
 	// VP64 (ticket 5181): m_infosMap is a stdext::hash_map keyed by std::string, which has no lookup by const char* under
@@ -7980,7 +7980,7 @@ int CvGlobals::getInfoTypeForString(const char* szType, bool hideAssert) const
 	s_strInfoKey.assign(szType);
 	InfosMap::const_iterator it = m_infosMap.find(s_strInfoKey);
 #endif
-#line 7970
+#line 7971
 	if(it!=m_infosMap.end())
 	{
 		return it->second;
