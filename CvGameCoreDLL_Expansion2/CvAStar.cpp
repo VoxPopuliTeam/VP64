@@ -2267,7 +2267,15 @@ static void AddCityConnectionRiverConnections(CvPlot* pPlot, const CvAStar* find
 		if (!pRiver)
 			continue;
 
+#if !defined(VP64_SPEED_SMALLHEAP)
+#line 2270
 		std::vector<CvPlot*> pRiverPlots = pRiver->GetPlots();
+#else
+		// VP64 (ticket 5181): read the river's own list (CvRiver::GetPlots returns a reference in this build); nothing
+		// in the loop changes it
+		const std::vector<CvPlot*>& pRiverPlots = pRiver->GetPlots();
+#endif
+#line 2271
 		for (std::vector<CvPlot*>::const_iterator it = pRiverPlots.begin(); it != pRiverPlots.end(); ++it)
 		{
 			CvPlot* pRiverPlot = *it;
