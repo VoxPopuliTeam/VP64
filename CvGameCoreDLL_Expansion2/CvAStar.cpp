@@ -3592,6 +3592,19 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 				path.iTotalTurns = temp->m_iTurns;
 
 				CvAStarNode* node = temp;
+#if defined(VP64_SPEED_SMALLHEAP)
+				// VP64 (ticket 5181): count the nodes the loop below stores (the same stop rules), so vPlots is allocated
+				// once instead of growing 1, 2, 3, 4, 6, 9 ... node by node
+				size_t nPathNodes = 0;
+				for (const CvAStarNode* pCount = temp; pCount; pCount = pCount->m_pParent)
+				{
+					nPathNodes++;
+					if (pCount == pCount->m_pParent || nPathNodes > 10000)
+						break;
+				}
+				path.vPlots.reserve(nPathNodes);
+#endif
+#line 3595
 				while (node)
 				{
 					path.vPlots.push_back( SPathNode(node) );
@@ -3608,7 +3621,14 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 
 				//store it
 				
+#if !defined(VP64_SPEED_SMALLHEAP)
+#line 3611
 				result[ (*bounds.first)->GetPlotIndex() ] = path;
+#else
+				// VP64 (ticket 5181): path is not read again; moving it hands its buffers over instead of copying them
+				result[ (*bounds.first)->GetPlotIndex() ] = std::move(path);
+#endif
+#line 3612
 			}
 
 			//don't need to check this again
