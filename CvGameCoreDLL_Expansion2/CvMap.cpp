@@ -859,7 +859,13 @@ void CvRiver::AddPlot(CvPlot* pPlot)
 }
 
 //	--------------------------------------------------------------------------------
+#if !defined(VP64_SPEED_SMALLHEAP)
+#line 862
 vector<CvPlot*> CvRiver::GetPlots() const
+#else
+const vector<CvPlot*>& CvRiver::GetPlots() const // VP64 (ticket 5181): no copy per call
+#endif
+#line 863
 {
 	return m_vPlots;
 }
