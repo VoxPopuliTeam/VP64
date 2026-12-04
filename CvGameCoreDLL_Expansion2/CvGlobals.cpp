@@ -7967,7 +7967,20 @@ int CvGlobals::getInfoTypeForString(const char* szType, bool hideAssert) const
 		return -1;
 
 
+#if !defined(VP64_SPEED_SMALLHEAP)
+#line 7969
 	InfosMap::const_iterator it = m_infosMap.find(szType);
+#else
+	// VP64 (ticket 5181): m_infosMap is a stdext::hash_map keyed by std::string, which has no lookup by const char* under
+	// C++14, so find(szType) built a temporary std::string per call: a heap block and its free for every key longer than
+	// the STL's 15-character inline buffer ("UNITCOMBAT_RECON" from CvUnit::visibilityRange on every call). The key is
+	// copied into a buffer of this thread instead, which keeps its capacity: the same key, the same find, no heap call
+	// once the buffer has grown to the longest key. Per thread, so two threads never share it; find calls nothing back.
+	static thread_local std::string s_strInfoKey;
+	s_strInfoKey.assign(szType);
+	InfosMap::const_iterator it = m_infosMap.find(s_strInfoKey);
+#endif
+#line 7970
 	if(it!=m_infosMap.end())
 	{
 		return it->second;
