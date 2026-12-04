@@ -1119,6 +1119,16 @@ template<typename T>
 inline void CopyFromCoWParent(T& dst, const T& src) { dst = src; }
 template<typename T, typename A>
 inline void CopyFromCoWParent(vector<T, A>& dst, const vector<T, A>& src) { dst.reserve(src.capacity()); dst = src; }
+#if defined(VP64_SPEED_SMALLHEAP)
+//VP64 (ticket 5181): empty a field for wipe(). A map is cleared: swapping it with a new empty map allocated the new
+//map's head node and freed the old one; clear() frees the same elements and keeps the head. Every other type (the
+//vectors, whose capacity wipe() gives back) is swapped as before.
+template<typename T>
+inline void WipeCoWData(T& data) { T().swap(data); }
+template<typename K, typename V, typename C, typename A>
+inline void WipeCoWData(std::map<K, V, C, A>& data) { data.clear(); }
+#endif
+#line 1122
 
 //copy-on-write for often reused seldom updated fields in tactical positions
 template<typename T>
@@ -1152,7 +1162,13 @@ struct SCoWField {
 	}
 
 	void wipe() {
+#if !defined(VP64_SPEED_SMALLHEAP)
+#line 1155
 		T().swap(localData);
+#else
+		WipeCoWData(localData);
+#endif
+#line 1156
 		parentData = NULL;
 		dirty = false;
 	}
