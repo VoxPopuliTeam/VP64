@@ -12617,6 +12617,9 @@ void CvUnit::PerformCultureBomb(int iRadius)
 		if (pCapitalCity != NULL)
 			pBestCity = pCapitalCity;
 	}
+	// A culture bomb needs a city to receive the tiles.
+	if (pBestCity == NULL)
+		return;
 
 	// Keep track of got hit by this so we can figure the diplo ramifications later
 	vector<bool> vePlayersBombed;
