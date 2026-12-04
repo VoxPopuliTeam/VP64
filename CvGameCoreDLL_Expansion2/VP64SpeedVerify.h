@@ -220,6 +220,19 @@ namespace vp64speed
 #if defined(VP64_SPEED_POLICY_SPOIL_EVERY)
 			fprintf(f, "define VP64_SPEED_POLICY_SPOIL_EVERY=%d\n", (int)(VP64_SPEED_POLICY_SPOIL_EVERY));
 #endif
+#if defined(VP64_SPEED_MISSIONARY)
+			fprintf(f, "define VP64_SPEED_MISSIONARY\n");
+#endif
+#if defined(VP64_SPEED_MISSIONARY_VERIFY)
+			fprintf(f, "define VP64_SPEED_MISSIONARY_VERIFY\n");
+#endif
+#if defined(VP64_SPEED_MISSIONARY_SPOIL)
+			fprintf(f, "define VP64_SPEED_MISSIONARY_SPOIL=%d\n", (int)(VP64_SPEED_MISSIONARY_SPOIL));
+#endif
+#if defined(VP64_SPEED_MISSIONARY_SPOIL_EVERY)
+			fprintf(f, "define VP64_SPEED_MISSIONARY_SPOIL_EVERY=%d\n", (int)(VP64_SPEED_MISSIONARY_SPOIL_EVERY));
+#endif
+#line 211
 			// A package adds its own three lines here, in its own #if blocks.
 			fclose(f);
 		}
