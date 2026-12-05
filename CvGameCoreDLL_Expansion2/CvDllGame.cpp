@@ -509,7 +509,7 @@ void CvDllGame::UpdateTestEndTurn()
 //------------------------------------------------------------------------------
 void CvDllGame::Read(FDataStream& kStream)
 {
-	m_pGame->Read(kStream);
+	m_pGame->Read(CvBufferedReadStream::Begin(kStream));
 	Exe::OnGameLoaded();
 }
 //------------------------------------------------------------------------------
@@ -525,7 +525,8 @@ void CvDllGame::Write(FDataStream& kStream) const
 //------------------------------------------------------------------------------
 void CvDllGame::ReadSupportingClassData(FDataStream& kStream)
 {
-	m_pGame->ReadSupportingClassData(kStream);
+	m_pGame->ReadSupportingClassData(CvBufferedReadStream::Get(kStream));
+	CvBufferedReadStream::End();
 }
 //------------------------------------------------------------------------------
 void CvDllGame::WriteSupportingClassData(FDataStream& kStream) const
