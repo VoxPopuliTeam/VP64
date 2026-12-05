@@ -1,0 +1,490 @@
+// c5r/extras/roads.h - FixRoadLayout's road and railroad generator (epic 0454, package X3, ticket 4933; design
+// docs/extras/roads.md). Written 2026-11-19 for this repository (GPL-3.0-or-later). Our own design from the DLL's per-plot
+// route state and the plot grid: nothing of the EXE's route builder is decoded or ported.
+//
+// The pipeline, each step a pure function of its input (so the same save gives the same layout on every load):
+//   MapIn (one PlotIn per plot: the route band the active team sees, the optional city mark)
+//     -> buildNetwork()  which neighbouring route plots the drawn road joins: every pair of adjacent route plots, less the
+//                        edges that would close a ring around no plot without a route (the rule, roads.md 2), decided per
+//                        triangle cluster in a fixed rank order
+//     -> layOut()        per route plot the pieces of track through it (a through curve, spurs, a dead end, a stub), as
+//                        centre lines in one of three styles, then strips of three vertex rows in the texture bands of the
+//                        recorded route curves (RoadsandRails_new_*, priority 0.7: the server's existing decal pass draws
+//                        them, so the engine's own drawing is reused)
+//     -> composeRoadSet() the decal tap's set with its route curves dropped and ours added (the walk and area blocks
+//                        carried, as the farm fields do)
+//   roadChange() names the plots and rectangles that differ between two productions (the tiles to re-bake).
+//
+// Frames: "sample" = the height field's sample frame (64 per plot; plot (x, y) centred at (64 x + 32 + 32 (y & 1),
+// 64 y + 128)); "iso" = the same with y scaled by kIsoY (0.866, the field's sy / sx), where hexes are regular. All
+// geometry is made in iso and written out in sample.
+//
+// Errors: every call returns a c5r::Status; nothing throws; a failed call leaves its output empty.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+#include "c5r/decal/decal.h"
+#include "c5r/forest/cut.h"
+#include "c5r/status.h"
+
+namespace c5r {
+namespace extras {
+namespace roads {
+
+// The texture band a plot's route is drawn with: what the recorded route curves use per route state (roads.md 1).
+enum Band : uint8_t {
+    kBandNone = 0,
+    kBandRoad = 1,
+    kBandRail = 2,
+    kBandRoadTrade = 3,      // a road carrying a trade route (route state 6)
+    kBandRailTrade = 4,      // a railroad carrying a trade route (route state 7)
+    kBandRoadPillaged = 5,   // ticket 0892: stock's pillaged look, a broken road strip and rubble stamps (roads.md 1, 4k)
+    kBandRailPillaged = 6,   // a broken track strip and rubble stamps
+    kBandCount = 7
+};
+bool isRail(Band b);
+
+// A band from the feed's PlotRecord (server/src/feed/srv_feed.h): route (RouteTypes, -1 none) and routeState (the DLL's
+// eRoadTypes: 0 road, 1 railroad, 2/3 pillaged, 4/5 under construction, 6/7 trade route, 8 none, -1 never seen) and the
+// route-pillaged bit (flags bit 2). Under construction and none give kBandNone (stock draws no curve there either,
+// extras.md X0.1); routeState -1 falls back to route (0 road, otherwise railroad).
+Band bandFromFeed(int route, int routeState, unsigned flags);
+
+struct PlotIn {
+    uint8_t band = kBandNone;   // Band
+    uint8_t city = 0;           // 1: a city stands on the plot (a hub: its edges rank first). The feed has no city mark yet
+                                // (PlotRecord flags bit 4 is never set): 0 everywhere is valid and loses only that rule.
+};
+
+struct MapIn {
+    uint32_t width = 0, height = 0;   // plots; at most kMaxPlotsPerAxis each
+    bool wrapX = false;               // x wraps (neighbours across the seam)
+    std::vector<PlotIn> plots;        // width * height, index y * width + x
+};
+const uint32_t kMaxPlotsPerAxis = 1024;
+
+// ---- the grid ----
+const float kIsoY = 0.866f;        // the field's sy / sx (terrain.cpp default; the hex frame's aspect)
+const int kDirs = 6;               // 0 E, 1 NE, 2 NW, 3 W, 4 SW, 5 SE (counter-clockwise in iso; "N" = y + 1)
+// Plot centre in the sample frame.
+void plotCentre(int x, int y, float& sx, float& sy);
+// The neighbour of (x, y) in direction d, without wrapping x (may be -1 or width); false when its row is off the map.
+bool neighbourRaw(int x, int y, int d, int height, int& nx, int& ny);
+// The same, x wrapped when wrapX; false when off the map (row, or column without wrap).
+bool neighbour(const MapIn& m, int x, int y, int d, int& nx, int& ny);
+
+// ---- the network ----
+struct Network {
+    uint32_t width = 0, height = 0;
+    bool wrapX = false;
+    std::vector<uint8_t> edges;   // per plot: bit d set = the drawn road joins the neighbour in direction d (symmetric)
+    // statistics of the last build
+    uint32_t routePlots = 0, candidateEdges = 0, edges0 = 0;   // edges in no triangle (always kept)
+    uint32_t clusters = 0, maxClusterEdges = 0, rejected = 0;  // triangle clusters, the largest one's edges, edges left out
+};
+// Which of the candidate edges (every pair of adjacent route plots) the network keeps.
+enum class Connect : uint8_t {
+    Tidy = 0,   // the ring rule (roads.md 2): no ring around nothing; variant (e)'s network (FixRoadLayout 1)
+    All = 1,    // all connections (ticket 4940, Civilization III style): every candidate kept, nothing left to infer
+};
+const char* connectName(Connect c);
+bool connectFromName(const std::string& name, Connect& out);
+Status buildNetwork(const MapIn& m, Network& out, Connect connect = Connect::Tidy);
+
+// Every bounded face of the network encloses at least one plot without a route (the ring rule, roads.md 2). For tests:
+// returns the number of faces that break it (0 = ring free) and the first offending face's plots in `where`.
+uint32_t countEmptyFaces(const MapIn& m, const Network& n, std::vector<uint32_t>* where = nullptr);
+
+// ---- the layout ----
+enum class Style : uint8_t {
+    Straight = 0,      // (a) straight from plot centre to plot centre, turns rounded with a fillet
+    Spline = 1,        // (b) a smooth curve (cubic Hermite) through the plot centres
+    SplineJitter = 2,  // (c) (b) through centres moved by a small fixed per-plot offset
+    Line = 3,          // straight first (second candidate round): straight centre to centre, every turn a short fillet,
+                       // a branch merging into the through-line with a short curve (or straight into it, mergeLength 0),
+                       // a run cut short inside a cluster ending in a short curve, never a straight stop
+};
+const char* styleName(Style s);
+bool styleFromName(const std::string& name, Style& out);
+
+// The centre of a plot (not a city) with junctionMin or more drawn edges (ticket 4940: four to six under all connections,
+// the design question for the maintainer's pick). Every treatment keeps the straight legs from the edges' middles, so a
+// neighbour's half of each edge is the same whichever treatment its own centre uses.
+enum class Junction : uint8_t {
+    Through = 0,   // the style's own rule (roads.md 3, 4a): one through piece, the other edges spurs or merging branches
+    Cross = 1,     // crossing straights: every opposite pair of edges one straight piece through the centre, any edge
+                   // without its opposite a straight spoke to the centre (lines crossing in a point, as Civilization III)
+    Ring = 2,      // a small ring (ringRadius) around the centre, every edge a straight spoke ending on it (a roundabout)
+    Rosette = 3,   // every two angularly neighbouring edges joined by a short curve that bends round the centre (the
+                   // style's fillet, its legs at most 60 % of the half edge); nothing passes through the centre itself
+};
+const char* junctionName(Junction j);
+bool junctionFromName(const std::string& name, Junction& out);
+
+struct RubbleSilhouettes;   // ticket 0979, below
+struct Clearance;           // ticket 4936, below
+struct ClearanceMemo;       // ticket 4936, below
+struct LayoutOptions {
+    Style style = Style::Spline;
+    Connect connect = Connect::Tidy;    // the network produce() builds (layOut takes the network it is given)
+    Junction junction = Junction::Through;
+    uint8_t junctionMin = 4;            // the edges a plot needs for `junction` to apply (3 .. 6)
+    float ringRadius = 9.0f;            // Junction::Ring: the ring's radius (iso samples, 4 .. 24)
+    float filletRadius = 20.0f;     // (a): the radius of a turn's arc (iso samples), shrunk where the legs are short
+    float tension = 0.85f;          // (b, c): the tangent's length at a centre as a share of the plot spacing (64)
+    float jitter = 4.0f;            // (c): the largest offset of a plot's pass point (iso samples)
+    float lineJitter = 0.0f;        // style Line (ticket 4940 part 1b): the same fixed per-plot offset of the pass point, so
+                                    // runs wobble from plot to plot (0: none, the output byte for byte as before; at most 7: at
+                                    // 8 a merging branch can cross its bent line, roads.md 4f)
+    float subStep = 2.5f;           // the strip's vertex spacing along the centre line (iso samples)
+    float stubLength = 16.0f;       // a route plot with no route neighbour: a short stub through its centre
+    float cityStop = 0.0f;          // > 0: pieces into a city plot end this far from its centre (a ring of that radius)
+    float mergeLength = 16.0f;      // style Line: the legs of a branch's curve into the through-line (0: straight into it)
+    float leafCurve = 14.0f;        // style Line: the legs of the end curve of a run cut short inside a cluster (0: none)
+    float priority = 0.7f;          // the route curves' priority (Main_Road's, terrain-decals.md 2.2)
+    // Ticket 0807: the plots of a city connection (route states 6 and 7: kBandRoadTrade, kBandRailTrade; the DLL's
+    // CvPlot::IsCityConnection of the plot's owner, roads.md 4i) drawn wider or as two lanes, roads ([0]) and railroads
+    // ([1]) separately. 1 and false (the defaults): the band's measured width, the output byte for byte as before.
+    float connectionWidth[2] = {1.0f, 1.0f};   // the strip's half width times this (1 .. 2)
+    bool connectionLanes[2] = {false, false};  // two strips with a gap between them, together as wide as the one strip
+    // Ticket 0979: the rubble pictures' silhouettes (RubbleSilhouettes, below), read from the player's albedo at load; null:
+    // the stamps drawn with the keep-outs alone (0892's look). Shared and never changed once made.
+    std::shared_ptr<const RubbleSilhouettes> rubble;
+    // Ticket 4936 (RoadClearance): the ground footprints of the models standing on plots (Clearance, below); null or
+    // empty: the layout byte for byte as without it. On a route plot (not a city) whose pieces come within the drawn half
+    // width + clearanceMargin of a footprint, the plot's pass point moves (at most clearanceMaxShift iso samples) to where
+    // they clear it, or come nearest to it. Styles Straight and Line only (the product's); the edges' middles never move, so
+    // a neighbour's half of each edge stays as it is.
+    std::shared_ptr<const Clearance> clearance;
+    float clearanceMargin = 1.0f;     // iso samples beyond the strip's drawn half width (0 .. 8)
+    float clearanceMaxShift = 22.0f;  // the farthest a pass point moves (iso samples, 2 .. 24; the edges' middles are 32 out)
+    // The moves found by earlier layOuts (ClearanceMemo, below): the same output, found again without the search. Null:
+    // none. Changed by layOut: one caller at a time (the producer's worker).
+    std::shared_ptr<ClearanceMemo> clearanceMemo;
+};
+
+// Ticket 0807: the two-lane look. Each lane is the band's strip (its three v rows) of kLaneHalf x the drawn half width,
+// centred kLaneCentre x the drawn half width either side of the centre line: the lanes' outer edges lie where the one
+// strip's edges lie, with a gap of 2 x (kLaneCentre - kLaneHalf) x the half width between them.
+const float kLaneHalf = 0.4f;
+const float kLaneCentre = 0.6f;
+// The half width (iso samples) a plot of band `b` is drawn with under `o`: bandLook(b).halfWidth, times
+// o.connectionWidth for the two connection bands. The outer edge also under connectionLanes.
+float drawnHalfWidth(Band b, const LayoutOptions& o);
+bool drawnLanes(Band b, const LayoutOptions& o);
+
+// One texture band: the three v rows (edge, centre, edge), the u span one texture repeat uses, the repeat's length along
+// the road and the half width of the strip (iso samples). Measured from the recorded route curves (roads.md 1).
+struct BandLook {
+    float v[3];
+    float u0, u1;          // the strip's u runs from u1 at a repeat's start to u0 at its end, as recorded
+    float repeat;          // samples per texture repeat
+    float halfWidth;
+};
+const BandLook& bandLook(Band b);
+// Ticket 0892: the band whose look a pillaged band's plot keeps where only the route matters (kBandRoadPillaged ->
+// kBandRoad, kBandRailPillaged -> kBandRail; every other band itself). The trees' cut (RoadFootprint) uses its width, so
+// a pillage neither shows nor hides trees.
+Band intactBand(Band b);
+// The pillaged band of a route band (kBandRoad, kBandRoadTrade -> kBandRoadPillaged; kBandRail, kBandRailTrade ->
+// kBandRailPillaged; the pillaged bands and kBandNone themselves).
+Band pillagedBand(Band b);
+inline bool isPillaged(Band b) { return b == kBandRoadPillaged || b == kBandRailPillaged; }
+
+// Ticket 0892: the rubble stamp of a pillaged band (roads.md 4k), measured from stock's pillaged route curves
+// (server/evidence/0892/pillagefit.py on the huge bundle 140930: 37 single-stamp records): one texture region, a broken
+// piece of road or track with a scorch, laid along the piece's centre line as one repeat of `length` x 2 `halfWidth`
+// (iso samples), u from u0 to u1 along the direction of travel, v from v1 on the left (+normal) to v0 on the right (as
+// stock: the region's v axis 90 degrees counter-clockwise from its u axis, not mirrored). Placed centred kRubbleInset
+// along the piece from each of its ends that lies at a hex edge (farther than kRubbleEdgeEnd from the plot's centre), or
+// once at the piece's middle when neither end does (a stub, a spur into a ring); a piece shorter than `length` takes it
+// over its whole length.
+// keepOut (2026-11-30, live review of the first version): uv rectangles inside the region that the stamp leaves out, so it
+// shows the rubble picture alone. The region's box also holds pieces of the neighbouring pictures (a bit of track in the
+// road's box, two dark bars and a bit of road in the railroad's) and, at its top edge, rows that a sampler blends with the
+// picture above; a full rectangle drew them as a lattice of thin lines beside the strip (stock lays the region with a
+// cut-out mesh that misses them). The stamp is a grid of cells whose lines include every keep-out edge; the cells inside
+// one are not drawn. Measured on the player's texture by server/evidence/0892/keepout.py (roads.md 4k).
+const int kRubbleKeepOutMax = 6;
+struct RubbleLook {
+    float u0, u1, v0, v1;
+    float length, halfWidth;
+    int keepOuts;
+    float keepOut[kRubbleKeepOutMax][4];   // u0, u1, v0, v1 each
+};
+// null for a band without rubble (every band but the two pillaged ones)
+const RubbleLook* rubbleLook(Band b);
+const float kRubbleInset = 10.5f;     // stock: the stamp's centre a median 21.5 iso samples from the plot's centre (the
+                                      // edge's middle is 32 away)
+const float kRubbleEdgeEnd = 24.0f;   // an end this far from the plot's centre or farther is at a hex edge
+
+// Ticket 0979: the rubble picture's silhouette, read from the player's albedo (kRouteTextures[0]) at load. The decal draws
+// its height map (t1) by the height texture's own weight, not by the albedo's alpha (terrain-decals.md 4.1: target 1 moves
+// the height by |2 t1.g - 1|), and the route height texture carries a pattern over the whole rubble box, also where the
+// albedo is clear: a stamp over the whole box drew it as a faint light patch with a thin outline (0892's open item). With a
+// silhouette the stamp draws only the cells where the albedo is opaque enough (and not in a keep-out). The cells are squares
+// of `cellTexels` texels of the top mip on the texture's own grid (multiples of cellTexels from texel 0); a cell is filled
+// when any of its texels inside the region's box has alpha >= alphaMin. Nothing of the texture is kept but these bits (D83:
+// read at run time from the player's install).
+struct RubbleSilhouette {
+    uint32_t cols = 0, rows = 0;
+    float su0 = 0, sv0 = 0;      // uv of the first cell's top left corner (at or before the region's u0, v0)
+    float sdu = 0, sdv = 0;      // a cell's size in uv
+    std::vector<uint8_t> fill;   // rows x cols, row major: 1 = drawn
+    std::vector<float> uLines, vLines;   // the cell edges inside the box where some row (column) changes fill: the grid lines
+    bool filled(float u, float v) const;   // the cell holding (u, v), clamped to the grid
+};
+struct RubbleSilhouettes {
+    RubbleSilhouette band[2];   // [0] the road's rubble region, [1] the railroad's (kRubble's order)
+    uint32_t width = 0, height = 0;   // the texture's top mip
+    std::string format;               // "DXT3", "DXT5", "DXT1", "A8R8G8B8", ... (for the log line)
+};
+// The defaults, from the offline study of 2026-11-30 (extras.md X3.15, bundle 140930's pillaged railroad at (95,26)): cells
+// of 4 texels with alpha >= 9 (any texel not clear) left a light corner and short outline bits, alpha >= 34 or 68 at 4
+// texels and alpha >= 9 at 2 texels short lines; 2 texels with alpha >= 68 showed none. The texels below 68 are the picture's
+// faint fringe (9-10 % of its alpha mass, drawn at under 27 % opacity), where the height map draws at full weight: they
+// are the patch.
+const uint32_t kRubbleCellTexels = 2;
+const uint8_t kRubbleAlphaMin = 68;     // 4 of BC2's 15 alpha steps
+// From the top mip's alpha (width x height bytes, row major): both regions' silhouettes. BadLayout on a size of 0, a
+// cell size of 0 or a texture smaller than 8 x 8.
+Status rubbleSilhouettesFromAlpha(const uint8_t* alpha, uint32_t width, uint32_t height, RubbleSilhouettes& out,
+                                  uint32_t cellTexels = kRubbleCellTexels, uint8_t alphaMin = kRubbleAlphaMin);
+// From a whole .dds file in memory: its top mip's alpha decoded on the CPU, then rubbleSilhouettesFromAlpha. Formats: the
+// legacy header's DXT1 (BC1, the 1-bit alpha), DXT2/DXT3 (BC2), DXT4/DXT5 (BC3), 32-bit RGB with an alpha mask; the DX10
+// header's BC1, BC2, BC3, R8G8B8A8 and B8G8R8A8 (UNORM or SRGB). Truncated, BadMagic, BadLayout or Unsupported otherwise
+// (the caller then draws the stamps with the keep-outs alone).
+Status rubbleSilhouettesFromDds(const uint8_t* data, size_t size, RubbleSilhouettes& out,
+                                uint32_t cellTexels = kRubbleCellTexels, uint8_t alphaMin = kRubbleAlphaMin);
+
+// The route curves' textures (albedo, height, spec), resolved by c5r::gamefs as the tap's names are.
+extern const char* const kRouteTextures[3];
+
+// ---- ticket 4936: RoadClearance's footprints ----
+// The ground footprints of the models that stand on plots (the server's producer makes them from the model tap's frames,
+// research/05-graphics-composition/extras.md X4b), per plot convex polygons in the iso frame, counter-clockwise. A footprint
+// belongs to the plot whose centre is nearest its model's anchor; its points lie around that plot's own centre (plotCentre,
+// never shifted by a wrap period). Two kinds: kHullModel (improvements and resources: the rule moves a pass point to keep
+// the strips off them) and kHullCity (city blocks and city pieces: never a reason to move, but a move may not take the
+// strips farther into them; the feed has no city mark, so city plots are left alone).
+enum HullKind : uint8_t { kHullModel = 0, kHullCity = 1 };
+struct Clearance {
+    uint32_t width = 0, height = 0;   // the map's (layOut refuses another map's)
+    std::vector<uint32_t> plots;      // the plots holding footprints, ascending, unique
+    std::vector<uint32_t> firstHull;  // per entry of plots: its first hull; plus one past the end (plots.size() + 1 entries)
+    std::vector<uint32_t> hullStart;  // per hull: its first point (pairs); plus one past the end (hulls() + 1 entries)
+    std::vector<uint8_t> hullKind;    // per hull: HullKind
+    std::vector<float> points;        // x, y pairs
+    size_t hulls() const { return hullStart.empty() ? 0 : hullStart.size() - 1; }
+    // the hulls of plot `plot`: [first, last) into hullStart; false when it holds none
+    bool hullsOf(uint32_t plot, uint32_t& first, uint32_t& last) const;
+    uint64_t hash() const;   // FNV-1a 64 over the size, the plots, the kinds and the points (equal tables, equal hashes)
+};
+const uint32_t kMaxClearanceHulls = 65536;
+const uint32_t kMaxHullPoints = 64;   // a hull with more points keeps every k-th (a slightly smaller polygon)
+struct FootprintIn {
+    uint32_t plot = 0;          // y * width + x
+    std::vector<float> points;  // x, y pairs (iso, around the plot's centre), any order: their convex hull is kept
+    uint8_t kind = kHullModel;  // HullKind
+};
+// The convex hull of n x / y pairs, counter-clockwise, without collinear points (fewer than 3 distinct points: those).
+void convexHull(const float* xy, size_t n, std::vector<float>& out);
+// A Clearance from footprints in any order: per footprint the convex hull of its points (fewer than 3 points, or an area
+// below 0.01: left out), sorted by plot and then by content, so the result is the same for every order of the input.
+// Errors (out empty): BadLayout (a size of 0 or above kMaxPlotsPerAxis, a plot outside the map, a point not finite, more
+// than kMaxClearanceHulls hulls).
+Status buildClearance(uint32_t width, uint32_t height, const std::vector<FootprintIn>& in, Clearance& out);
+// What the rule did in one layOut (RoadDecals::clearance).
+struct ClearanceStats {
+    uint32_t plots = 0;           // route plots laid out with a model footprint (kHullModel) on them or reaching in from a neighbour
+    uint32_t hit = 0;             // of those, the plots whose pieces (pass point unmoved) came within the half width + margin of one
+    uint32_t moved = 0;           // pass points moved
+    uint32_t unresolved = 0;      // hit plots still within it after the search (the nearest kept; e.g. a model on an edge's middle,
+                                  // or one that a move would only trade for city blocks)
+    uint32_t skippedCity = 0;     // city plots with footprints: left alone
+    uint32_t skippedStyle = 0;    // plots with footprints in a style the rule does not act in (the splines)
+    uint32_t candidates = 0;      // pass points tried
+    uint32_t memoHits = 0;        // plots whose move came from the memo (no search)
+    float maxShift = 0;           // the largest move (iso samples)
+};
+// Ticket 4936: the clearance rule's moves kept between layOuts. A plot's move is a pure function of its neighbourhood (its
+// index, band, city mark and edges, its neighbours' bands, the options that shape its pieces and the footprints near it), so
+// a key over exactly those finds a move made before, and the output is byte for byte the one a search would give. The
+// producer keeps one per load; a re-lay after new footprints then searches only the plots whose neighbourhood changed.
+struct ClearanceMemo {
+    struct Entry {
+        float sx = 0, sy = 0;   // the move
+        bool hit = false, unresolved = false;
+    };
+    std::unordered_map<uint64_t, Entry> moves;
+    size_t maxEntries = 65536;   // past it the memo starts empty again
+    uint64_t hits = 0, misses = 0, clears = 0;
+};
+
+struct RoadDecals {
+    std::vector<std::string> textures;          // kRouteTextures
+    std::vector<decal::Decal> decals;           // one per piece of a route plot (list order 0 .. n - 1)
+    std::vector<decal::DecalVertex> vertices;
+    std::vector<uint32_t> owner;                // per decal: its plot (y * width + x)
+    // the centre lines, for tests and the diagrams: per decal its piece's points (iso), ended by a NaN pair
+    std::vector<float> lines;
+    std::vector<uint32_t> lineStart;            // per decal: index into `lines` (pairs), plus one past the end
+    // ticket 4936: the plots whose pass point the clearance rule moved (ascending) and their moves (iso x, y pairs); what the
+    // rule did. Not part of the drawn output (roadChange and the decals do not read them).
+    std::vector<uint32_t> movedPlots;
+    std::vector<float> moves;
+    ClearanceStats clearance;
+    bool empty() const { return decals.empty(); }
+};
+
+// The pieces of every route plot as strip decals. `n` must be buildNetwork(m)'s. Plots whose band is kBandNone get none.
+Status layOut(const MapIn& m, const Network& n, const LayoutOptions& o, RoadDecals& out);
+
+// buildNetwork(m, net, o.connect) then layOut.
+Status produce(const MapIn& m, const LayoutOptions& o, Network& net, RoadDecals& out);
+
+// ---- the trees' cut mask (prepared for X3b, ticket 4934) ----
+// The cells of the forest's cut grid our pieces cover, as a c5r::forest::CutSource (the farm footprint's pattern,
+// c5r/farmfields/footprint.h): a cell (col, row) covers samples [2 col, 2 col + 2) x [2 row, 2 row + 2) (the cut rule of
+// c5r/forest/cut.h); it is set when its sample point (2 col, 2 row) lies within the strip's half width + `margin` (iso
+// samples) of a piece's centre line. The bit is kRoadFootprintBit [I: the bit the EXE's route stamps use is not known
+// yet; any of kCutTreeBits hides a tree]. Independent of the style: it reads the pieces layOut produced.
+const uint8_t kRoadFootprintBit = 0x02;
+class RoadFootprint : public forest::CutSource {
+public:
+    // Errors: BadLayout (the world rectangle not finite or empty, more than 16384 cells on an axis, a table of `r` of the
+    // wrong length, an owner outside the map). On an error the mask is empty. `o` (ticket 0807): the layout's options, for
+    // the drawn half width of connection plots (drawnHalfWidth); null: the band's measured width.
+    Status build(const MapIn& m, const RoadDecals& r, const float worldRect[4], float margin = 3.0f,
+                 const LayoutOptions* o = nullptr);
+    void setFrame(float ox, float oy) { ox_ = ox; oy_ = oy; }
+    uint8_t bitsAt(float worldX, float worldY) const override;
+    bool cell(int32_t col, int32_t row) const;
+    uint64_t generation() const override { return generation_; }
+    void setGeneration(uint64_t g) { generation_ = g; }
+    uint32_t width() const { return width_; }
+    uint32_t height() const { return height_; }
+    uint64_t cellsSet() const { return cellsSet_; }
+    uint64_t hash() const { return hash_; }   // FNV-1a 64 over the size and the bits (publish only when it moved)
+
+private:
+    uint32_t width_ = 0, height_ = 0, wordsPerRow_ = 0;
+    float ox_ = 0, oy_ = 0;
+    std::vector<uint64_t> bits_;
+    uint64_t cellsSet_ = 0, hash_ = 0, generation_ = 0;
+};
+
+// ---- joining the tap's set ----
+// A record of the tap's set is a route curve when its priority is 0.7 (+-1e-4) and its albedo's name contains
+// "roadsandrails" (any case): the only key at 0.7 (terrain-decals.md 2.2).
+bool isTapRouteCurve(const decal::DecalSet& set, const decal::Decal& d);
+
+struct ComposeStats {
+    uint32_t tapDecals = 0, tapRemoved = 0, roadDecals = 0, roadVertices = 0, namesAdded = 0;
+    bool walk = false;
+    uint32_t walkLarge = 0;
+    bool area = false;
+    uint32_t areaBitsSet = 0;
+};
+// A new set: the tap's decals in their order (its route curves left out when removeTapRoutes), then ours, list orders
+// after the tap's, the walk (the kept decals' ranks closed up; ours as AddDecal would index them: small when neither side
+// exceeds 256 samples, in the cell of the rectangle's centre, newest first) and the area block (ours mark their tiles)
+// carried. Empty `roads` with removeTapRoutes: the tap's set without route curves. Errors: BadLayout (a decal of ours with
+// a bad vertex run, texture index or rectangle outside the tap's world; an inconsistent walk).
+Status composeRoadSet(const decal::DecalSet& tap, bool removeTapRoutes, const RoadDecals& roads, decal::DecalSet& out,
+                      ComposeStats* stats = nullptr);
+
+// ---- changes ----
+// FNV-1a 64 of a decal's content (the tap reader's DecalContentHash rule: rectangle, priority, pass, the three names,
+// the vertex bytes).
+uint64_t contentHash(const decal::Decal& d, const std::vector<std::string>& names, const std::vector<decal::DecalVertex>& v);
+struct RoadChange {
+    std::vector<decal::DecalRect> rects;   // rectangles of decals in one production and not the other (by content)
+    std::vector<uint32_t> plots;           // their owner plots, sorted, unique
+};
+Status roadChange(const RoadDecals& before, const RoadDecals& after, RoadChange& out);
+
+// A whole-map check of the drawn centre lines (tests, the report): pieces of different plots that cross away from a
+// shared point, the largest turn between consecutive centre-line steps (degrees) and dead ends farther than `tol` from
+// their plot's (pass) centre.
+struct LineCheck {
+    uint32_t pieces = 0, crossings = 0, overshoots = 0;
+    float maxTurnDeg = 0;
+    float firstOvershoot[2] = {0, 0};   // iso point of the first overshoot (diagnosis)
+    uint32_t firstOvershootPlot = 0;
+    // the straight-first rule (second round), with the network given:
+    uint32_t abruptEnds = 0;    // a run that stops straight (its last 12 iso samples turn less than 10 degrees) at a plot
+                                // with one edge and a route neighbour the ring rule left out
+    uint32_t longCurves = 0;    // curved stretches (every step turning more than 0.75 degree per iso sample) longer than
+                                // curveMax
+    float maxCurve = 0;         // the longest curved stretch (iso samples)
+    float straightShare = 0;    // share of the centre lines' length that is straight
+};
+LineCheck checkLines(const MapIn& m, const RoadDecals& r, float tol = 1.0f, const Network* net = nullptr,
+                     float curveMax = 40.0f);
+
+// ---- bridges (ticket 0808, docs/extras/roads.md 4h) ----
+// With the layout on, the EXE still draws its own CPU-built road and rail bridge at each river crossing of ITS route
+// curves (Bridges.gr2's pieces bent along the crossing, the heading and the deck height in the vertices, the instance rows
+// a translation; landmark-renderer.md 8, city-renderer.md 13.11). These calls re-place such a bridge onto our road's
+// crossing of the same hex edge: the same mesh turned about z and moved in x / y, its height kept.
+
+// Where the drawn road crosses the edge between plot (x, y) and its neighbour in direction d: the point on the edge (iso,
+// around the unwrapped centre (cx, cy) of (x, y), the halfEdge rule both plots share) and the unit heading of the centre
+// line there, from (x, y) towards the neighbour. False when the network does not join the two plots (or d is off the map).
+bool edgeCrossing(const MapIn& m, const Network& n, const LayoutOptions& o, int x, int y, float cx, float cy, int d,
+                  float& isoX, float& isoY, float& dirX, float& dirY);
+
+// A bridge mesh's footprint in its model space: the centre of its extent along and across its long axis (x, y; z the mean)
+// and the unit long axis (the principal axis of the vertices' x / y; the span of the bridge). From the vertex buffer the
+// model layer holds: stride 20 (POSITION R16G16B16A16_FLOAT first) or 32 (POSITION R32G32B32_FLOAT first).
+struct BridgeFit {
+    float cx = 0, cy = 0, cz = 0;
+    float ax = 1, ay = 0;         // unit long axis (x >= 0, or y > 0 when x is 0)
+    float length = 0, width = 0;  // extent along and across the axis
+    uint32_t vertices = 0;
+};
+// Errors: BadLayout (no data, a stride not 20 or 32, bytes not a multiple of it, a non-finite position, a mesh without a
+// long axis: length not above width).
+Status fitBridgeMesh(const uint8_t* vb, size_t bytes, uint32_t stride, BridgeFit& out);
+
+enum class BridgeAction : uint8_t {
+    Keep = 0,   // not placeable: off the map, non-finite rows, a network of another map: drawn as is
+    Move = 1,   // our road crosses this edge: rowsOut places the mesh on our crossing, along our heading
+    Drop = 2,   // our layout does not join the two plots of this edge (no road at either end, so no bridge), or (ticket
+                // 0913) the deck's centre is farther than kBridgeEdgeReach from every edge middle and its two ends do not lie
+                // on two neighbouring plots: no crossing to put it on
+};
+// iso samples from an edge's middle (a hex edge is 36.9 long; adjacent middles 32 apart). Ticket 0913: a deck centred
+// farther than this from every edge middle (its centre inside a plot) is fitted by its deck ends instead: the two ends of
+// its long axis (BridgeFit's centre +- length / 2 along the axis) on two neighbouring plots name the edge (then Move or
+// Drop as above); otherwise it is dropped. Before 0913 such a deck was kept at the EXE's place, off our roads.
+const float kBridgeEdgeReach = 20.0f;
+struct BridgePlacement {
+    BridgeAction action = BridgeAction::Keep;
+    bool byEnds = false;            // ticket 0913: the centre was farther than kBridgeEdgeReach from every edge middle, so
+                                    // the edge (or the drop) came from the deck's two ends
+    uint32_t plot = 0;              // the edge's plot (the lower of the two plot*6+dir keys) and direction
+    uint8_t dir = 0;
+    uint64_t edgeKey = 0;           // plot * 6 + dir + 1 (0: no edge: Keep, or a Drop by the ends with no edge between them)
+    float edgeDist = 0;             // the bridge's centre from the edge's middle (iso samples; byEnds without an edge: from
+                                    // the nearest edge middle)
+    float shift = 0;                // Move: how far its centre moved (iso samples)
+    float turnDeg = 0;              // Move: the turn about z (degrees, -90 .. 90)
+    float deckScale = 1;            // Move (ticket 0807): the scale across our heading (a wider city connection: its drawn
+                                    // half width over the band's, the larger of the edge's two plots; 1 otherwise)
+    float rows[16] = {};            // Move: the new instance rows (row vectors: world = (x, y, z, 1) rows), else rowsIn
+};
+// rowsIn: the bridge's four instance rows as the tap holds them (row vectors; row 3 the origin); fit: fitBridgeMesh of its
+// vertex buffer; ox, oy: the field's frame (iso = world + (ox, oy), the cut grid's rule, c5r/forest/cut.h). The mesh's turn
+// is the smaller of the two that lay its axis on our heading (a bridge reads the same from either end).
+BridgePlacement placeBridge(const MapIn& m, const Network& n, const LayoutOptions& o, const float rowsIn[16],
+                            const BridgeFit& fit, float ox, float oy);
+
+}  // namespace roads
+}  // namespace extras
+}  // namespace c5r
