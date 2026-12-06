@@ -4877,11 +4877,101 @@ bool CvTacticalAI::FindParatroopersWithinStrikingDistance(CvPlot* pTarget, bool 
 
 	return m_CurrentMoveUnits.size()>0;
 }
+#if defined(VP64_SPEED_P3)
+// A5 (c5-64bit-patch ticket 4809, research/08-performance/speedup-p3-tactical.md section 4): a unit search with
+// MOVEFLAG_NO_EMBARK is skipped when the finder provably finds no path. For an eligible unit (below) the finder enters
+// only plots revealed to the unit's team (CvAStar.cpp PathValid: unrevealed plots are refused for AI non-explorers) on
+// which it needs no embarkation (canEnterTerrain with NO_EMBARK, or for a unit that can never embark, refuses those);
+// every other refusal only removes steps. So a path exists only if the unit's plot is connected to the camp or a plot
+// next to it through such plots. The fill below marks that set (a superset: seeds are the camp and its ring-1 plots,
+// whatever they are). Two threads: the set is a local of the call.
+#include "VP64SpeedP3.h"
+static bool VP64P3A5Eligible(const CvUnit* pUnit, int iFlags)
+{
+	if (pUnit->getDomainType() != DOMAIN_LAND)
+		return false;
+	if (pUnit->canMoveAllTerrain() || pUnit->IsEmbarkDeepWater() || pUnit->isConvertUnit() || pUnit->isCargo())
+		return false;
+	if (pUnit->isHuman(ISHUMAN_AI_UNITS) || pUnit->AI_getUnitAIType() == UNITAI_EXPLORE)
+		return false;
+	if (iFlags & CvUnit::MOVEFLAG_PRETEND_ALL_REVEALED)
+		return false;
+	if (!(iFlags & CvUnit::MOVEFLAG_NO_EMBARK) && pUnit->CanEverEmbark())
+		return false;
+	if (pUnit->plot()->needsEmbarkation(NULL))
+		return false;
+	return true;
+}
+// The unit finder also adds non-adjacent steps (UnitPathGetExtraChildren, CvAStar.cpp): airlift and sealift from a
+// city of the unit's team that CanAirlift()/CanSealift() (or a plot next to it), airlift from an improvement that
+// IsAllowsAirliftFrom, and whatever the lift GameEvents allow. Found on H turn 303 (2026-11-19, verify build): units
+// airlifted from an airport city to the camp's landmass. A5 skips nothing in a call where any of these is possible.
+static bool VP64P3A5LiftPossible(TeamTypes eTeam)
+{
+	if (MOD_EVENTS_AIRLIFT || MOD_EVENTS_SEALIFT || MOD_EVENTS_CITY_AIRLIFT || MOD_EVENTS_CITY_SEALIFT)
+		return true;
+	for (int iI = 0; iI < GC.getNumImprovementInfos(); iI++)
+	{
+		CvImprovementEntry* pkEntry = GC.getImprovementInfo((ImprovementTypes)iI);
+		if (pkEntry && pkEntry->IsAllowsAirliftFrom())
+			return true;
+	}
+	for (int iP = 0; iP < MAX_PLAYERS; iP++)
+	{
+		CvPlayer& kLoopPlayer = GET_PLAYER((PlayerTypes)iP);
+		if (!kLoopPlayer.isAlive() || kLoopPlayer.getTeam() != eTeam)
+			continue;
+		int iLoop = 0;
+		for (CvCity* pCity = kLoopPlayer.firstCity(&iLoop); pCity != NULL; pCity = kLoopPlayer.nextCity(&iLoop))
+			if (pCity->CanAirlift() || pCity->CanSealift())
+				return true;
+	}
+	return false;
+}
+static void VP64P3A5Fill(const CvPlot* pTarget, TeamTypes eTeam, std::vector<char>& vReach)
+{
+	CvMap& kMap = GC.getMap();
+	vReach.assign(kMap.numPlots(), 0);
+	std::vector<int> vOpen;
+	vReach[pTarget->GetPlotIndex()] = 1;
+	vOpen.push_back(pTarget->GetPlotIndex());
+	for (int iDir = 0; iDir < NUM_DIRECTION_TYPES; iDir++)
+	{
+		CvPlot* pSeed = plotDirection(pTarget->getX(), pTarget->getY(), (DirectionTypes)iDir);
+		if (pSeed && !vReach[pSeed->GetPlotIndex()])
+		{
+			vReach[pSeed->GetPlotIndex()] = 1;
+			vOpen.push_back(pSeed->GetPlotIndex());
+		}
+	}
+	while (!vOpen.empty())
+	{
+		CvPlot* pPlot = kMap.plotByIndexUnchecked(vOpen.back());
+		vOpen.pop_back();
+		for (int iDir = 0; iDir < NUM_DIRECTION_TYPES; iDir++)
+		{
+			CvPlot* pNext = plotDirection(pPlot->getX(), pPlot->getY(), (DirectionTypes)iDir);
+			if (!pNext || vReach[pNext->GetPlotIndex()])
+				continue;
+			if (!pNext->isRevealed(eTeam) || pNext->needsEmbarkation(NULL))
+				continue;
+			vReach[pNext->GetPlotIndex()] = 1;
+			vOpen.push_back(pNext->GetPlotIndex());
+		}
+	}
+}
+#endif
+#line 4880
 
 //find units for pillaging, plundering, blockading, etc
 bool CvTacticalAI::FindUnitsForHarassing(CvPlot* pTarget, int iNumTurnsAway, int iMinHitpoints, int iMaxHitpoints, DomainTypes eDomain, bool bMustHaveMovesLeft, bool bAllowEmbarkation, int iMaxNumUnits, bool bPlunderTradeRoute)
 {
 	m_CurrentMoveUnits.clear();
+#if defined(VP64_SPEED_P3)
+	std::vector<char> vVP64A5Reach; // A5: filled at the first eligible unit of this call
+	int iVP64A5Lift = -1; // A5: 1 when a lift move is possible for our team (then no skip), set at the first eligible unit
+#endif
+#line 4885
 	//need to convert turns to max path length here, zero turns away is also valid!
 	SPathFinderUserData data(m_pPlayer->GetID(), PT_ARMY_MIXED, NO_PLAYER, (iNumTurnsAway+1)*(eDomain==DOMAIN_LAND ? 3 : 5));
 	ReachablePlots relevantPlots = GC.GetStepFinder().GetPlotsInReach(pTarget, data);
@@ -4941,7 +5031,76 @@ bool CvTacticalAI::FindUnitsForHarassing(CvPlot* pTarget, int iNumTurnsAway, int
 			if (bMustHaveMovesLeft)
 				iFlags |= CvUnit::MOVEFLAG_TURN_END_IS_NEXT_TURN;
 
+#if defined(VP64_SPEED_P3)
+			bool bVP64A5Skip = false;
+			if (iVP64A5Lift < 0 && VP64P3A5Eligible(pLoopUnit, iFlags))
+				iVP64A5Lift = VP64P3A5LiftPossible(m_pPlayer->getTeam()) ? 1 : 0;
+			if (iVP64A5Lift == 0 && VP64P3A5Eligible(pLoopUnit, iFlags))
+			{
+				if (vVP64A5Reach.empty())
+					VP64P3A5Fill(pTarget, m_pPlayer->getTeam(), vVP64A5Reach);
+				bVP64A5Skip = !vVP64A5Reach[pLoopUnit->plot()->GetPlotIndex()];
+				VP64_P3_COUNT("P3_A5T", "FindUnitsForHarassing A5 test");
+#  if defined(VP64_SPEED_P3_SPOIL)
+				if (!bVP64A5Skip && VP64_SPEED_SPOIL_NOW("P3_A5", VP64_SPEED_P3_SPOIL))
+					bVP64A5Skip = true;
+#  endif
+#  if defined(VP64_SPEED_P3_SPOIL_EVERY)
+				if (!bVP64A5Skip && VP64_SPEED_SPOIL_EVERY("P3_A5", VP64_SPEED_P3_SPOIL_EVERY))
+					bVP64A5Skip = true;
+#  endif
+			}
+#  if !defined(VP64_SPEED_P3_VERIFY)
+			if (bVP64A5Skip)
+			{
+				VP64_P3_COUNT("P3_A5", "FindUnitsForHarassing A5 skip");
+				continue;
+			}
+#  endif
+#endif
+#line 4944
 			int iTurnsCalculated = pLoopUnit->TurnsToReachTarget(pTarget, iFlags, iNumTurnsAway);
+#if defined(VP64_SPEED_P3_VERIFY)
+			// the verify build searches anyway and plays the search: a skip must never meet a path within reach
+			if (bVP64A5Skip)
+				VP64_SPEED_CHECK_K("P3_A5", "FindUnitsForHarassing A5 skip vs search", 0, iTurnsCalculated <= iNumTurnsAway ? 1 : 0,
+					pLoopUnit->GetID(), pTarget->GetPlotIndex(), iFlags, iTurnsCalculated);
+#  if defined(VP64_SPEED_P3_DIAG)
+			// diagnosis of a wrong skip: the path the finder found, plot by plot, with what the fill saw there
+			if (bVP64A5Skip && iTurnsCalculated <= iNumTurnsAway)
+			{
+				static FILE* s_pDiag = NULL;
+				if (!s_pDiag)
+				{
+					char szPath[1024];
+					const char* szDir = getenv("VP64_SPEED_DIR");
+					_snprintf_s(szPath, sizeof(szPath), _TRUNCATE, "%s%sVP64P3A5Diag.csv", szDir ? szDir : "", szDir ? "\\" : "");
+					if (fopen_s(&s_pDiag, szPath, "w") != 0)
+						s_pDiag = NULL;
+					if (s_pDiag)
+						fprintf(s_pDiag, "turn,unit,unit_type,unitai,camp,step,x,y,plot,in_fill,revealed,water,ice,walkwater,needs_embark_null,needs_embark_unit,native,city,turns\n");
+				}
+				SPathFinderUserData kData(pLoopUnit, iFlags, iNumTurnsAway);
+				SPath kPath = GC.GetPathFinder().GetPath(pLoopUnit->getX(), pLoopUnit->getY(), pTarget->getX(), pTarget->getY(), kData);
+				for (int iStep = 0; s_pDiag && iStep < kPath.length(); iStep++)
+				{
+					CvPlot* pStep = kPath.get(iStep);
+					if (!pStep)
+						continue;
+					fprintf(s_pDiag, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n", GC.getGame().getGameTurn(),
+						pLoopUnit->GetID(), (int)pLoopUnit->getUnitType(), (int)pLoopUnit->AI_getUnitAIType(), pTarget->GetPlotIndex(),
+						iStep, pStep->getX(), pStep->getY(), pStep->GetPlotIndex(), (int)vVP64A5Reach[pStep->GetPlotIndex()],
+						pStep->isRevealed(m_pPlayer->getTeam()) ? 1 : 0, pStep->isWater() ? 1 : 0, pStep->isIce() ? 1 : 0,
+						pStep->IsAllowsWalkWater() ? 1 : 0, pStep->needsEmbarkation(NULL) ? 1 : 0,
+						pStep->needsEmbarkation(pLoopUnit) ? 1 : 0, pLoopUnit->isNativeDomain(pStep) ? 1 : 0, pStep->isCity() ? 1 : 0,
+						iTurnsCalculated);
+				}
+				if (s_pDiag)
+					fflush(s_pDiag);
+			}
+#  endif
+#endif
+#line 4945
 			if (iTurnsCalculated <= iNumTurnsAway)
 			{
 				CvTacticalUnit unit(pLoopUnit->GetID());
@@ -13045,12 +13204,86 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 	return true;
 }
 
+#if defined(VP64_SPEED_P3)
+// MB2 (c5-64bit-patch ticket 4809, research/08-performance/speedup-p3-tactical.md section 2): a hard reset (the
+// simulating player changed) keeps the pools' buffers as a soft reset does, unless the tactical pool's kept capacity
+// passes the cap; then it wipes as the pin does. Exact: every slot is re-initialised before it is read (initFromScratch
+// clears, initFromParent inherits, STacticalAssignment::init clears), so only capacity is kept, never contents read.
+// Two threads: the decision flag and the row file are written only here, inside FindBestUnitAssignments (game core).
+// The cap, VP64_SPEED_P3_MB2_CAP_MB (MiB, default 16), is read in VP64SpeedP3.h; the row file VP64P3Mb2.csv and
+// the counters only in a statistics build (VP64_SPEED_P3_STATS_ON there).
+#include "VP64SpeedP3.h"
+static bool s_bVP64P3Mb2Kept = false; // set by the tactical pool's hard reset, read by the two that follow it
+template<typename T> static size_t VP64P3Bytes(const vector<T>& v) { return v.capacity() * sizeof(T); }
+static size_t VP64P3Bytes(const map<int, short>& m) { return m.size() * 48; }
+static size_t VP64P3Bytes(const SUnitIDValueContainer& c) { return VP64P3Bytes(c.m_aExtraStorage); }
+#if VP64_SPEED_P3_STATS_ON
+static void VP64P3Mb2Row(int iPlayer, size_t nBytes, bool bKept)
+{
+	static FILE* s_pFile = NULL;
+	static bool s_bTried = false;
+	if (!s_bTried)
+	{
+		s_bTried = true;
+		char szPath[1024];
+		const char* szDir = getenv("VP64_SPEED_DIR");
+		if (szDir && szDir[0])
+			_snprintf_s(szPath, sizeof(szPath), _TRUNCATE, "%s\\VP64P3Mb2.csv", szDir);
+		else
+			_snprintf_s(szPath, sizeof(szPath), _TRUNCATE, "VP64P3Mb2.csv");
+		if (fopen_s(&s_pFile, szPath, "w") == 0 && s_pFile)
+			fprintf(s_pFile, "turn,prev_player,kept_bytes,action\n");
+		else
+			s_pFile = NULL;
+	}
+	if (s_pFile)
+	{
+		fprintf(s_pFile, "%d,%d,%llu,%s\n", ::vp64speed::Turn(), iPlayer, (unsigned long long)nBytes, bKept ? "kept" : "wiped");
+		fflush(s_pFile);
+	}
+}
+#endif
+size_t CvTactPosStorage::vp64KeptBytes() const
+{
+	size_t n = 0;
+	for (int i = 0; i < iSize; i++)
+	{
+		const CvTacticalPosition& p = aPositions[i];
+		n += VP64P3Bytes(p.plotScores.localData) + VP64P3Bytes(p.assignedMoves.localData);
+		n += VP64P3Bytes(p.freedPlots.localData) + VP64P3Bytes(p.availableUnits.localData);
+		n += VP64P3Bytes(p.notQuiteFinishedUnits.localData) + VP64P3Bytes(p.finishedUnits.localData);
+		n += VP64P3Bytes(p.tactPlotLookup.localData) + VP64P3Bytes(p.tactPlots.localData);
+		n += VP64P3Bytes(p.enemyPlots.localData) + VP64P3Bytes(p.unitDamageDealt.localData);
+		n += VP64P3Bytes(p.childPositions);
+	}
+	for (size_t i = 0; i < spareTactPlots.size(); i++)
+		n += VP64P3Bytes(spareTactPlots[i]);
+	for (size_t i = 0; i < spareUnitLists.size(); i++)
+		n += VP64P3Bytes(spareUnitLists[i]);
+	return n;
+}
+#endif
+#line 13040
 void CvTactPosStorage::reset(bool bHard)
 { 
 	//this is normally enough
 	iCount = 0; 
 	attackCache.clear(); 
 	dangerCache.clear();
+#if defined(VP64_SPEED_P3)
+	if (bHard)
+	{
+		const size_t nKept = vp64KeptBytes();
+		s_bVP64P3Mb2Kept = nKept <= (size_t)(VP64P3_MB2_CAP_MIB) * 1024u * 1024u;
+#  if VP64_SPEED_P3_STATS_ON
+		VP64P3Mb2Row((int)eLastTactSimPlayer, nKept, s_bVP64P3Mb2Kept);
+		VP64_P3_COUNT(s_bVP64P3Mb2Kept ? "P3_MB2" : "P3_MB2W", "CvTactPosStorage::reset");
+#  endif
+		if (s_bVP64P3Mb2Kept)
+			bHard = false;
+	}
+#endif
+#line 13046
 
 	//in a hard reset we recreate all stl containers from scratch
 	//because their capacity tends to increase over time otherwise
@@ -13074,6 +13307,11 @@ void CvSupportPosStorage::reset(bool bHard)
 {
 	//this is normally enough
 	iCount = 0;
+#if defined(VP64_SPEED_P3)
+	if (bHard && s_bVP64P3Mb2Kept)
+		bHard = false;
+#endif
+#line 13069
 
 	//in a hard reset we recreate all stl containers from scratch
 	//because their capacity tends to increase over time otherwise
@@ -13093,6 +13331,12 @@ void CvTactAssignmentStorage::reset(bool bHard)
 {
 	//this is normally enough
 	iCount = 0;
+#if defined(VP64_SPEED_P3)
+	if (bHard && s_bVP64P3Mb2Kept)
+		bHard = false;
+	s_bVP64P3Mb2Kept = false;
+#endif
+#line 13088
 
 	//in a hard reset we recreate all stl containers from scratch
 	//because their capacity tends to increase over time otherwise
