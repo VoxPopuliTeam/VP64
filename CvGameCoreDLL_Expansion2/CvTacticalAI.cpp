@@ -6025,11 +6025,11 @@ int TacticalAIHelpers::GetPlotDistanceToTarget(int iPlotIndex, DomainTypes eDoma
 		VP64_P3_COUNT("P3_TA2", "GetPlotDistanceToTarget dense read");
 #  if defined(VP64_SPEED_P3_SPOIL)
 		if (VP64_SPEED_SPOIL_NOW("P3_TA2", VP64_SPEED_P3_SPOIL))
-			iFast += 1;
+			iFast ^= 1; // wrong for every value, INT_MAX included (no overflow)
 #  endif
 #  if defined(VP64_SPEED_P3_SPOIL_EVERY)
 		if (VP64_SPEED_SPOIL_EVERY("P3_TA2", VP64_SPEED_P3_SPOIL_EVERY))
-			iFast += 1;
+			iFast ^= 1;
 #  endif
 #  if defined(VP64_SPEED_P3_VERIFY)
 		const int iOrig = VP64P3Ta2Orig(iPlotIndex, eDomain);
