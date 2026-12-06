@@ -382,6 +382,29 @@ static char g_capStageNote[96];             // ticket 0925: a CONFIG ERROR line 
 static bool g_copyMove;
 static uint32_t g_readSpin;
 static volatile LONG g_copyMoves, g_skinPendReads;
+// ticket 5234 (fork #52, an AMD one-frame flicker; research/05-graphics-composition/unit-draw-filter.md section 8), the TEST
+// ONLY key model_palette_route: how the skinned draws' bone palette (the buffer bound at VS t27) is captured.
+//   staging (unset, the default) = as every other DYNAMIC buffer: 0719's cached map (and 0925's route (b) for its tail);
+//   direct = the palette's maps are the EXE's own: no staging is handed out and nothing is written into the driver's memory
+//            (the GPU gets exactly the bytes the EXE wrote); the copy reads the mapped memory at Unmap (0878's read);
+//   exe    = skinned draws are not tapped: never dropped, no record (the EXE draws every animated model, the server none),
+//            and the palette never enters the interest table (its maps untouched, nothing copied).
+// Ticket 5234 v3 (unit-draw-filter.md 8.7): two more cells of the square "who draws an animated model" (the default: the
+// server only; exe: the EXE only), to tell an EXE-side cause from a server-side one on the reporter's card:
+//   drop_only = skinned draws are not tapped: one the set drops is still dropped (after the bound shaders' read-back, as
+//            every drop), none is recorded: nobody draws it (no hold either);
+//   both   = a skinned draw the set drops is passed AND recorded HELD: the EXE and the server both draw it.
+// The draws, the drops and the records of every other class are unchanged. Counters (pal_direct_maps, pal_exe,
+// pal_drop_only, pal_both) in a "modelfilter palette totals:" line, only while the key is set.
+enum { PAL_STAGING = 0, PAL_DIRECT = 1, PAL_EXE = 2, PAL_DROP_ONLY = 3, PAL_BOTH = 4 };
+static int g_palRoute;
+static char g_palRouteNote[176];            // a CONFIG ERROR line for a bad value (logged at the first Present)
+static volatile LONG g_palDirectMaps, g_palExe;
+static volatile LONG g_palDropOnly, g_palBoth;   // ticket 5234 v3: skinned draws dropped unrecorded; passed and recorded HELD
+// ticket 5234 (unit-draw-filter.md 8.2a): deferred skinned draws whose ids and palette come from different contexts' copies:
+// mixed_ids = ids this context's own, palette the immediate context's (resolved with the draw's own ids); mixed_pal = ids the
+// immediate context's, palette this context's own (passed). Logged ("modelfilter skinned totals:") once either is above 0.
+static volatile LONG g_skinMixedIds, g_skinMixedPal;
 static volatile LONG g_mActive;            // any of the three
 static uint32_t g_filterState2 = 0xFFFFFFFFu;
 static volatile LONGLONG g_mDrawQpc, g_mPubQpc;   // the tap's time in the draws and in the publication
@@ -621,6 +644,13 @@ static BOOL CALLBACK InitOnce(PINIT_ONCE, PVOID, PVOID*)
 	if (!wcscmp(v, L"0")) g_capStage = 0;
 	else if (!v[0] || !wcscmp(v, L"1")) g_capStage = 1;   // ticket 0980 (D340): unset = 1, as the options file's default
 	else { g_capStage = 1; _snprintf_s(g_capStageNote, _TRUNCATE, "CONFIG ERROR model_capture_staging='%ls' (0 or 1): 1", v); }
+	ReadKey(L"model_palette_route", v, 64);   // ticket 5234 (TEST ONLY, see g_palRoute)
+	if (!v[0] || !_wcsicmp(v, L"staging")) g_palRoute = PAL_STAGING;
+	else if (!_wcsicmp(v, L"direct")) g_palRoute = PAL_DIRECT;
+	else if (!_wcsicmp(v, L"exe")) g_palRoute = PAL_EXE;
+	else if (!_wcsicmp(v, L"drop_only")) g_palRoute = PAL_DROP_ONLY;   // ticket 5234 v3
+	else if (!_wcsicmp(v, L"both")) g_palRoute = PAL_BOTH;
+	else { g_palRoute = PAL_STAGING; _snprintf_s(g_palRouteNote, _TRUNCATE, "CONFIG ERROR model_palette_route='%ls' (staging, direct, exe, drop_only or both): staging", v); }
 	ReadKey(L"unit_filter_table", v, MAX_PATH);
 	if (v[0])
 	{
@@ -1097,7 +1127,8 @@ static void OnResourceWritten(ID3D11Resource* r)
 // Unmap copies [0, need + need/4 + 1 KB) of the buffer, at most its size (live load 1, 2026-11-18: copying whole
 // buffers read about 440 KB of upload memory per frame at about 158 MB/s, 2.8 ms per frame). A draw past the copy passes
 // (no_shadow) and raises the mark for the next frame: never a drop without its record.
-struct Interest { void* volatile res; uint32_t bytes; volatile LONG need; };
+// pal (ticket 5234): a skinned draw bound this buffer at VS t27 (model_palette_route=direct leaves its maps to the EXE)
+struct Interest { void* volatile res; uint32_t bytes; volatile LONG need; volatile LONG pal; };
 static const unsigned kInterest = 256;
 static Interest g_int[kInterest];
 static volatile LONG g_nInt, g_intFull;
@@ -1153,6 +1184,29 @@ static void InterestNeed(const void* res, uint32_t end)
 		}
 		if (!o) return;
 	}
+}
+
+// ticket 5234: mark res as a skinned draw's palette (VS t27), and ask whether it is one; an entry is never removed, so a
+// mark stays with the buffer's address (as its bytes and mark do)
+static void InterestMarkPal(const void* res)
+{
+	if (!res) return;
+	for (unsigned i = PtrHash8(res, kInterest - 1), k = 0; k < kInterest; ++k, i = (i + 1) & (kInterest - 1))
+	{
+		void* o = g_int[i].res;
+		if (o == res) { if (!g_int[i].pal) InterlockedExchange(&g_int[i].pal, 1); return; }
+		if (!o) return;
+	}
+}
+static bool InterestIsPal(const void* res)
+{
+	for (unsigned i = PtrHash8(res, kInterest - 1), k = 0; k < kInterest; ++k, i = (i + 1) & (kInterest - 1))
+	{
+		void* o = g_int[i].res;
+		if (o == res) return g_int[i].pal != 0;
+		if (!o) return false;
+	}
+	return false;
 }
 
 static void InterestAdd(void* res, uint32_t bytes)
@@ -1450,7 +1504,10 @@ static void OnMap(ID3D11DeviceContext* c, ID3D11Resource* r, D3D11_MAP type, D3D
 	if (at->res == r && at->real) InterlockedDecrement(&g_cachedOpen);   // mapped again without an Unmap: the older one is gone
 	at->res = r; at->data = data; at->bytes = bytes; at->real = nullptr; at->size = 0; at->sh = nullptr; at->need = need; at->whole = 0;
 	if (type != D3D11_MAP_WRITE_DISCARD) InterlockedIncrement(&g_mapNoover);   // ticket 0925
-	if (g_mapCache && type == D3D11_MAP_WRITE_DISCARD)
+	// ticket 5234, model_palette_route=direct (TEST ONLY): a palette's map is the EXE's own (the direct path below)
+	const bool palDirect = g_palRoute == PAL_DIRECT && InterestIsPal(r);
+	if (palDirect) InterlockedIncrement(&g_palDirectMaps);
+	if (g_mapCache && type == D3D11_MAP_WRITE_DISCARD && !palDirect)
 	{
 		bool cb = false;
 		const uint32_t size = CacheableBytes(r, cb);
@@ -1727,7 +1784,9 @@ static void OnUnmap(ID3D11DeviceContext* c, ID3D11Resource* r)
 }
 
 // ---- the records: one list per deferred context while it records, one per command list, the frame's ----
-enum { MREF_COPY = 0, MREF_PALETTE = 1 };
+// MREF_PALETTE_OWNIDS (ticket 5234): the ids were read at the draw from the deferred context's own copy and wait in the first 4
+// bytes of each instance's block of rows; only the palette is the immediate context's
+enum { MREF_COPY = 0, MREF_PALETTE = 1, MREF_PALETTE_OWNIDS = 2 };
 struct MRef { uint32_t kind, row, srcOff, bytes; void* res; void* res2; uint32_t count, first; };   // filled at placement
 struct MList
 {
@@ -2386,6 +2445,18 @@ static __declspec(noinline) bool PendingIds(const Shadow* sh, uint32_t off, uint
 	return ok;
 }
 
+// before a drop the bound shaders are read back (the units' rule: a stale track may pass a draw, never drop one)
+static bool BoundShadersTracked(ID3D11DeviceContext* c, const UfCtx* s)
+{
+	ID3D11PixelShader* bps = nullptr; ID3D11VertexShader* bvs = nullptr;
+	c->PSGetShader(&bps, nullptr, nullptr);
+	c->VSGetShader(&bvs, nullptr, nullptr);
+	const bool same = bps && bvs && MarkLookup(bps) == s->ps && MarkLookup(bvs) == s->vs;
+	if (bps) bps->Release();
+	if (bvs) bvs->Release();
+	return same;
+}
+
 static bool ModelDraw(ID3D11DeviceContext* c, UfCtx* s, const UfDrawArgs& a, uint8_t cls)
 {
 	const LONG dropBits = g_mDropBits, tapBits = g_mTapBits, tapAll = g_mTapAll;
@@ -2496,6 +2567,20 @@ static bool ModelDraw(ID3D11DeviceContext* c, UfCtx* s, const UfDrawArgs& a, uin
 		if (latched && !inSet) s->mc[unhashed ? MC_UNHASHED : MC_NOTINSET]++;
 		else if (!bit && (dropBits & anyBit)) s->mc[unhashed ? MC_UNHASHED : MC_NOTINSET]++;
 		if (!wantTap) break;
+		// ticket 5234, model_palette_route=exe (TEST ONLY): a skinned draw is not tapped (passed, no record; its palette never
+		// enters the interest table); counted as incomplete for the landmark box (IncompleteSinceLast)
+		if (cls == VPMODEL_CLASS_SKINNED && g_palRoute == PAL_EXE) { InterlockedIncrement(&g_palExe); wantDrop = false; break; }
+		// ticket 5234 v3, model_palette_route=drop_only (TEST ONLY): a skinned draw is not tapped (no record: the server never
+		// draws it, no hold); one the set drops is still dropped once the bound shaders are read back. Counted (pal_drop_only)
+		// and as incomplete for the landmark box, as exe's
+		if (cls == VPMODEL_CLASS_SKINNED && g_palRoute == PAL_DROP_ONLY)
+		{
+			InterlockedIncrement(&g_palDropOnly);
+			if (wantDrop && !BoundShadersTracked(c, s)) { s->mc[MC_MISMATCH]++; wantDrop = false; }
+			if (wantDrop) { s->mc[MC_DROP_C + bi]++; drop = true; }
+			wantDrop = false;
+			break;
+		}
 		// 4. the record: its rows and constants must all be available (now, or at placement), else the draw passes
 		MList* l = s->deferred == 1 ? s->list : g_immList;
 		if (!l) { l = ListNew(); if (!l) { s->mc[MC_NOMEM]++; wantDrop = false; break; } if (s->deferred == 1) s->list = l; else g_immList = l; }
@@ -2531,6 +2616,7 @@ static bool ModelDraw(ID3D11DeviceContext* c, UfCtx* s, const UfDrawArgs& a, uin
 					palRes = g.t27res; palFirst = vd.Buffer.FirstElement;
 					ID3D11Buffer* pb = nullptr;
 					if (SUCCEEDED(g.t27res->QueryInterface(__uuidof(ID3D11Buffer), (void**)&pb)) && pb) { InterestAdd(g.t27res, BufBytes(pb)); pb->Release(); }
+					InterestMarkPal(g.t27res);   // ticket 5234 (model_palette_route)
 				}
 			}
 		}
@@ -2568,6 +2654,11 @@ static bool ModelDraw(ID3D11DeviceContext* c, UfCtx* s, const UfDrawArgs& a, uin
 			palSh = SourceSh(s, palRes, 16, palPend);
 			if (!palSh || palEnd > palSh->bytes) complete = false;
 			else palSrc = palSh->data;
+			// Ticket 5234 (fork #52; research/05-graphics-composition/unit-draw-filter.md 8.2a): the ids pending (the immediate
+			// context's, known only at the list's ExecuteCommandList) and the palette this deferred context's own (its next
+			// Map may rewrite that copy before then): no copy holds this draw's pair, so it passes (no drop without an exact
+			// record, D242). The other mixed case (ids own, palette pending) is resolved below from the right copies.
+			if (complete && instPend && !palPend) { InterlockedIncrement(&g_skinMixedPal); complete = false; }
 		}
 		if (!complete)
 		{
@@ -2587,16 +2678,11 @@ static bool ModelDraw(ID3D11DeviceContext* c, UfCtx* s, const UfDrawArgs& a, uin
 		const int target = ListTarget(l, s->lastTarget);
 		if (target < 0) { s->mc[MC_BOUND]++; wantDrop = false; break; }
 		// 5. before a drop the bound shaders are read back (the units' rule: a stale track may pass a draw, never drop one)
-		if (wantDrop)
-		{
-			ID3D11PixelShader* bps = nullptr; ID3D11VertexShader* bvs = nullptr;
-			c->PSGetShader(&bps, nullptr, nullptr);
-			c->VSGetShader(&bvs, nullptr, nullptr);
-			const bool same = bps && bvs && MarkLookup(bps) == s->ps && MarkLookup(bvs) == s->vs;
-			if (bps) bps->Release();
-			if (bvs) bvs->Release();
-			if (!same) { s->mc[MC_MISMATCH]++; wantDrop = false; }
-		}
+		if (wantDrop && !BoundShadersTracked(c, s)) { s->mc[MC_MISMATCH]++; wantDrop = false; }
+		// ticket 5234 v3, model_palette_route=both (TEST ONLY): a skinned draw the set drops is passed and recorded HELD (the
+		// EXE and the server both draw it), counted (pal_both) and as held
+		if (wantDrop && cls == VPMODEL_CLASS_SKINNED && g_palRoute == PAL_BOTH)
+			{ InterlockedIncrement(&g_palBoth); wantDrop = false; held = true; s->mc[MC_HELD]++; }
 		// ticket 0788: the first frame a key is droppable its draw is held (passed, recorded HELD); see HoldSeenBefore
 		if (wantDrop && g_mHold && !HoldSeenBefore(VPModelHash64(&key, sizeof(key)))) { wantDrop = false; held = true; s->mc[MC_HELD]++; }
 		// the record
@@ -2628,9 +2714,19 @@ static bool ModelDraw(ID3D11DeviceContext* c, UfCtx* s, const UfDrawArgs& a, uin
 					}
 				}
 			}
+			else if (!instPend)
+			{
+				// ticket 5234: the ids this context's own copy (read now: only this thread writes it), the palette pending.
+				// Each instance's id waits in the first 4 bytes of its block of rows until the placement reads the palette
+				// (was: one MREF_PALETTE, whose ids came from the immediate context's copy: another list's or frame's ids)
+				InterlockedIncrement(&g_skinMixedIds);
+				for (uint32_t i = 0; i < inst; ++i) memcpy(l->r[l->nr + i * VPSHELL_MODELTAP_PALETTE_ROWS], instSrc + instOff + 4 * i, 4);
+				MRef& f = l->ref[l->nref++];
+				f.kind = MREF_PALETTE_OWNIDS; f.row = l->nr; f.srcOff = 0; f.bytes = 0; f.res = nullptr; f.res2 = palRes; f.count = inst; f.first = palFirst;
+			}
 			else
 			{
-				MRef& f = l->ref[l->nref++];   // the ids and the palette are read at placement
+				MRef& f = l->ref[l->nref++];   // the ids and the palette are read at placement (both pending: the immediate context's)
 				f.kind = MREF_PALETTE; f.row = l->nr; f.srcOff = instOff; f.bytes = 0; f.res = instRes; f.res2 = palRes; f.count = inst; f.first = palFirst;
 			}
 		}
@@ -2692,14 +2788,16 @@ static void ResolveRefs(MList* l)
 			continue;
 		}
 		const Shadow* pal = ShadowFind(f.res2, g_immCi);
+		const bool ownIds = f.kind == MREF_PALETTE_OWNIDS;   // ticket 5234
 		for (uint32_t k = 0; k < f.count; ++k)
 		{
 			float (*dst)[4] = &l->r[f.row + k * VPSHELL_MODELTAP_PALETTE_ROWS];
 			uint32_t id = 0;
-			const bool idOk = sh && sh->data && (uint64_t)f.srcOff + 4ull * (k + 1) <= sh->bytes;
-			if (idOk) memcpy(&id, sh->data + f.srcOff + 4 * k, 4);
+			const bool idOk = ownIds || (sh && sh->data && (uint64_t)f.srcOff + 4ull * (k + 1) <= sh->bytes);
+			if (ownIds) memcpy(&id, dst, 4);   // the id the draw read (ticket 5234)
+			else if (idOk) memcpy(&id, sh->data + f.srcOff + 4 * k, 4);
 			const uint64_t at = ((uint64_t)f.first + (uint64_t)VPSHELL_MODELTAP_PALETTE_ROWS * id) * 16;
-			if (idOk && g_mapCache == 2) VerifyRead(sh->data + f.srcOff + 4 * k, 4);   // ticket 0719, TEST ONLY
+			if (idOk && !ownIds && g_mapCache == 2) VerifyRead(sh->data + f.srcOff + 4 * k, 4);   // ticket 0719, TEST ONLY
 			if (idOk && pal && pal->data && at + VPSHELL_MODELTAP_PALETTE_ROWS * 16 <= pal->bytes)
 			{
 				memcpy(dst, pal->data + at, VPSHELL_MODELTAP_PALETTE_ROWS * 16);
@@ -3490,6 +3588,7 @@ static bool IncompleteSinceLast()
 		const volatile uint32_t* c = g_ctxs[i].mc;
 		sum += c[MC_NOSHADOW] + c[MC_BUDGET] + c[MC_NOMEM] + c[MC_MISMATCH] + c[MC_BOUND] + c[MC_CPU_NOGEOM];
 	}
+	sum += (uint32_t)g_palExe + (uint32_t)g_palDropOnly;   // ticket 5234: skinned draws untapped by model_palette_route=exe / drop_only
 	const bool moved = sum != g_incompleteSeen;
 	g_incompleteSeen = sum;
 	return moved;
@@ -4097,6 +4196,19 @@ void UnitFilter_OnPresent(const UnitFilterEnv& env)
 				                      "cached maps' tail is forwarded from the staging; nothing is read from the driver's memory there"
 				     : ": constant-buffer maps on write-combined/uncached memory get a cached staging forwarded whole, and the cached maps' "
 				       "tail is forwarded from the staging; nothing is read from the driver's memory there");
+			if (g_palRouteNote[0]) ULOG("model_filter: %s", g_palRouteNote);   // ticket 5234
+			if (g_palRoute == PAL_DIRECT)
+				ULOG("model_filter: model_palette_route=direct - TEST ONLY: the skinned draws' palette maps are the EXE's own (no staging, "
+				     "nothing written into the driver's memory); the copy reads the mapped memory at Unmap");
+			else if (g_palRoute == PAL_EXE)
+				ULOG("model_filter: model_palette_route=exe - TEST ONLY: skinned draws are not tapped (never dropped, no record: the EXE "
+				     "draws every animated model); their palette is not copied");
+			else if (g_palRoute == PAL_DROP_ONLY)   // ticket 5234 v3
+				ULOG("model_filter: model_palette_route=drop_only - TEST ONLY: skinned draws are not tapped (no record: the server never "
+				     "draws them); those the set drops are still dropped (nobody draws them)");
+			else if (g_palRoute == PAL_BOTH)
+				ULOG("model_filter: model_palette_route=both - TEST ONLY: skinned draws the set drops are passed and recorded HELD (the EXE "
+				     "and the server both draw them)");
 		if (g_geomTestFull || g_geomTestMaxBytes || g_geomTestChanged)
 			ULOG("model_filter: LOUD: model_geom_test=%s - TEST ONLY: the geometry section %s", g_geomTestFull ? "full" : g_geomTestChanged ? "changed" : "oversize",
 			     g_geomTestFull ? "never has room" : g_geomTestChanged ? "reads every copy as changed" : "refuses buffers over the test size");
@@ -4291,6 +4403,12 @@ static void ModelStatsLines(void (*log)(const char*, ...), double el, const UfSu
 	prev = c;
 	if (g_copyMove || g_readSpin)   // ticket 5221 (TEST ONLY keys set)
 		log("modelfilter race totals: skin_pend_reads=%ld copy_moves=%ld", g_skinPendReads, g_copyMoves);
+	if (g_skinMixedIds || g_skinMixedPal)   // ticket 5234
+		log("modelfilter skinned totals: mixed_ids=%ld mixed_pal=%ld", g_skinMixedIds, g_skinMixedPal);
+	if (g_palRoute != PAL_STAGING)   // ticket 5234 (TEST ONLY key set)
+		log("modelfilter palette totals: route=%s pal_direct_maps=%ld pal_exe=%ld pal_drop_only=%ld pal_both=%ld",
+		    g_palRoute == PAL_DIRECT ? "direct" : g_palRoute == PAL_EXE ? "exe" : g_palRoute == PAL_DROP_ONLY ? "drop_only" : "both",
+		    g_palDirectMaps, g_palExe, g_palDropOnly, g_palBoth);
 	// ticket 4879: the geometry section's totals (only once a CPU-built mesh was seen)
 	if (g_gWanted || g_geomOff)
 	{
