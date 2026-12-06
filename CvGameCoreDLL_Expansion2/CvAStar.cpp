@@ -44,6 +44,7 @@ static int VP64P5ArmyStepValidLand(const CvAStarNode* parent, const CvAStarNode*
 static int VP64P5ArmyStepValidWater(const CvAStarNode* parent, const CvAStarNode* node, const SPathFinderUserData& data, const CvAStar* finder);
 static int VP64P5ArmyStepValidMixed(const CvAStarNode* parent, const CvAStarNode* node, const SPathFinderUserData& data, const CvAStar* finder);
 static int VP64P5BuildRouteCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFinderUserData& data, CvAStar* finder);
+static bool VP64P5PF4Skip(const CvAStar* finder, const CvAStarNode* node, const CvAStarNode* check);
 #endif
 #line 29
 
@@ -656,12 +657,22 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 #line 625
 		if(udFunc(udValid, node, check, m_sData))
 		{
+#if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
+			// PF4: would LinkChild skip this child's cost (decided before the link changes anything)
+			const bool bVP64PF4 = udCost == PathCost && VP64P5PF4Skip(this, node, check);
+			const int iVP64KnownBefore = check->m_iKnownCost;
+#endif
+#line 627
 			NodeState result = LinkChild(node, check);
 #if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
 			// PF13: the stock test ran (and is played); a skipped child must not have been linked
 			if (bVP64Skip || (result == NS_VALID && udCost == VP64P5ArmyStepCost && VP64_P5_SPOIL("P5.PF13")))
 				VP64_SPEED_CHECK_K("P5.PF13", "CreateChildren", 0, result == NS_VALID ? 1 : 0, check->m_iX, check->m_iY,
 					node->m_iKnownCost, check->m_iKnownCost);
+			// PF4: the stock cost ran (and is played); a child whose cost the fast build skips must not have been linked
+			if (bVP64PF4 || (result == NS_VALID && udCost == PathCost && VP64_P5_SPOIL("P5.PF4")))
+				VP64_SPEED_CHECK_K("P5.PF4", "LinkChild", 0, result == NS_VALID ? 1 : 0, check->m_iX, check->m_iY,
+					node->m_iKnownCost, iVP64KnownBefore);
 #endif
 #line 628
 			
@@ -687,9 +698,10 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 	{
 		vector<pair<int, int>> extraChildren;
 		GetExtraChildren(node,extraChildren);
-#if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
-		// PF12 count (the item is not built before its numbers): the river children of the city-connection and
-		// build-route searches, and how many repeat an earlier entry of the same node's list
+#if defined(VP64_SPEED_P5)
+#  if defined(VP64_SPEED_P5_VERIFY)
+		// PF12 counts: the extra children of the city-connection and build-route searches (rivers, harbors), and how
+		// many repeat an earlier entry of the same node's list
 		if (udGetExtraChildrenFunc == CityConnectionLandGetExtraChildren || udGetExtraChildrenFunc == CityConnectionGetExtraChildren)
 		{
 			for (size_t iVP64 = 0; iVP64 < extraChildren.size(); iVP64++)
@@ -703,6 +715,12 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 					}
 			}
 		}
+#  endif
+		// PF12 (VP64SpeedP5.h): in a city-connection or build-route search a plot repeated in this list is not tested
+		// and linked again once it has a known cost (the repeat would be invalid again or NS_OBSOLETE); this list's stamp
+		const bool bVP64PF12 = !extraChildren.empty() && !g_bPathFinderLogging &&
+			(udGetExtraChildrenFunc == CityConnectionLandGetExtraChildren || udGetExtraChildrenFunc == CityConnectionGetExtraChildren);
+		const unsigned int uVP64Seen = bVP64PF12 ? VP64P5NextSeen() : 0;
 #endif
 #line 651
 		if (!extraChildren.empty())
@@ -736,16 +754,60 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 					continue;
 
 				UpdateNodeCacheData(check, pUnit, this); //does nothing if pUnit is null or the data is current
+#if defined(VP64_SPEED_P5)
+				// PF12: a repeat of a plot that has a known cost is skipped (the destination hit below still counts it)
+				bool bVP64Dup = false;
+				if (bVP64PF12)
+				{
+					VP64P5::PlotMemo& kVP64Seen = VP64P5Memo(check);
+					if (kVP64Seen.uSeen != uVP64Seen)
+						kVP64Seen.uSeen = uVP64Seen;
+					else if (check->m_iKnownCost > 0)
+						bVP64Dup = true;
+#  if defined(VP64_SPEED_P5_VERIFY)
+					else
+						VP64_SPEED_CHECK("P5.PF12k0", "CreateChildren", 0, 0);
+#  endif
+				}
+#  if defined(VP64_SPEED_P5_VERIFY)
+				const bool bVP64PF4 = udCost == PathCost && VP64P5PF4Skip(this, node, check);
+				const int iVP64KnownBefore = check->m_iKnownCost;
+				bool bVP64Linked = false;
+#  else
+				if (bVP64Dup || (bVP64PF12 && VP64_P5_SPOIL("P5.PF12")))
+				{
+					// the destination hit of the repeat, as below
+					if (IsPathDest(check->m_iX, check->m_iY))
+						m_iDestHitCount++;
+					continue;
+				}
+#  endif
+#endif
+#line 682
 
 				if (udFunc(udValid, node, check, m_sData))
 				{
 					NodeState result = LinkChild(node, check);
+#if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
+					bVP64Linked = result == NS_VALID;
+					if (bVP64PF4 || (result == NS_VALID && udCost == PathCost && VP64_P5_SPOIL("P5.PF4")))
+						VP64_SPEED_CHECK_K("P5.PF4", "LinkChild", 0, result == NS_VALID ? 1 : 0, check->m_iX, check->m_iY,
+							node->m_iKnownCost, iVP64KnownBefore);
+#endif
+#line 686
 
 					if (result == NS_VALID)
 						m_iProcessedNodes++;
 
 					LogNodeAction(node, m_iRounds, result);
 				}
+#if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
+				// PF12: the stock test ran (and is played); a repeat the fast build skips must not have been linked
+				if (bVP64Dup || (bVP64Linked && bVP64PF12 && VP64_P5_SPOIL("P5.PF12")))
+					VP64_SPEED_CHECK_K("P5.PF12", "CreateChildren", 0, bVP64Linked ? 1 : 0, check->m_iX, check->m_iY,
+						node->m_iX, node->m_iY);
+#endif
+#line 692
 
 				if (IsPathDest(check->m_iX, check->m_iY))
 					m_iDestHitCount++;
@@ -762,20 +824,41 @@ NodeState CvAStar::LinkChild(CvAStarNode* node, CvAStarNode* check)
 	if(node->m_iMoves == 0)
 		if (node->m_iTurns+1 >= m_sData.iMaxTurns) // path is getting too long ...
 			return NS_FORBIDDEN;
+#if defined(VP64_SPEED_P5)
+	// PF4 (VP64SpeedP5.h): a unit path child whose known cost is already at most this node's cannot be linked whatever
+	// the step cost (>= 0: NS_OBSOLETE below; < 0: NS_FORBIDDEN; neither changes anything), so PathCost is not called
+	// when the guards hold (VP64P5PF4Skip)
+#  if !defined(VP64_SPEED_P5_VERIFY)
+	if (udCost == PathCost && (VP64P5PF4Skip(this, node, check) || VP64_P5_SPOIL("P5.PF4")))
+		return NS_OBSOLETE;
+#  else
+	const bool bVP64PF4 = udCost == PathCost && VP64P5PF4Skip(this, node, check);
+	const bool bVP64DangerKnown = check->m_kCostCacheData.bEndTurnDangerKnown;
+#  endif
+#endif
+#line 708
 
 	//seems innocent, but is very important
 	int iKnownCost = udFunc(udCost, node, check, m_sData);
 #if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
-	// PF4 count (the item is not built before its numbers): unit path costs (PathCost) computed for a child that
-	// already has a known cost no higher than this node's (any step cost >= 0 leaves it NS_OBSOLETE), and every child
-	// the cost test below makes obsolete
+	// PF4: the unit path costs (PathCost) computed for a child that already has a known cost no higher than this
+	// node's (bound 0), those the danger guard keeps, every child the cost test below makes obsolete; for a skipped
+	// child the stock call must leave its danger cache as it was (the other write, the temp result, is checked where
+	// it is read: P5.PF4t)
 	if (udCost == PathCost)
 	{
 		VP64_SPEED_CHECK("P5.PF4calls", "LinkChild", 0, 0);
 		if (check->m_iKnownCost > 0 && check->m_iKnownCost <= node->m_iKnownCost)
+		{
 			VP64_SPEED_CHECK("P5.PF4bound0", "LinkChild", 0, 0);
+			if (!bVP64PF4 && !g_bPathFinderLogging)
+				VP64_SPEED_CHECK("P5.PF4guard", "LinkChild", 0, 0);
+		}
 		if (iKnownCost >= 0 && check->m_iKnownCost > 0 && iKnownCost + node->m_iKnownCost >= check->m_iKnownCost)
 			VP64_SPEED_CHECK("P5.PF4obsolete", "LinkChild", 0, 0);
+		if (bVP64PF4)
+			VP64_SPEED_CHECK_K("P5.PF4d", "LinkChild", bVP64DangerKnown ? 1 : 0, check->m_kCostCacheData.bEndTurnDangerKnown ? 1 : 0,
+				check->m_iX, check->m_iY, node->m_iKnownCost, check->m_iKnownCost);
 	}
 #endif
 #line 711
@@ -1625,6 +1708,12 @@ int PathCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFind
 	//important: store the remaining moves so we don't have to recalculate later (e.g. in PathAdd)
 	//can't write to node just yet, before we know whether this transition is good or not
 	finder->SetTempResult(iMovesLeft,iTurns);
+#if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
+	// PF4: which pair the temp result belongs to (checked where NodeAddedToPath reads it)
+	finder->VP64P5Data().pTempParent = parent;
+	finder->VP64P5Data().pTempNode = node;
+#endif
+#line 1535
 
 	//base cost. normalize by movement speed of the unit so that faster movement is cheaper.
 	//we want to optimize the number of turns for the path, not movement points spent!
@@ -1918,6 +2007,13 @@ void CvTwoLayerPathFinder::NodeAddedToPath(CvAStarNode* parent, CvAStarNode* nod
 	else
 	{
 		//these were already calculated in PathCost, don't do the work again
+#if defined(VP64_SPEED_P5) && defined(VP64_SPEED_P5_VERIFY)
+		// PF4: the temp result read here must come from the cost call on this same pair (a call the fast build skips
+		// never leads here)
+		VP64_SPEED_CHECK_K("P5.PF4t", "NodeAddedToPath", 1, (VP64P5Data().pTempParent == parent && VP64P5Data().pTempNode == node) ? 1 : 0,
+			node->m_iX, node->m_iY, (int)operation, 0);
+#endif
+#line 1811
 		node->m_iMoves = GetCachedMoveCount();
 		node->m_iTurns = GetCachedTurnCount();
 
@@ -4923,6 +5019,19 @@ static int VP64P5BuildRouteCost(const CvAStarNode* parent, const CvAStarNode* no
 #else
 	return iFast;
 #endif
+}
+
+// PF4: may LinkChild skip PathCost for this child (the caller has checked udCost == PathCost)? Bound 0: the child's
+// known cost is already at most the node's, so any step cost leaves it unlinked. Guards: the path log is off (it
+// records the returned state, NS_FORBIDDEN or NS_OBSOLETE), and PathCost would not fill the child's end-turn danger
+// lazily: PathEndTurnCost calls GetDanger only for an AI-controlled unit in a search with danger and only while the
+// child's danger is unknown (GetDanger can search again and fills a cache that later cost calls read).
+static bool VP64P5PF4Skip(const CvAStar* finder, const CvAStarNode* node, const CvAStarNode* check)
+{
+	if (check->m_iKnownCost <= 0 || check->m_iKnownCost > node->m_iKnownCost || g_bPathFinderLogging)
+		return false;
+	const UnitPathCacheData* pCacheData = reinterpret_cast<const UnitPathCacheData*>(finder->GetScratchBuffer());
+	return !pCacheData->isAIControl() || !pCacheData->doDanger() || check->m_kCostCacheData.bEndTurnDangerKnown;
 }
 #endif
 #line 4518

@@ -229,6 +229,17 @@ public:
 			m_kVP64P5.vMemo.assign(nCells, VP64P5::PlotMemo());
 		return m_kVP64P5.vMemo[(size_t)node->m_iX * (size_t)m_iRows + (size_t)node->m_iY];
 	}
+	// PF12: a fresh stamp for one extra-children list (0 is never a live stamp; on the wrap every memo's mark is cleared)
+	unsigned int VP64P5NextSeen() const
+	{
+		if (++m_kVP64P5.uSeenStamp == 0)
+		{
+			for (size_t i = 0; i < m_kVP64P5.vMemo.size(); i++)
+				m_kVP64P5.vMemo[i].uSeen = 0;
+			m_kVP64P5.uSeenStamp = 1;
+		}
+		return m_kVP64P5.uSeenStamp;
+	}
 	mutable VP64P5::FinderData m_kVP64P5;
 #endif
 #line 206

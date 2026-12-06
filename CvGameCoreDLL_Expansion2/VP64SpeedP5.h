@@ -23,6 +23,19 @@
 //   PF15 + TR5            CvPathFinder::GetMultiplePaths finds a closed node among the destinations by a per-plot
 //                         count stamped per call instead of a stable_sort and an equal_range per closed node; the count
 //                         keeps the stock list's multiplicity (one erase per match).
+//   PF4                   the unit path finder (PathCost): LinkChild does not compute the step cost of a child whose
+//                         known cost is already at most the parent's (bound 0: any cost >= 0 leaves it NS_OBSOLETE, a
+//                         negative one NS_FORBIDDEN; neither changes anything and the callers tell only NS_VALID apart).
+//                         Guards: PathCost would not fill the child's end-turn danger lazily (PathEndTurnCost ->
+//                         GetDanger, which can search again): skipped only for a unit the AI does not control, a search
+//                         without danger or a child whose danger is already known; not while the path log is on (it
+//                         records the returned state). PathCost's other write, SetTempResult, is read only by
+//                         NodeAddedToPath right after the cost call on the same pair, which a skipped call never is.
+//   PF12                  the city-connection and build-route searches: a plot repeated in one node's extra-children
+//                         list (rivers list a plot once per hex side and per river) is not tested and linked again when
+//                         it already has a known cost: the repeat would be NS_OBSOLETE (same cost, same node) or
+//                         invalid again (the validity reads only the two plots and the search's data); the destination
+//                         hit count is still counted per repeat, as with the repeats tested.
 // The memos are members of the finder object (CvAStar::m_kVP64P5) and live inside one search: no search lets go of the
 // game-core lock or raises a hook, so no other thread can see or change them while they are live.
 //
@@ -30,9 +43,12 @@
 //   VP64_SPEED_P5             the items above.
 //   VP64_SPEED_P5_VERIFY      every fast answer is computed next to the stock one, compared and counted per item
 //                             (VP64SpeedVerify.h, package names P5.PF1 ... P5.PF15); the stock answer is played, so the
-//                             game is the base's. Also counts for the two items that need numbers before they are built:
-//                             P5.PF4calls / P5.PF4bound0 / P5.PF4obsolete (unit path costs whose child cannot improve)
-//                             and P5.PF12children / P5.PF12dups (river children, duplicates within one node's list).
+//                             game is the base's. PF4: P5.PF4 (each skip: the child was not linked), P5.PF4d (its
+//                             danger cache unchanged by the stock call), P5.PF4t (every temp result read comes from the
+//                             cost call on the same pair); counts P5.PF4calls / P5.PF4bound0 / P5.PF4obsolete and
+//                             P5.PF4guard (bound 0 but refused by the danger guard). PF12: P5.PF12 (each skipped repeat:
+//                             not linked); counts P5.PF12children / P5.PF12dups and P5.PF12k0 (a repeat tested because
+//                             the plot has no known cost yet).
 //   VP64_SPEED_P5_SPOIL=n     negative control for the verify run: each item's n-th fast answer is made wrong.
 //   VP64_SPEED_P5_SPOIL_EVERY=n  negative control for the identity job: every n-th fast answer wrong, no verify.
 // Design, the census and the two-thread answers: research/08-performance/speedup-second-tier-plan.md section 8
@@ -55,6 +71,7 @@ namespace VP64P5
 		unsigned int uValidGen;
 		unsigned int uCostGen;
 		int iCost;
+		unsigned int uSeen; // PF12: the extra-children list (stamp of one CreateChildren call) that already holds this plot
 		unsigned char bValid;
 		unsigned char uFlags;
 	};
@@ -72,7 +89,10 @@ namespace VP64P5
 		std::vector<PlotMemo> vMemo;
 		std::vector<DestSlot> vDest;
 		unsigned int uDestStamp;
-		FinderData() : uDestStamp(0) {}
+		unsigned int uSeenStamp; // PF12: one more per extra-children list of a city-connection or build-route search
+		const void* pTempParent; // PF4, verify builds only: the node pair of the last PathCost call (its temp result)
+		const void* pTempNode;
+		FinderData() : uDestStamp(0), uSeenStamp(0), pTempParent(0), pTempNode(0) {}
 	};
 
 	// PF14: ArmyStepCost's per-plot part
