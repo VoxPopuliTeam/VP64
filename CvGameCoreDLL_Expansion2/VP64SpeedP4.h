@@ -32,6 +32,8 @@
 // n-th, stored fast result made wrong: a zone's friendly melee strength +1000, a new zone's plot count +1, a neighbour
 // list given the unknown zone 0); VP64_SPEED_P4_STATS (the coverage counters only). Counters and checks exist only in a
 // statistics build (STATS, VERIFY, SPOIL or SPOIL_EVERY); VP64_SPEED_P4 alone writes no file and takes no lock.
+// VP64_SPEED_P4_TEST_WRAPY (test only, with STATS): TA6's y-wrap row branch on every map (a superset of the rows on a
+// map that does not wrap in y; the game must stay the original's), for coverage where no y-wrapping map is at hand.
 // Counter rows in VP64SpeedTotals.csv (`checks` = the count): P4_TA4 strength passes, P4_TA4Z zones, P4_TA4U units
 // read once, P4_TA4P unit-zone pairs added, P4_TA6D distances computed for row candidates, P4_TA6X city-zone pairs the
 // rows never looked at; P4_TA5 zone builds, P4_TA5Z non-city zones flooded, P4_TA7 closest-city calls skipped;
@@ -273,7 +275,14 @@ struct VP64P4
 		// TA6: the city zones by the row of their city
 		const CvMap& kGrid = GC.getMap();
 		const int iH = kGrid.getGridHeight();
+#if defined(VP64_SPEED_P4_TEST_WRAPY)
+		// test only (ticket 5323 phase 2): the y-wrap row branch on any map. On a map that does not wrap in y it scans
+		// a superset of the rows (a wrapped row difference is never larger than the raw one, which bounds plotDistance
+		// from below), and every candidate still gets the original plotDistance and test: the result stays the same.
+		const bool bWrapY = true;
+#else
 		const bool bWrapY = kGrid.isWrapY();
+#endif
 		std::vector<int> vRowStart(iH + 1, 0);
 		for (int iZ = 0; iZ < nZones; iZ++)
 			if (vCityPlot[iZ])
