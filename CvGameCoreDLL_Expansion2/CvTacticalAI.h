@@ -946,6 +946,10 @@ public:
 
 	bool hasCoverFromOtherUnits(const CvTacticalPosition& currentPosition) const;
 
+#if defined(VP64_SPEED_P3_TA11_REC)
+	friend struct VP64P3Ta11; // TA11: a plot's complete image for the exact reuse key (CvTacticalAI.cpp)
+#endif
+#line 945
 protected:
 	const CvPlot* pPlot; //null if invalid
 	CvUnit* pFirstEnemyCombatUnit; //there may also be enemy cities without garrison!
@@ -1188,6 +1192,10 @@ struct SCoWField {
 
 class CvBasePosition
 {
+#if defined(VP64_SPEED_P3_TA11_REC)
+	friend struct VP64P3Ta11; // TA11: reads the fields its exact reuse key holds (CvTacticalAI.cpp)
+#endif
+#line 1171
 protected:
 	//for final sorting (does not include intermediate moves)
 #if defined(VP64_SPEED_P3)
@@ -1352,6 +1360,10 @@ public:
 
 class CvTacticalPosition : public CvBasePosition
 {
+#if defined(VP64_SPEED_P3_TA11_REC)
+	friend struct VP64P3Ta11; // TA11: reads the fields its exact reuse key holds (CvTacticalAI.cpp)
+#endif
+#line 1329
 protected:
 	//the positions we can reach by adding more moves
 	vector<CvTacticalPosition*> childPositions;

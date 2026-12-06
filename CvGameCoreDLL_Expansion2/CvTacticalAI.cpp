@@ -5988,6 +5988,420 @@ struct VP64P3Ta11Count
 	}
 };
 #  endif
+#  if defined(VP64_SPEED_P3_TA11_REC)
+// TA11: CvTacticalPosition::getPreferredAssignmentsForUnit's answer reused when every input repeats exactly
+// (research/08-performance/speedup-p3-tactical.md section 7.6).
+//
+// A call records what it reads besides the real game (units, plots, players and rules do not change inside one
+// simulation on the game-core thread): every tactical plot it looks up, on any position (its own and the temporary
+// next positions, which share its plots and differ only in damage); the plots next to a plot whose cover it tests
+// (CvTacticalPlot::hasCoverFromOtherUnits scans the plot list for neighbours: their tactical plots, one per plot
+// index, decide it); the unit's latest plot score (GetPrevPlotScore); the pillage assignments it asks about; the self
+// damage of each unit it heals; and, read whole, the position's scalars, its freed plots, its damage container, the
+// unit's safe-plot count and which reachable-plot and range-attack-plot lists the global lookups give (their entries
+// are added once and never changed or removed inside a simulation). A call that scans all our units (a great admiral's
+// fleet heal) is not kept.
+//
+// A later call of the same simulation with the same unit stats and count whose records all hold again repeats the first
+// call step by step, so it gives the same answer: every question it asks has the same answer, the attack and danger
+// caches included (they gain an entry only after a miss and lose none before the pools' reset, so each of the
+// repeat's cache questions is a hit with the value the first call used, and the repeat adds no entry). The reuse
+// therefore leaves the caches as the repeat would, writes the first call's assignment slots into the same number of
+// new slots in the same order (the pool ends where the repeat's would, with the same contents) and rebuilds both
+// candidate lists as pointers to the same slots with the same scores. No room in the pool: the call runs.
+//
+// The store keeps one entry per unit stats and count (the latest call's) and is emptied at every reset of the tactical
+// position pool, i.e. at the start of every simulation (FindBestUnitAssignments), with the caches and lookups whose
+// state the records name. Two threads: the store, the recorder and its plot marks are reached only from the
+// simulation, on the game-core thread; no ui-thread DLL call reaches them.
+//
+// Modes: on (VP64_SPEED_P3_TA11) replays; _VERIFY runs the original on every hit and compares it with the kept answer
+// field by field (P3_TA11V), the original is played; _SPOIL=<n> makes the n-th kept answer wrong before that compare;
+// _SPOIL_EVERY=<n> makes every n-th replayed answer wrong; _COUNT (statistics only, output unchanged) counts the exact
+// hits and checks each one against the original (P3_TA11X).
+struct VP64P3Ta11Rec
+{
+	std::vector<int> vPlots;                        // tactical plot indices looked up, each once, in first-read order
+	std::vector<std::pair<int, int> > vPrevScore;    // (unit id, GetPrevPlotScore's answer)
+	std::vector<std::pair<int, int> > vPillage;      // (plot index * 64 + assignment type, plotHasAssignmentOfType's answer)
+	std::vector<std::pair<int, int> > vHeal;         // (unit id, that unit's self damage as HealUnitsInPlot reads it)
+	bool bPoison;                                   // read something the records cannot hold: do not keep the answer
+	VP64P3Ta11Rec() : bPoison(false) {}
+	void clear() { vPlots.clear(); vPrevScore.clear(); vPillage.clear(); vHeal.clear(); bPoison = false; }
+};
+static VP64P3Ta11Rec* s_pVP64P3Ta11Rec = NULL;          // the recording call (none outside getPreferredAssignmentsForUnit)
+static std::vector<unsigned int> s_vVP64P3Ta11Seen;     // per map plot: the recording's mark when already recorded
+static unsigned int s_iVP64P3Ta11Mark = 0;
+static inline void VP64P3Ta11RecordPlot(int iPlotIndex)
+{
+	if (iPlotIndex >= 0 && (size_t)iPlotIndex < s_vVP64P3Ta11Seen.size())
+	{
+		if (s_vVP64P3Ta11Seen[iPlotIndex] == s_iVP64P3Ta11Mark)
+			return;
+		s_vVP64P3Ta11Seen[iPlotIndex] = s_iVP64P3Ta11Mark;
+	}
+	s_pVP64P3Ta11Rec->vPlots.push_back(iPlotIndex);
+}
+static inline void VP64P3Ta11RecordPair(std::vector<std::pair<int, int> >& v, int iKey, int iValue)
+{
+	for (size_t i = 0; i < v.size(); i++)
+		if (v[i].first == iKey)
+			return; // the same question inside one call has the same answer (nothing it reads changes in the call)
+	v.push_back(std::make_pair(iKey, iValue));
+}
+struct VP64P3Ta11Stats // a SUnitStats, every field
+{
+	int a[9];
+	const CvUnit* pUnit;
+	void set(const SUnitStats& u)
+	{
+		a[0] = u.iUnitID; a[1] = u.iPlotIndex; a[2] = u.iAttacksLeft; a[3] = u.iMovesLeft; a[4] = u.iImportanceScore;
+		a[5] = u.iSelfDamage; a[6] = u.iMaxMoves; a[7] = (int)u.eLastAssignment; a[8] = (int)u.eMoveStrategy;
+		pUnit = u.pUnit;
+	}
+	bool same(const VP64P3Ta11Stats& o) const { return memcmp(a, o.a, sizeof(a)) == 0 && pUnit == o.pUnit; }
+};
+enum { VP64P3_TA11_SCALARS = 17 };
+struct VP64P3Ta11Entry
+{
+	VP64P3Ta11Stats kUnit;
+	int nMax;
+	long long aScalars[VP64P3_TA11_SCALARS];
+	PlotIndexContainer vFreed;
+	SUnitIDValueContainer kDamage;
+	std::vector<int> vPlots;
+	std::vector<unsigned char> vImage;              // the plots' images in vPlots' order
+	std::vector<std::pair<int, int> > vPrevScore, vPillage, vHeal;
+	std::vector<STacticalAssignment> vSlots;        // every slot the call consumed, in order, as the call left it
+	std::vector<std::pair<int, int> > vMoves, vRanged; // the two lists: (slot number within vSlots, score)
+};
+typedef std::tr1::unordered_map<unsigned long long, VP64P3Ta11Entry> VP64P3Ta11Store;
+static VP64P3Ta11Store s_kVP64P3Ta11Store;
+static const size_t kVP64P3Ta11MaxEntries = 1024; // per simulation; a few dozen are used (keys repeat 93-97 %)
+static std::vector<unsigned char> s_vVP64P3Ta11Scratch;
+
+struct VP64P3Ta11 // friend of CvTacticalPlot, CvBasePosition and CvTacticalPosition (CvTacticalAI.h)
+{
+	static bool SameDamage(const SUnitIDValueContainer& x, const SUnitIDValueContainer& y)
+	{
+		if (x.m_bHasValue != y.m_bHasValue)
+			return false;
+		if (!x.m_bHasValue)
+			return true; // clear() and the constructor leave no extra storage; every lookup answers 0
+		return x.m_iUnitID == y.m_iUnitID && x.m_iValue == y.m_iValue && x.m_aExtraStorage == y.m_aExtraStorage;
+	}
+	static bool SameAssignment(const STacticalAssignment& x, const STacticalAssignment& y)
+	{
+		return x.eAssignmentType == y.eAssignmentType && x.iUnitID == y.iUnitID && x.iTotalScore == y.iTotalScore &&
+			x.iFromPlotIndex == y.iFromPlotIndex && x.iToPlotIndex == y.iToPlotIndex &&
+			x.iRemainingMoves == y.iRemainingMoves && x.eMoveType == y.eMoveType &&
+			SameDamage(x.unitDamage, y.unitDamage) && SameDamage(x.unitHealing, y.unitHealing) &&
+			x.iCityDamage == y.iCityDamage && x.iSelfDamage == y.iSelfDamage && x.iDamagedCityId == y.iDamagedCityId &&
+			x.GetPlotScore() == y.GetPlotScore() && x.GetBonusScore() == y.GetBonusScore() &&
+			x.GetDamageDelta() == y.GetDamageDelta() && x.GetOldPlotScore() == y.GetOldPlotScore();
+	}
+	// every field of a tactical plot (72 bytes on x64: a new field must be added here)
+	static void Image(const CvTacticalPlot* p, std::vector<unsigned char>& out)
+	{
+		static_assert(sizeof(CvTacticalPlot) == 72, "TA11: CvTacticalPlot changed; add the new field to its image");
+		const size_t o = out.size();
+		if (!p)
+		{
+			out.push_back(0);
+			return;
+		}
+		const size_t nUnits = p->vUnitsHere.size();
+		out.resize(o + 1 + 3 * sizeof(void*) + sizeof(int) + 24 + nUnits * 2 * sizeof(int));
+		unsigned char* b = &out[o];
+		*b++ = 1;
+		memcpy(b, &p->pPlot, sizeof(void*)); b += sizeof(void*);
+		memcpy(b, &p->pFirstEnemyCombatUnit, sizeof(void*)); b += sizeof(void*);
+		memcpy(b, &p->pSecondEnemyCombatUnit, sizeof(void*)); b += sizeof(void*);
+		const int iUnits = (int)nUnits;
+		memcpy(b, &iUnits, sizeof(int)); b += sizeof(int);
+		memcpy(b, p->aiEnemyDistance, 3); b += 3;
+		memcpy(b, p->aiEnemyCombatUnitsAdjacent, 3); b += 3;
+		memcpy(b, p->aiRangedAttackEnemyDistance, 3); b += 3;
+		memcpy(b, p->aiFriendlyCombatUnitsAdjacent, 3); b += 3;
+		memcpy(b, p->aiFriendlyCombatUnitsAdjacentEndTurn, 3); b += 3;
+		*b++ = p->nVisiblePlotsNearEnemyRange2;
+		*b++ = p->nVisiblePlotsNearEnemyRange3;
+		*b++ = p->bfBlockedByNonSimCombatUnit;
+		*b++ = (unsigned char)((p->bIsVisibleToEnemy ? 1 : 0) | (p->bHasAirCover ? 2 : 0) | (p->bEnemyCivilianPresent ? 4 : 0) |
+			(p->bMightWantCitadel ? 8 : 0) | (p->bEdgeOfTheKnownWorldUnknown ? 16 : 0) | (p->bEdgeOfTheKnownWorld ? 32 : 0) |
+			(p->bFriendlyDefenderEndTurn ? 64 : 0));
+		*b++ = p->nAdjacentEnemyImprovementDamage;
+		*b++ = p->bSimUnitBlocking[0] ? 1 : 0;
+		*b++ = p->bSimUnitBlocking[1] ? 1 : 0;
+		*b++ = p->bSimUnitBlocking[2] ? 1 : 0;
+		*b++ = 0; // 24 bytes of small fields
+		for (size_t i = 0; i < nUnits; i++)
+		{
+			const int iId = p->vUnitsHere[i].iUnitID, iMove = (int)p->vUnitsHere[i].eMoveType;
+			memcpy(b, &iId, sizeof(int)); b += sizeof(int);
+			memcpy(b, &iMove, sizeof(int)); b += sizeof(int);
+		}
+	}
+	static void RecordNeighbours(const CvTacticalPlot& kPlot)
+	{
+		VP64P3Ta11RecordPlot(kPlot.getPlotIndex());
+		CvPlot** aNeighbors = GC.getMap().getNeighborsUnchecked(kPlot.getPlot());
+		for (int i = 0; i < NUM_DIRECTION_TYPES; i++)
+			if (aNeighbors[i])
+				VP64P3Ta11RecordPlot(aNeighbors[i]->GetPlotIndex());
+	}
+	static bool PlotHasAssignmentOfType(const CvBasePosition& pos, int iToPlotIndex, eUnitAssignmentType eType)
+	{
+		const vector<STacticalAssignment>& assignedMoves_r = pos.assignedMoves.read();
+		for (size_t i = pos.nFirstInterestingAssignment; i < assignedMoves_r.size(); i++)
+		{
+			const STacticalAssignment& a = assignedMoves_r[i];
+			if (a.iToPlotIndex == iToPlotIndex && a.eAssignmentType == eType)
+				return true;
+		}
+		return false;
+	}
+	static int PrevPlotScore(const CvBasePosition& pos, int iUnitID)
+	{
+		const STacticalAssignment* prev = pos.getLatestAssignment(iUnitID);
+		return prev ? prev->GetPlotScore() : 0;
+	}
+	static int HealSelfDamage(const CvBasePosition& pos, int iUnitID)
+	{
+		const SUnitStats* unit = pos.GetUnitStats(iUnitID);
+		return unit ? unit->iSelfDamage : 0;
+	}
+	static void Scalars(const CvTacticalPosition& pos, const SUnitStats& unit, long long* a)
+	{
+		a[0] = pos.ePlayer; a[1] = pos.eAggression; a[2] = (long long)(intptr_t)pos.pTargetPlot;
+		a[3] = pos.bTargetDistanceRelevant; a[4] = pos.bReturnToStartPositions; a[5] = pos.nSaveMovement;
+		a[6] = pos.bHasGeneral; a[7] = pos.bHasAdmiral; a[8] = pos.bHasSiegetower; a[9] = pos.nOurOriginalUnits;
+		a[10] = pos.nOriginalEnemies; a[11] = pos.nKilledEnemies; a[12] = pos.nFirstInterestingAssignment;
+		a[13] = pos.availableUnits.read().size() > 1 ? 1 : 0;
+		TUnitFlagLookup::const_iterator itSafe = gSafePlotCount.find(unit.iUnitID);
+		a[14] = itSafe != gSafePlotCount.end() ? itSafe->second : 0; // operator[] in the call adds 0: the same answers
+		// which list getReachablePlotsForUnit and getRangeAttackPlotsForUnit give (0: none, their empty answer)
+		TCachedMovePlots::const_iterator itP = gReachablePlotsLookup.find(
+			SPathFinderStartPos(unit, pos.freedPlots.read(), SPathFinderStartPos::LookupOnly()));
+		a[15] = itP != gReachablePlotsLookup.end() ? (long long)(intptr_t)&itP->second : 0;
+		TCachedRangeAttackPlots::const_iterator itA = gRangeAttackPlotsLookup.find(make_pair(unit.iUnitID, unit.iPlotIndex));
+		a[16] = itA != gRangeAttackPlotsLookup.end() ? (long long)(intptr_t)&itA->second : 0;
+	}
+	static unsigned long long Key(const VP64P3Ta11Stats& s, int nMax)
+	{
+		// FNV-1a over the stats and the count; only a bucket choice: a hit also compares every field
+		unsigned long long h = 14695981039346656037ULL;
+		for (int i = 0; i < 9; i++)
+			h = (h ^ (unsigned long long)(unsigned int)s.a[i]) * 1099511628211ULL;
+		h = (h ^ (unsigned long long)(uintptr_t)s.pUnit) * 1099511628211ULL;
+		return (h ^ (unsigned long long)(unsigned int)nMax) * 1099511628211ULL;
+	}
+	// do the entry's records all hold in this position?
+	static bool Holds(const VP64P3Ta11Entry& e, const CvTacticalPosition& pos, const SUnitStats& unit)
+	{
+		long long aNow[VP64P3_TA11_SCALARS];
+		Scalars(pos, unit, aNow);
+		if (memcmp(aNow, e.aScalars, sizeof(aNow)) != 0)
+			return false;
+		if (pos.freedPlots.read() != e.vFreed || !SameDamage(pos.unitDamageDealt.read(), e.kDamage))
+			return false;
+		for (size_t i = 0; i < e.vPrevScore.size(); i++)
+			if (PrevPlotScore(pos, e.vPrevScore[i].first) != e.vPrevScore[i].second)
+				return false;
+		for (size_t i = 0; i < e.vPillage.size(); i++)
+			if ((PlotHasAssignmentOfType(pos, e.vPillage[i].first / 64, (eUnitAssignmentType)(e.vPillage[i].first % 64)) ? 1 : 0) != e.vPillage[i].second)
+				return false;
+		for (size_t i = 0; i < e.vHeal.size(); i++)
+			if (HealSelfDamage(pos, e.vHeal[i].first) != e.vHeal[i].second)
+				return false;
+		size_t off = 0;
+		for (size_t i = 0; i < e.vPlots.size(); i++)
+		{
+			s_vVP64P3Ta11Scratch.clear();
+			Image(pos.findTactPlot(e.vPlots[i]), s_vVP64P3Ta11Scratch);
+			const size_t n = s_vVP64P3Ta11Scratch.size();
+			if (off + n > e.vImage.size() || memcmp(&e.vImage[off], &s_vVP64P3Ta11Scratch[0], n) != 0)
+				return false;
+			off += n;
+		}
+		return off == e.vImage.size();
+	}
+	// 0 when the kept answer equals the call's (slots consumed, every slot field by field, both lists), else where not
+	static int Compare(const VP64P3Ta11Entry& e, const VP64P3Ta11Entry& f)
+	{
+		if (e.vSlots.size() != f.vSlots.size())
+			return 1;
+		for (size_t i = 0; i < e.vSlots.size(); i++)
+			if (!SameAssignment(e.vSlots[i], f.vSlots[i]))
+				return 2;
+		if (e.vMoves != f.vMoves)
+			return 3;
+		if (e.vRanged != f.vRanged)
+			return 4;
+		return 0;
+	}
+	static void Reset()
+	{
+		s_kVP64P3Ta11Store.clear();
+	}
+};
+
+// one call of getPreferredAssignmentsForUnit: look up, replay or record, keep
+class VP64P3Ta11Call
+{
+public:
+	VP64P3Ta11Call(const CvTacticalPosition& pos, const SUnitStats& unit, int nMax)
+		: m_pos(pos), m_unit(unit), m_nMax(nMax), m_iStart(gAssignmentStorage.getSize()), m_bReplayed(false),
+		  m_bRecording(false), m_bHit(false), m_iKey(0)
+	{
+		if (s_pVP64P3Ta11Rec)
+			return; // never nested (the simulation does not call itself); a nested call is neither kept nor replayed
+		m_kStats.set(unit);
+		m_iKey = VP64P3Ta11::Key(m_kStats, nMax);
+		VP64P3Ta11Store::iterator it = s_kVP64P3Ta11Store.find(m_iKey);
+		if (it != s_kVP64P3Ta11Store.end() && it->second.kUnit.same(m_kStats) && it->second.nMax == nMax &&
+			VP64P3Ta11::Holds(it->second, pos, unit))
+		{
+			m_bHit = true;
+			VP64_P3_COUNT("P3_TA11", "exact repeat found");
+#  if defined(VP64_SPEED_P3_TA11) && !defined(VP64_SPEED_P3_VERIFY)
+			const VP64P3Ta11Entry& e = it->second;
+			if (gAssignmentStorage.getSize() + (int)e.vSlots.size() <= gAssignmentStorage.getSizeLimit())
+			{
+				Replay(e);
+				m_bReplayed = true;
+				return;
+			}
+			VP64_P3_COUNT("P3_TA11F", "no room in the pool: the call runs");
+#  endif
+		}
+		// record what the original reads
+		const size_t nPlots = (size_t)GC.getMap().numPlots();
+		if (s_vVP64P3Ta11Seen.size() != nPlots)
+			s_vVP64P3Ta11Seen.assign(nPlots, 0);
+		if (++s_iVP64P3Ta11Mark == 0)
+		{
+			std::fill(s_vVP64P3Ta11Seen.begin(), s_vVP64P3Ta11Seen.end(), 0);
+			s_iVP64P3Ta11Mark = 1;
+		}
+		m_kRec.clear();
+		s_pVP64P3Ta11Rec = &m_kRec;
+		m_bRecording = true;
+	}
+	~VP64P3Ta11Call()
+	{
+		if (!m_bRecording)
+			return;
+		s_pVP64P3Ta11Rec = NULL;
+		if (m_kRec.bPoison)
+		{
+			VP64_P3_COUNT("P3_TA11Q", "answer not kept (read beyond the records)");
+			return;
+		}
+		VP64P3Ta11Store::iterator it = s_kVP64P3Ta11Store.find(m_iKey);
+		if (it == s_kVP64P3Ta11Store.end() && s_kVP64P3Ta11Store.size() >= kVP64P3Ta11MaxEntries)
+			return;
+		static VP64P3Ta11Entry s_kNew; // scratch: swapped with the kept entry, so its buffers are used again
+		VP64P3Ta11Entry& kNew = s_kNew;
+		if (!Capture(kNew))
+		{
+			VP64_P3_COUNT("P3_TA11Q", "answer not kept (a list entry outside the call's slots)");
+			return;
+		}
+#  if defined(VP64_SPEED_P3_VERIFY) || defined(VP64_SPEED_P3_COUNT)
+		if (m_bHit && it != s_kVP64P3Ta11Store.end())
+		{
+#    if defined(VP64_SPEED_P3_SPOIL)
+			if (VP64_SPEED_SPOIL_NOW("P3_TA11", VP64_SPEED_P3_SPOIL) && !it->second.vMoves.empty())
+				it->second.vMoves[0].second ^= 1; // the kept answer made wrong: the compare must see it
+#    endif
+			const int iDiff = VP64P3Ta11::Compare(it->second, kNew);
+#    if defined(VP64_SPEED_P3_VERIFY)
+			VP64_SPEED_CHECK_K("P3_TA11V", "kept candidate lists vs the original", iDiff, 0, m_unit.iUnitID, m_nMax,
+				(int)kNew.vSlots.size(), (int)kNew.vPlots.size());
+#    else
+			VP64_SPEED_CHECK_K("P3_TA11X", "exact repeat: kept lists vs the original", iDiff, 0, m_unit.iUnitID, m_nMax,
+				(int)kNew.vSlots.size(), (int)kNew.vPlots.size());
+#    endif
+		}
+#  endif
+#  if defined(VP64_SPEED_P3_COUNT)
+		for (size_t i = 0; i < kNew.vPlots.size(); i++)
+			VP64_P3_COUNT("P3_TA11P", "plots recorded");
+#  endif
+		VP64P3Ta11Entry& e = (it != s_kVP64P3Ta11Store.end()) ? it->second : s_kVP64P3Ta11Store[m_iKey];
+		e.vSlots.swap(kNew.vSlots);
+		e.kUnit = kNew.kUnit; e.nMax = kNew.nMax;
+		memcpy(e.aScalars, kNew.aScalars, sizeof(e.aScalars));
+		e.vFreed.swap(kNew.vFreed); e.kDamage = kNew.kDamage;
+		e.vPlots.swap(kNew.vPlots); e.vImage.swap(kNew.vImage);
+		e.vPrevScore.swap(kNew.vPrevScore); e.vPillage.swap(kNew.vPillage); e.vHeal.swap(kNew.vHeal);
+		e.vMoves.swap(kNew.vMoves); e.vRanged.swap(kNew.vRanged);
+		VP64_P3_COUNT("P3_TA11N", "answer kept");
+	}
+	bool Replayed() const { return m_bReplayed; }
+
+private:
+	bool Capture(VP64P3Ta11Entry& e)
+	{
+		e.kUnit = m_kStats; e.nMax = m_nMax;
+		VP64P3Ta11::Scalars(m_pos, m_unit, e.aScalars);
+		e.vFreed = m_pos.getFreedPlots();
+		e.kDamage = m_pos.GetUnitDamageDealt();
+		e.vPlots.swap(m_kRec.vPlots);
+		e.vImage.clear();
+		for (size_t i = 0; i < e.vPlots.size(); i++)
+			VP64P3Ta11::Image(m_pos.getTactPlot(e.vPlots[i]), e.vImage);
+		e.vPrevScore.swap(m_kRec.vPrevScore); e.vPillage.swap(m_kRec.vPillage); e.vHeal.swap(m_kRec.vHeal);
+		const int iEnd = gAssignmentStorage.getSize();
+		const STacticalAssignment* pFirst = gAssignmentStorage.first() + m_iStart;
+		e.vSlots.assign(pFirst, pFirst + (iEnd - m_iStart));
+		return ListOut(gPossibleMoves, pFirst, iEnd - m_iStart, e.vMoves) &&
+			ListOut(gPossibleRangedAttacks, pFirst, iEnd - m_iStart, e.vRanged);
+	}
+	static bool ListOut(const vector<OptionWithScore<STacticalAssignment*> >& v, const STacticalAssignment* pFirst, int n,
+		std::vector<std::pair<int, int> >& out)
+	{
+		out.clear();
+		for (size_t i = 0; i < v.size(); i++)
+		{
+			const ptrdiff_t k = v[i].option - pFirst;
+			if (k < 0 || k >= n)
+				return false;
+			out.push_back(std::make_pair((int)k, v[i].score));
+		}
+		return true;
+	}
+	void Replay(const VP64P3Ta11Entry& e) const
+	{
+		STacticalAssignment* pFirst = gAssignmentStorage.first() + gAssignmentStorage.getSize();
+		for (size_t i = 0; i < e.vSlots.size(); i++)
+		{
+			*gAssignmentStorage.peekNext() = e.vSlots[i];
+			gAssignmentStorage.consumeOne();
+		}
+		gPossibleMoves.clear();
+		gPossibleRangedAttacks.clear();
+		for (size_t i = 0; i < e.vRanged.size(); i++)
+			gPossibleRangedAttacks.push_back(OptionWithScore<STacticalAssignment*>(pFirst + e.vRanged[i].first, e.vRanged[i].second));
+		for (size_t i = 0; i < e.vMoves.size(); i++)
+			gPossibleMoves.push_back(OptionWithScore<STacticalAssignment*>(pFirst + e.vMoves[i].first, e.vMoves[i].second));
+#    if defined(VP64_SPEED_P3_SPOIL_EVERY)
+		if (VP64_SPEED_SPOIL_EVERY("P3_TA11", VP64_SPEED_P3_SPOIL_EVERY) && !gPossibleMoves.empty())
+			gPossibleMoves[0].score ^= 1;
+#    endif
+	}
+	const CvTacticalPosition& m_pos;
+	const SUnitStats m_unit;
+	const int m_nMax;
+	const int m_iStart;
+	bool m_bReplayed, m_bRecording, m_bHit;
+	unsigned long long m_iKey;
+	VP64P3Ta11Stats m_kStats;
+	static VP64P3Ta11Rec m_kRec; // one recorder, used again by every call (calls do not nest)
+};
+VP64P3Ta11Rec VP64P3Ta11Call::m_kRec;
+#  endif
 #endif
 #line 5702
 void TacticalAIHelpers::UpdatePlotDistanceToTarget(PlayerTypes ePlayer, CvPlot* pTargetPlot)
@@ -7297,6 +7711,16 @@ bool CvBasePosition::unitHasAssignmentOfType(int iUnitID, eUnitAssignmentType as
 
 bool CvBasePosition::plotHasAssignmentOfType(int iToPlotIndex, eUnitAssignmentType assignmentType) const
 {
+#if defined(VP64_SPEED_P3_TA11_REC)
+	if (s_pVP64P3Ta11Rec)
+	{
+		// TA11: the same loop (VP64P3Ta11::PlotHasAssignmentOfType), its answer recorded
+		const bool bHas = VP64P3Ta11::PlotHasAssignmentOfType(*this, iToPlotIndex, assignmentType);
+		VP64P3Ta11RecordPair(s_pVP64P3Ta11Rec->vPillage, iToPlotIndex * 64 + (int)assignmentType, bHas ? 1 : 0);
+		return bHas;
+	}
+#endif
+#line 6972
 	const vector<STacticalAssignment>& assignedMoves_r = assignedMoves.read();
 	for (size_t i = nFirstInterestingAssignment; i < assignedMoves_r.size(); i++)
 	{
@@ -8139,6 +8563,11 @@ static int HealUnitsInPlot(SUnitIDValueContainer& unitHealing, int& iDamageDelta
 			continue;
 
 		const SUnitStats* unit = assumedPosition.GetUnitStats(it->iUnitID);
+#if defined(VP64_SPEED_P3_TA11_REC)
+		if (s_pVP64P3Ta11Rec) // TA11: the healed unit's self damage is the call's input
+			VP64P3Ta11RecordPair(s_pVP64P3Ta11Rec->vHeal, it->iUnitID, unit ? unit->iSelfDamage : 0);
+#endif
+#line 7805
 
 		int iActualHealAmount = min(iHealAmount, pUnit->GetCurrHitPoints() - (unit ? unit->iSelfDamage : 0));
 		unitHealing.ChangeValue(pUnit->GetID(), iActualHealAmount);
@@ -8204,6 +8633,11 @@ static int DamageAdjacentUnits(SUnitIDValueContainer& unitDamage, int& iDamageDe
 static int GetPrevPlotScore(int iUnitID, const CvBasePosition& position)
 {
 	const STacticalAssignment* prevAssignment = position.getLatestAssignment(iUnitID);
+#if defined(VP64_SPEED_P3_TA11_REC)
+	if (s_pVP64P3Ta11Rec) // TA11: the answer is the call's input
+		VP64P3Ta11RecordPair(s_pVP64P3Ta11Rec->vPrevScore, iUnitID, prevAssignment ? prevAssignment->GetPlotScore() : 0);
+#endif
+#line 7870
 	return prevAssignment ? prevAssignment->GetPlotScore() : 0;
 }
 
@@ -8899,6 +9333,11 @@ static STacticalAssignment* ScorePlotForAdmiralHeal(const SUnitStats& unit, cons
 	int iNearbyFriendly = assumedUnitPlot->getNumAdjacentFriendlies(CvTacticalPlot::TD_SEA, -1) + (assumedUnitPlot->hasFriendlyCombatUnit() ? 1 : 0);
 	if (iNearbyFriendly >= 3)
 	{
+#if defined(VP64_SPEED_P3_TA11_REC)
+		if (s_pVP64P3Ta11Rec)
+			s_pVP64P3Ta11Rec->bPoison = true; // TA11: reads every unit of the position: not kept
+#endif
+#line 8565
 		vector<SUnitStats> units = assumedPosition.getAvailableUnits();
 		units.insert(units.end(), assumedPosition.getFinishedUnits().begin(), assumedPosition.getFinishedUnits().end());
 		for (vector<SUnitStats>::const_iterator it = units.begin(); it != units.end(); ++it)
@@ -9167,6 +9606,12 @@ bool CvTacticalPlot::hasCoverFromOtherUnits(const CvTacticalPosition& currentPos
 	eTactPlotDomain eDomain = getPlot()->isWater() ? TD_SEA : TD_LAND;
 	int iMyEnemyDist = getEnemyDistance(eDomain);
 
+#if defined(VP64_SPEED_P3_TA11_REC)
+	// TA11: the scan below answers from the tactical plots next to this one (one per plot index): record them
+	if (s_pVP64P3Ta11Rec)
+		VP64P3Ta11::RecordNeighbours(*this);
+#endif
+#line 8833
 	const vector<CvTacticalPlot>& plots = currentPosition.getTactPlots();
 	for (int iI = 0; iI < (int)plots.size(); iI++)
 	{
@@ -9425,6 +9870,12 @@ void CvTacticalPosition::getPreferredAssignmentsForUnit(const SUnitStats& unit, 
 	//todo: try "fixup moves", meaning if a possible move is invalid, see if it can be made valid by moving another unit.
 #if defined(VP64_SPEED_P3_COUNT)
 	VP64P3Ta11Count kVP64Ta11Count(unit, nMaxCount); // counts at every return, after the lists are final
+#endif
+#line 9089
+#if defined(VP64_SPEED_P3_TA11_REC)
+	VP64P3Ta11Call kVP64Ta11(*this, unit, nMaxCount); // TA11: replays an exact repeat, else records and keeps
+	if (kVP64Ta11.Replayed())
+		return;
 #endif
 #line 9089
 	gPossibleMoves.clear();
@@ -11180,6 +11631,11 @@ struct TacticalPosition_EqualRangeComparison
 
 CvTacticalPlot* CvTacticalPosition::findTactPlotMutable(int iPlotIndex)
 {
+#if defined(VP64_SPEED_P3_TA11_REC)
+	if (s_pVP64P3Ta11Rec)
+		s_pVP64P3Ta11Rec->bPoison = true; // TA11: a plot written inside the call (never seen): not kept
+#endif
+#line 10842
 	const unsigned char slot = findRootTactPlotSlot(iPlotIndex);
 	if (slot != UCHAR_MAX)
 		return &tactPlots.write()[slot];
@@ -11198,6 +11654,11 @@ CvTacticalPlot* CvTacticalPosition::findTactPlotMutable(int iPlotIndex)
 
 const CvTacticalPlot* CvTacticalPosition::findTactPlot(int iPlotIndex) const
 {
+#if defined(VP64_SPEED_P3_TA11_REC)
+	if (s_pVP64P3Ta11Rec)
+		VP64P3Ta11RecordPlot(iPlotIndex); // TA11: the call reads this plot (or its absence)
+#endif
+#line 10860
 	const unsigned char slot = findRootTactPlotSlot(iPlotIndex);
 	if (slot != UCHAR_MAX)
 		return &tactPlots.read()[slot];
@@ -13478,6 +13939,9 @@ void CvTactPosStorage::reset(bool bHard)
 	VP64P3Touch(vp64Touched, iCount, iSize); // MB1
 #  if defined(VP64_SPEED_P3_COUNT)
 	++s_iVP64P3SimSerial; // the counting build's simulation window
+#  endif
+#  if defined(VP64_SPEED_P3_TA11_REC)
+	VP64P3Ta11::Reset(); // TA11: its store lives for one simulation, with the caches cleared here
 #  endif
 #endif
 #line 13042
