@@ -3675,7 +3675,9 @@ static vector<P7WeightedDirective> P7GetWeightedDirectives(
 	return aWeightedDirectives;
 }
 
-// the fast weighting at one call site; the verify build runs the original next to it, compares and plays the original
+#if defined(VP64_SPEED_P7_VERIFY)
+// the verify build runs the original next to the fast weighting at each call site and plays the original: the first
+// entry where the two differ, or -1
 static int P7FirstDifference(const vector<P7WeightedDirective>& a, const vector<P7WeightedDirective>& b)
 {
 	if (a.size() != b.size())
@@ -3691,6 +3693,7 @@ static int P7FirstDifference(const vector<P7WeightedDirective>& a, const vector<
 	}
 	return -1;
 }
+#endif
 #endif
 #line 3375
 
