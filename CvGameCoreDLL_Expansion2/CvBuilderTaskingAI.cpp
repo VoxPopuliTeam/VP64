@@ -3684,6 +3684,12 @@ static Likelyhood VP64P7TheftLikelyhood(const void* pOwner, const CvPlayer* pPla
 	if (VP64P7::Theft(pOwner, pPlot->GetPlotIndex(), iKept, bOpen))
 	{
 		VP64P7::Count("P7_HL8H", 1);
+		// negative control at the use of a kept value (a stored one may never be read again)
+		if (VP64P7_SPOIL_NOW())
+		{
+			iKept = (iKept == (int)LIKELYHOOD_IMPOSSIBLE) ? (int)LIKELYHOOD_CERTAIN : (int)LIKELYHOOD_IMPOSSIBLE;
+			VP64P7::KeepTheft(pPlot->GetPlotIndex(), iKept);
+		}
 #if defined(VP64_SPEED_P7_VERIFY)
 		const Likelyhood eOrig = GetPlotTheftLikelyhood(pPlayer, pPlot);
 		VP64_SPEED_CHECK_K("P7", "HL8", iKept, (int)eOrig, pPlot->getX(), pPlot->getY(), pPlayer->GetID(), 0);
@@ -3695,10 +3701,7 @@ static Likelyhood VP64P7TheftLikelyhood(const void* pOwner, const CvPlayer* pPla
 	const Likelyhood eValue = GetPlotTheftLikelyhood(pPlayer, pPlot);
 	if (bOpen)
 	{
-		int iStore = (int)eValue;
-		if (VP64P7_SPOIL_NOW())
-			iStore = (iStore == (int)LIKELYHOOD_IMPOSSIBLE) ? (int)LIKELYHOOD_CERTAIN : (int)LIKELYHOOD_IMPOSSIBLE;
-		VP64P7::KeepTheft(pPlot->GetPlotIndex(), iStore);
+		VP64P7::KeepTheft(pPlot->GetPlotIndex(), (int)eValue);
 		VP64P7::Count("P7_HL8S", 1);
 	}
 	return eValue;
@@ -4021,12 +4024,15 @@ PlotBuildScore CvBuilderTaskingAI::ScorePlotBuildBase(CvPlot* pPlot, Improvement
 					if (cKept < 0)
 					{
 						bP7CanBuild = m_pPlayer->canBuild(pAdjacentPlot, eOtherBuild, true);
-						cKept = (signed char)((VP64P7_SPOIL_NOW() ? !bP7CanBuild : bP7CanBuild) ? 1 : 0);
+						cKept = (signed char)(bP7CanBuild ? 1 : 0);
 						++nP7Stored;
 					}
 					else
 					{
 						++nP7Read;
+						// negative control at the use of a kept value (a stored one may never be read again)
+						if (VP64P7_SPOIL_NOW())
+							cKept = (signed char)(cKept ? 0 : 1);
 #if defined(VP64_SPEED_P7_VERIFY)
 						bP7CanBuild = m_pPlayer->canBuild(pAdjacentPlot, eOtherBuild, true);
 						VP64_SPEED_CHECK_K("P7", "HL7", (int)cKept, bP7CanBuild ? 1 : 0, pAdjacentPlot->getX(), pAdjacentPlot->getY(), iBuild, m_pPlayer->GetID());

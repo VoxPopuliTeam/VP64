@@ -39,9 +39,11 @@
 //
 // Defines: VP64_SPEED_P7 (the fast paths); VP64_SPEED_P7_VERIFY (the original runs next to every fast answer, which
 // VP64SpeedVerify.h compares as package P7, and the original answer is played); VP64_SPEED_P7_SPOIL=<n> and
-// VP64_SPEED_P7_SPOIL_EVERY=<n> (negative controls: the n-th, or every n-th, stored fast answer made wrong: a kept
-// canBuild answer flipped, a kept theft likelyhood moved by one, the first two usable weighted directives swapped, an
-// approach score +1, a kept approach +1, a kept reverse path answer flipped); VP64_SPEED_P7_STATS (the coverage
+// VP64_SPEED_P7_SPOIL_EVERY=<n> (negative controls, counted as the kit's "stores": the n-th, or every n-th, fast answer
+// made wrong where it is used, so a verify run always compares it: a kept canBuild answer flipped and a kept theft
+// likelyhood swapped IMPOSSIBLE <-> CERTAIN at a re-read (a wrong value spoiled when stored may never be read again: the
+// first smoke's G spoil was never caught), the first two usable weighted directives swapped, an approach score +1, a
+// kept approach +1 at a re-read, a kept reverse path answer flipped); VP64_SPEED_P7_STATS (the coverage
 // counters only). Counters and checks exist only in a statistics build (STATS, VERIFY, SPOIL or SPOIL_EVERY);
 // VP64_SPEED_P7 alone writes no file and takes no lock.
 // Counter rows in VP64SpeedTotals.csv (`checks` = the count): P7_GWD fast weightings, P7_GWDI index builds (HL1),

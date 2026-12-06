@@ -836,10 +836,13 @@ static void P7SetBestTargetApproach(CvAttackTarget& target, PlayerTypes ePlayer,
 	}
 
 	const long long iKey = ((long long)pStagingPlot->GetPlotIndex() << 32) | ((long long)pTargetPlot->GetPlotIndex() << 8) | (long long)ePlayer;
-	P7ApproachMemo::const_iterator it = kMemo.find(iKey);
+	P7ApproachMemo::iterator it = kMemo.find(iKey);
 	if (it != kMemo.end())
 	{
 		++nHit;
+		// negative control at the use of a kept value (a stored one may never be read again)
+		if (VP64P7_SPOIL_NOW())
+			it->second.first += 1;
 #if defined(VP64_SPEED_P7_VERIFY)
 		MilitaryAIHelpers::SetBestTargetApproach(target, ePlayer);
 		VP64_SPEED_CHECK_K("P7", "MI3", (long long)it->second.first * 100 + it->second.second + 1, (long long)target.m_iApproachScore * 100 + (int)target.m_armyType + 1,
@@ -853,10 +856,7 @@ static void P7SetBestTargetApproach(CvAttackTarget& target, PlayerTypes ePlayer,
 
 	++nMiss;
 	MilitaryAIHelpers::SetBestTargetApproach(target, ePlayer);
-	int iStore = target.m_iApproachScore;
-	if (VP64P7_SPOIL_NOW())
-		iStore += 1;
-	kMemo[iKey] = make_pair(iStore, (int)target.m_armyType);
+	kMemo[iKey] = make_pair(target.m_iApproachScore, (int)target.m_armyType);
 }
 
 #endif
