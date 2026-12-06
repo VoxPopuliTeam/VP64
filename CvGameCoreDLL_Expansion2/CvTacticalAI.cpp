@@ -4885,6 +4885,7 @@ bool CvTacticalAI::FindParatroopersWithinStrikingDistance(CvPlot* pTarget, bool 
 // every other refusal only removes steps. So a path exists only if the unit's plot is connected to the camp or a plot
 // next to it through such plots. The fill below marks that set (a superset: seeds are the camp and its ring-1 plots,
 // whatever they are). Two threads: the set is a local of the call.
+#include "VP64SpeedVerify.h"
 #include "VP64SpeedP3.h"
 static bool VP64P3A5Eligible(const CvUnit* pUnit, int iFlags)
 {
@@ -5858,6 +5859,137 @@ vector<int> TacticalAIHelpers::GetPlotsUnderRangedAttackFrom(const CvUnit* pUnit
 	return resultSet;
 }
 
+#if defined(VP64_SPEED_P3)
+// TA2 (ticket 5321, research/08-performance/speedup-p3-tactical.md section 7): GetPlotDistanceToTarget looked the domain
+// up in a hash map and the plot up by a binary search of the ReachablePlots index. UpdatePlotDistanceToTarget, the only
+// writer of gDistanceToTargetPlots besides its two clear()s, now also fills one array per domain (land, sea) with the
+// answer find() gives for every plot: the record's iPathLength, INT_MAX where there is none. Both ReachablePlots come
+// with createIndex() (GetPlotsInReachSimple, or GetPlotsInReach for its fallback), whose stable sort makes find() return
+// the FIRST record of a plot index; walking the records backwards and writing each one leaves exactly that record.
+// The arrays are read only while the map is not empty, i.e. after the last update (a clear() empties the map first).
+// Other domains: the original's operator[] adds an empty table and answers INT_MAX; the table is never read before the
+// next clear(), so answering INT_MAX without it is the same. Two threads: the arrays live beside the existing global
+// map, are written in the same place and read by the same callers (the tactical AI on the game-core thread).
+#include "VP64SpeedVerify.h"
+#include "VP64SpeedP3.h"
+static std::vector<int> s_vVP64P3Ta2Dist[2]; // [0] land (and hover), [1] sea
+static void VP64P3Ta2FillOne(const ReachablePlots& kPlots, std::vector<int>& vDist, int iNumPlots)
+{
+	vDist.assign(iNumPlots, INT_MAX);
+	ReachablePlots::const_iterator it = kPlots.end();
+	while (it != kPlots.begin())
+	{
+		--it;
+		if (it->iPlotIndex >= 0 && it->iPlotIndex < iNumPlots)
+			vDist[it->iPlotIndex] = it->iPathLength;
+	}
+}
+static void VP64P3Ta2Fill()
+{
+	const int iNumPlots = GC.getMap().numPlots();
+	VP64P3Ta2FillOne(gDistanceToTargetPlots.find(DOMAIN_LAND)->second, s_vVP64P3Ta2Dist[0], iNumPlots);
+	VP64P3Ta2FillOne(gDistanceToTargetPlots.find(DOMAIN_SEA)->second, s_vVP64P3Ta2Dist[1], iNumPlots);
+	VP64_P3_COUNT("P3_TA2U", "UpdatePlotDistanceToTarget dense fill");
+}
+static inline int VP64P3Ta2Get(int iPlotIndex, DomainTypes eDomain)
+{
+	const std::vector<int>* pDist = (eDomain == DOMAIN_LAND || eDomain == DOMAIN_HOVER) ? &s_vVP64P3Ta2Dist[0] :
+		(eDomain == DOMAIN_SEA ? &s_vVP64P3Ta2Dist[1] : NULL);
+	if (!pDist || iPlotIndex < 0 || (size_t)iPlotIndex >= pDist->size())
+		return INT_MAX;
+	return (*pDist)[iPlotIndex];
+}
+#  if defined(VP64_SPEED_P3_VERIFY)
+// the original lookup (GetPlotDistanceToTarget below the empty test), for the verify build
+static int VP64P3Ta2Orig(int iPlotIndex, DomainTypes eDomain)
+{
+	if (eDomain == DOMAIN_HOVER)
+		eDomain = DOMAIN_LAND;
+	ReachablePlots::const_iterator it = gDistanceToTargetPlots[eDomain].find(iPlotIndex);
+	if (it == gDistanceToTargetPlots[eDomain].end())
+		return INT_MAX;
+	return it->iPathLength;
+}
+#  endif
+#  if defined(VP64_SPEED_P3_COUNT)
+// The counting build of TA11 and DG8 (ticket 5321; statistics only, the game is the define-on game): per simulation
+// (s_iVP64P3SimSerial, raised at every tactical pool reset), how many calls repeat an earlier call's key, and for TA11
+// how many of those also give the same candidate list. Counters P3_TA11C/K/S and P3_DG8C/K.
+static unsigned long long s_iVP64P3SimSerial = 0;
+static inline void VP64P3Fnv(unsigned long long& h, const void* p, size_t n)
+{
+	const unsigned char* b = static_cast<const unsigned char*>(p);
+	for (size_t i = 0; i < n; i++)
+		h = (h ^ b[i]) * 1099511628211ULL;
+}
+template<typename T> static inline void VP64P3FnvV(unsigned long long& h, const T& v) { VP64P3Fnv(h, &v, sizeof(v)); }
+struct VP64P3RepeatTable
+{
+	unsigned long long iSerial;
+	std::tr1::unordered_map<unsigned long long, unsigned long long> m;
+	VP64P3RepeatTable() : iSerial(~0ULL) {}
+};
+static void VP64P3CountRepeat(VP64P3RepeatTable& t, const char* szCalls, const char* szSameKey, const char* szSameOut,
+	unsigned long long iKey, unsigned long long iOut)
+{
+	if (t.iSerial != s_iVP64P3SimSerial)
+	{
+		t.m.clear();
+		t.iSerial = s_iVP64P3SimSerial;
+	}
+	VP64_P3_COUNT(szCalls, "count");
+	std::tr1::unordered_map<unsigned long long, unsigned long long>::iterator it = t.m.find(iKey);
+	if (it == t.m.end())
+	{
+		t.m[iKey] = iOut;
+		return;
+	}
+	VP64_P3_COUNT(szSameKey, "count");
+	if (szSameOut && it->second == iOut)
+		VP64_P3_COUNT(szSameOut, "count");
+	it->second = iOut;
+}
+static VP64P3RepeatTable s_kVP64P3Ta11, s_kVP64P3Dg8;
+static void VP64P3HashMoves(unsigned long long& h, const vector<OptionWithScore<STacticalAssignment*>>& v)
+{
+	VP64P3FnvV(h, v.size());
+	for (size_t i = 0; i < v.size(); i++)
+	{
+		const STacticalAssignment* a = v[i].option;
+		VP64P3FnvV(h, v[i].score);
+		VP64P3FnvV(h, a->eAssignmentType);
+		VP64P3FnvV(h, a->iUnitID);
+		VP64P3FnvV(h, a->iTotalScore);
+		VP64P3FnvV(h, a->iFromPlotIndex);
+		VP64P3FnvV(h, a->iToPlotIndex);
+		VP64P3FnvV(h, a->iRemainingMoves);
+		VP64P3FnvV(h, a->eMoveType);
+		const size_t iDamageHash = a->unitDamage.GetHash(), iHealingHash = a->unitHealing.GetHash();
+		VP64P3FnvV(h, iDamageHash);
+		VP64P3FnvV(h, iHealingHash);
+	}
+}
+// TA11: key = the unit's stats (every field but the pointer) and the count asked; out = the two candidate lists
+struct VP64P3Ta11Count
+{
+	const SUnitStats& kUnit;
+	int nMax;
+	VP64P3Ta11Count(const SUnitStats& u, int n) : kUnit(u), nMax(n) {}
+	~VP64P3Ta11Count()
+	{
+		unsigned long long k = 14695981039346656037ULL, o = 14695981039346656037ULL;
+		VP64P3FnvV(k, kUnit.iUnitID); VP64P3FnvV(k, kUnit.iPlotIndex); VP64P3FnvV(k, kUnit.iAttacksLeft);
+		VP64P3FnvV(k, kUnit.iMovesLeft); VP64P3FnvV(k, kUnit.iImportanceScore); VP64P3FnvV(k, kUnit.iSelfDamage);
+		VP64P3FnvV(k, kUnit.iMaxMoves); VP64P3FnvV(k, kUnit.eLastAssignment); VP64P3FnvV(k, kUnit.eMoveStrategy);
+		VP64P3FnvV(k, nMax);
+		VP64P3HashMoves(o, gPossibleMoves);
+		VP64P3HashMoves(o, gPossibleRangedAttacks);
+		VP64P3CountRepeat(s_kVP64P3Ta11, "P3_TA11C", "P3_TA11K", "P3_TA11S", k, o);
+	}
+};
+#  endif
+#endif
+#line 5702
 void TacticalAIHelpers::UpdatePlotDistanceToTarget(PlayerTypes ePlayer, CvPlot* pTargetPlot)
 {
 	gDistanceToTargetPlots.clear();
@@ -5877,12 +6009,38 @@ void TacticalAIHelpers::UpdatePlotDistanceToTarget(PlayerTypes ePlayer, CvPlot* 
 	eReachablePlots = GetPlotsInReachSimple(pTargetPlot, data);
 	gDistanceToTargetPlots[DOMAIN_SEA] = eReachablePlots;
 	gTargetPlot = pTargetPlot;
+#if defined(VP64_SPEED_P3)
+	VP64P3Ta2Fill();
+#endif
+#line 5721
 }
 
 int TacticalAIHelpers::GetPlotDistanceToTarget(int iPlotIndex, DomainTypes eDomain)
 {
 	if (gDistanceToTargetPlots.empty())
 		return plotDistance(gTargetPlot->GetPlotIndex(), iPlotIndex);
+#if defined(VP64_SPEED_P3)
+	{
+		int iFast = VP64P3Ta2Get(iPlotIndex, eDomain);
+		VP64_P3_COUNT("P3_TA2", "GetPlotDistanceToTarget dense read");
+#  if defined(VP64_SPEED_P3_SPOIL)
+		if (VP64_SPEED_SPOIL_NOW("P3_TA2", VP64_SPEED_P3_SPOIL))
+			iFast += 1;
+#  endif
+#  if defined(VP64_SPEED_P3_SPOIL_EVERY)
+		if (VP64_SPEED_SPOIL_EVERY("P3_TA2", VP64_SPEED_P3_SPOIL_EVERY))
+			iFast += 1;
+#  endif
+#  if defined(VP64_SPEED_P3_VERIFY)
+		const int iOrig = VP64P3Ta2Orig(iPlotIndex, eDomain);
+		VP64_SPEED_CHECK_K("P3_TA2V", "GetPlotDistanceToTarget dense vs search", iFast, iOrig, iPlotIndex, (int)eDomain, 0, 0);
+		return iOrig;
+#  else
+		return iFast;
+#  endif
+	}
+#endif
+#line 5727
 
 	if (eDomain == DOMAIN_HOVER)
 		eDomain = DOMAIN_LAND;
@@ -6641,6 +6799,17 @@ int TacticalAIHelpers::GetSimulatedDamageFromAttackOnUnit(const CvUnit* pDefende
 {
 	if (!pAttacker || !pDefender || pDefender->isDelayedDeath() || pDefender->IsDead() || pAttacker->isDelayedDeath() || pAttacker->IsDead())
 		return 0;
+#if defined(VP64_SPEED_P3_COUNT)
+	{
+		// DG8's count (ticket 5321): calls that repeat an earlier call's inputs in the same simulation window
+		unsigned long long k = 14695981039346656037ULL;
+		VP64P3FnvV(k, pDefender); VP64P3FnvV(k, pAttacker); VP64P3FnvV(k, pDefenderPlot); VP64P3FnvV(k, pAttackerPlot);
+		VP64P3FnvV(k, iAttackerDamage); VP64P3FnvV(k, bIgnoreUnitAdjacencyBoni); VP64P3FnvV(k, iExtraSelfDamage);
+		VP64P3FnvV(k, iExtraDefenderDamage); VP64P3FnvV(k, bQuickAndDirty);
+		VP64P3CountRepeat(s_kVP64P3Dg8, "P3_DG8C", "P3_DG8K", NULL, k, 0);
+	}
+#endif
+#line 6485
 		
 	int iDamage = 0;
 	int iUnusedReferenceVariable = 0;
@@ -7402,9 +7571,18 @@ void CvBasePosition::UpdateScore(int iUnitId, int iPlotScore, int iOldPlotScore,
 	iBonusScore += iBonusScore_;
 	iTotalScore += (iDamageDelta_ + iBonusScore_) * 10;
 
+#if defined(VP64_SPEED_P3)
+	// VX4 (ticket 5321): the scores' type (VP64SpeedP3.h); the same find and the same insert-or-set below
+	const VP64P3PlotScores& plotScores_r = plotScores.read();
+
+	VP64P3PlotScores::const_iterator it = plotScores_r.find(iUnitId);
+#else
+#line 7246
 	const map<int, short>& plotScores_r = plotScores.read();
 
 	map<int, short>::const_iterator it = plotScores_r.find(iUnitId);
+#endif
+#line 7249
 	short sPreviousPlotScore = it != plotScores_r.end() ? it->second : 0;
 	iScoreOverParent -= sPreviousPlotScore;
 	if (iPlotScore != sPreviousPlotScore)
@@ -9245,6 +9423,10 @@ void CvTacticalPosition::getPreferredAssignmentsForUnit(const SUnitStats& unit, 
 	//so we go with option B, even if it means we need to skip some daring moves.
 	//on the other hand, the daring moves may still be possible later in the sim when they are not so daring anymore.
 	//todo: try "fixup moves", meaning if a possible move is invalid, see if it can be made valid by moving another unit.
+#if defined(VP64_SPEED_P3_COUNT)
+	VP64P3Ta11Count kVP64Ta11Count(unit, nMaxCount); // counts at every return, after the lists are final
+#endif
+#line 9089
 	gPossibleMoves.clear();
 	gPossibleRangedAttacks.clear();
 
@@ -12696,6 +12878,16 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 			break;
 
 		//be a good citizen and let the UI run in between ... stupid design
+#if defined(VP64_SPEED_P3)
+		// TA17 (ticket 5321): on the headless host no ui thread waits for the lock: no hand-over (and so no
+		// LockYield either: the lock is never let go, so no other thread can change the game here)
+		if (iOldPauseCount != iNewPauseCount && VP64P3HeadlessHost())
+		{
+			VP64_P3_COUNT("P3_TA17", "FindBestUnitAssignments hand-over skipped");
+			iOldPauseCount = iNewPauseCount;
+		}
+#endif
+#line 12540
 		if (iOldPauseCount!=iNewPauseCount && gDLL->HasGameCoreLock())
 		{
 #if defined(VP64_SPEED_TRADE)
@@ -13144,6 +13336,15 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 			break;
 
 		//be a good citizen and let the UI run in between ... stupid design
+#if defined(VP64_SPEED_P3)
+		// TA17 (ticket 5321): as in FindBestUnitAssignments
+		if (iOldPauseCount != iNewPauseCount && VP64P3HeadlessHost())
+		{
+			VP64_P3_COUNT("P3_TA17", "AddSupportMoves hand-over skipped");
+			iOldPauseCount = iNewPauseCount;
+		}
+#endif
+#line 12984
 		if (iOldPauseCount != iNewPauseCount && gDLL->HasGameCoreLock())
 		{
 #if defined(VP64_SPEED_TRADE)
@@ -13212,11 +13413,17 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 // Two threads: the decision flag and the row file are written only here, inside FindBestUnitAssignments (game core).
 // The cap, VP64_SPEED_P3_MB2_CAP_MB (MiB, default 16), is read in VP64SpeedP3.h; the row file VP64P3Mb2.csv and
 // the counters only in a statistics build (VP64_SPEED_P3_STATS_ON there).
+// MB1 (ticket 5321, the note's section 7): when a hard reset does wipe (MB2 at its cap), each pool wipes only the slots
+// handed out or peeked since its last wipe (vp64Touched, raised at every reset, soft or hard, to the slot count in use
+// plus the one peekNext may have given buffers to). A slot above that mark has not been touched since a wipe, so it is
+// already in the wiped state and wipe() would change nothing in it; slots are only read after an init.
+#include "VP64SpeedVerify.h"
 #include "VP64SpeedP3.h"
 static bool s_bVP64P3Mb2Kept = false; // set by the tactical pool's hard reset, read by the two that follow it
 template<typename T> static size_t VP64P3Bytes(const vector<T>& v) { return v.capacity() * sizeof(T); }
-static size_t VP64P3Bytes(const map<int, short>& m) { return m.size() * 48; }
+static size_t VP64P3Bytes(const VP64P3PlotScores& m) { return m.capacity() * sizeof(VP64P3PlotScores::value_type); }
 static size_t VP64P3Bytes(const SUnitIDValueContainer& c) { return VP64P3Bytes(c.m_aExtraStorage); }
+static void VP64P3Touch(int& iTouched, int iCount, int iSize) { iTouched = std::max(iTouched, std::min(iSize, iCount + 1)); }
 #if VP64_SPEED_P3_STATS_ON
 static void VP64P3Mb2Row(int iPlayer, size_t nBytes, bool bKept)
 {
@@ -13260,12 +13467,20 @@ size_t CvTactPosStorage::vp64KeptBytes() const
 		n += VP64P3Bytes(spareTactPlots[i]);
 	for (size_t i = 0; i < spareUnitLists.size(); i++)
 		n += VP64P3Bytes(spareUnitLists[i]);
+	n += VP64P3Bytes(rootTactPlotSlots); // 5.5's root slot table (rebuilt by every simulation, kept between them)
 	return n;
 }
 #endif
 #line 13040
 void CvTactPosStorage::reset(bool bHard)
 { 
+#if defined(VP64_SPEED_P3)
+	VP64P3Touch(vp64Touched, iCount, iSize); // MB1
+#  if defined(VP64_SPEED_P3_COUNT)
+	++s_iVP64P3SimSerial; // the counting build's simulation window
+#  endif
+#endif
+#line 13042
 	//this is normally enough
 	iCount = 0; 
 	attackCache.clear(); 
@@ -13281,6 +13496,20 @@ void CvTactPosStorage::reset(bool bHard)
 #  endif
 		if (s_bVP64P3Mb2Kept)
 			bHard = false;
+		else
+		{
+			// MB1: the pin's wipe, only up to the mark (the spare lists go as in the pin)
+			for (int i = 0; i < vp64Touched; i++)
+				aPositions[i].wipe();
+			spareTactPlots.clear();
+			spareUnitLists.clear();
+#  if VP64_SPEED_P3_STATS_ON
+			for (int i = vp64Touched; i < iSize; i++)
+				VP64_P3_COUNT("P3_MB1", "CvTactPosStorage::reset slot wipe saved");
+#  endif
+			vp64Touched = 0;
+			bHard = false;
+		}
 	}
 #endif
 #line 13046
@@ -13305,11 +13534,23 @@ void CvTactPosStorage::reset(bool bHard)
 
 void CvSupportPosStorage::reset(bool bHard)
 {
+#if defined(VP64_SPEED_P3)
+	VP64P3Touch(vp64Touched, iCount, iSize); // MB1
+#endif
+#line 13067
 	//this is normally enough
 	iCount = 0;
 #if defined(VP64_SPEED_P3)
 	if (bHard && s_bVP64P3Mb2Kept)
 		bHard = false;
+	if (bHard)
+	{
+		// MB1: the pin's wipe, only up to the mark
+		for (int i = 0; i < vp64Touched; i++)
+			aPositions[i].wipe();
+		vp64Touched = 0;
+		bHard = false;
+	}
 #endif
 #line 13069
 
@@ -13329,12 +13570,24 @@ void CvSupportPosStorage::reset(bool bHard)
 
 void CvTactAssignmentStorage::reset(bool bHard)
 {
+#if defined(VP64_SPEED_P3)
+	VP64P3Touch(vp64Touched, iCount, iSize); // MB1
+#endif
+#line 13086
 	//this is normally enough
 	iCount = 0;
 #if defined(VP64_SPEED_P3)
 	if (bHard && s_bVP64P3Mb2Kept)
 		bHard = false;
 	s_bVP64P3Mb2Kept = false;
+	if (bHard)
+	{
+		// MB1: the pin's wipe, only up to the mark
+		for (int i = 0; i < vp64Touched; i++)
+			aAssignments[i].wipe();
+		vp64Touched = 0;
+		bHard = false;
+	}
 #endif
 #line 13088
 

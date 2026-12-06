@@ -3773,6 +3773,7 @@ const vector<CvPlot*>& CvPlayerAI::GetTopCitadelPlotsCached()
 // GetClosestCityByPlots makes when the map is dirty. This replays GetBestCultureBombPlots(eUnit, {}, false) up to that
 // call (the same builds, the same plots in the same order, the same tests before it) and returns its plot, or NULL when
 // the scan would never make the call.
+#include "VP64SpeedVerify.h"
 #include "VP64SpeedP3.h"
 static CvPlot* VP64P3FirstCitadelCityRead(const CvPlayerAI& kPlayer, const UnitTypes eUnit)
 {

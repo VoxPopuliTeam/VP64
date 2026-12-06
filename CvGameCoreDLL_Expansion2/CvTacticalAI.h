@@ -11,6 +11,10 @@
 #define CIV5_TACTICAL_AI_H
 
 #include "CvAStar.h"
+#if defined(VP64_SPEED_P3)
+#include "VP64SpeedP3.h"
+#endif
+#line 14
 
 class FDataStream;
 
@@ -1186,7 +1190,13 @@ class CvBasePosition
 {
 protected:
 	//for final sorting (does not include intermediate moves)
+#if defined(VP64_SPEED_P3)
+	SCoWField<VP64P3PlotScores> plotScores; // VX4 (ticket 5321): the same lookups in a sorted flat vector
+#else
+#line 1173
 	SCoWField<map<int, short>> plotScores; // not additive (only the final plot value is included in the total evaluation)
+#endif
+#line 1174
 	int iDamageDelta; //damage dealt - damage received
 	int iBonusScore; // additive
 	int iTotalScore; // sum of all above
@@ -1567,6 +1577,7 @@ public:
 	void reset(bool bHard);
 #if defined(VP64_SPEED_P3)
 	size_t vp64KeptBytes() const; // MB2 (ticket 4809): the pool's kept buffer bytes, for the cap
+	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
 #endif
 #line 1552
 	int getSizeLimit() const { return iSize; }
@@ -1689,6 +1700,10 @@ public:
 	CvSupportPosStorage(int iPreallocationSize) : iSize(iPreallocationSize), iCount(0), aPositions(new CvSupportPosition[iPreallocationSize]) {}
 	~CvSupportPosStorage() { delete[] aPositions; }
 	void reset(bool bHard);
+#if defined(VP64_SPEED_P3)
+	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+#endif
+#line 1672
 	int getSizeLimit() const { return iSize; }
 	int getSize() const { return iCount; }
 	CvSupportPosition* first() { return aPositions; }
@@ -1712,6 +1727,10 @@ public:
 	CvTactAssignmentStorage(int iPreallocationSize) : iSize(iPreallocationSize), iCount(0), aAssignments(new STacticalAssignment[iPreallocationSize]) {}
 	~CvTactAssignmentStorage() { delete[] aAssignments; }
 	void reset(bool bHard);
+#if defined(VP64_SPEED_P3)
+	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+#endif
+#line 1695
 	int getSizeLimit() const { return iSize; }
 	int getSize() const { return iCount; }
 	STacticalAssignment* first() { return aAssignments; }
