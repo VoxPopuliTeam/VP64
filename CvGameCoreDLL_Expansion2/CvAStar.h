@@ -24,6 +24,11 @@
 #include "VP64SpeedP5.h"
 #endif
 #line 22
+#if defined(VP64_SPEED_P6)
+// the P6 package (ticket 5325)
+#include "VP64SpeedP6.h"
+#endif
+#line 22
 
 class CvAStar;
 typedef int(*CvAPointFunc)(int, int, const SPathFinderUserData&, const CvAStar*);
@@ -241,6 +246,23 @@ public:
 		return m_kVP64P5.uSeenStamp;
 	}
 	mutable VP64P5::FinderData m_kVP64P5;
+#endif
+#line 206
+#if defined(VP64_SPEED_P6)
+	// the P6 package (VP64SpeedP6.h, ticket 5325): this finder's kept unit inputs of one unit path search (PF1) and its
+	// per-plot end-turn terms (PF1). Owned by the finder object; live only inside one search, which neither lets go of
+	// the game-core lock nor raises a hook (the package's guard).
+	VP64P6::FinderData& VP64P6Data() const { return m_kVP64P6; }
+	VP64P6::PlotMemo& VP64P6Memo(int iX, int iY) const
+	{
+		const size_t nCells = (size_t)m_iColumns * (size_t)m_iRows;
+		if (m_kVP64P6.vMemo.size() != nCells)
+			m_kVP64P6.vMemo.assign(nCells, VP64P6::PlotMemo());
+		return m_kVP64P6.vMemo[(size_t)iX * (size_t)m_iRows + (size_t)iY];
+	}
+	// true when this search's kept data are filled and the package may act
+	bool VP64P6Active() const { return m_kVP64P6.bAllowed && m_kVP64P6.uKeepGen == m_iCurrentGenerationID; }
+	mutable VP64P6::FinderData m_kVP64P6;
 #endif
 #line 206
 
