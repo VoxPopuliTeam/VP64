@@ -283,6 +283,9 @@ namespace vp64speed
 #  if defined(VP64_SPEED_P3_TA14_FORCE_DIRTY)
 			fprintf(f, "define VP64_SPEED_P3_TA14_FORCE_DIRTY=%d\n", (int)(VP64_SPEED_P3_TA14_FORCE_DIRTY));
 #  endif
+#  if defined(VP64_SPEED_P3_COUNT)
+			fprintf(f, "define VP64_SPEED_P3_COUNT\n");
+#  endif
 #endif
 #line 261
 #line 235
