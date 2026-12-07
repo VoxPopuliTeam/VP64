@@ -89,8 +89,11 @@ void CvGameTrade::DoTurn (void)
 
 int CvGameTrade::GetLongestPotentialTradeRoute(int iCityIndex, DomainTypes eDomain)
 {
-	std::map<int, std::map<DomainTypes, int>>::const_iterator cityIt = m_aiLongestPotentialTradeRoute.find(iCityIndex);
-	if (cityIt == m_aiLongestPotentialTradeRoute.end())
+	//we have two sets of caches ...
+	const std::map<int, std::map<DomainTypes, int>>& longestRoutes = gDLL->IsGameCoreThread() ? m_aiLongestPotentialTradeRoute : m_aiLongestPotentialTradeRouteUi;
+
+	std::map<int, std::map<DomainTypes, int>>::const_iterator cityIt = longestRoutes.find(iCityIndex);
+	if (cityIt == longestRoutes.end())
 		return -1;
 
 	std::map<DomainTypes, int>::const_iterator domainIt = (cityIt->second).find(eDomain);
@@ -102,7 +105,9 @@ int CvGameTrade::GetLongestPotentialTradeRoute(int iCityIndex, DomainTypes eDoma
 
 void CvGameTrade::SetLongestPotentialTradeRoute(int iValue, int iCityIndex, DomainTypes eDomain)
 {
-	m_aiLongestPotentialTradeRoute[iCityIndex].insert(std::make_pair(eDomain, iValue));
+	//we have two sets of caches ...
+	std::map<int, std::map<DomainTypes, int>>& longestRoutes = gDLL->IsGameCoreThread() ? m_aiLongestPotentialTradeRoute : m_aiLongestPotentialTradeRouteUi;
+	longestRoutes[iCityIndex].insert(std::make_pair(eDomain, iValue));
 }
 
 TradePathLookup& CvGameTrade::GetTradePathsCache(bool bWater)
