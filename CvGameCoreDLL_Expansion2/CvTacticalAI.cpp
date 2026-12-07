@@ -6019,6 +6019,7 @@ struct VP64P3Ta11Count
 // field by field (P3_TA11V), the original is played; _SPOIL=<n> makes the n-th kept answer wrong before that compare;
 // _SPOIL_EVERY=<n> makes every n-th replayed answer wrong; _COUNT (statistics only, output unchanged) counts the exact
 // hits and checks each one against the original (P3_TA11X).
+#include <unordered_map>
 struct VP64P3Ta11Rec
 {
 	std::vector<int> vPlots;                        // tactical plot indices looked up, each once, in first-read order
@@ -6075,7 +6076,7 @@ struct VP64P3Ta11Entry
 	std::vector<STacticalAssignment> vSlots;        // every slot the call consumed, in order, as the call left it
 	std::vector<std::pair<int, int> > vMoves, vRanged; // the two lists: (slot number within vSlots, score)
 };
-typedef std::tr1::unordered_map<unsigned long long, VP64P3Ta11Entry> VP64P3Ta11Store;
+typedef std::unordered_map<unsigned long long, VP64P3Ta11Entry> VP64P3Ta11Store; // std::, not the deprecated tr1
 static VP64P3Ta11Store s_kVP64P3Ta11Store;
 static const size_t kVP64P3Ta11MaxEntries = 1024; // per simulation; a few dozen are used (keys repeat 93-97 %)
 static std::vector<unsigned char> s_vVP64P3Ta11Scratch;
