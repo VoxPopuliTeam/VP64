@@ -11632,7 +11632,7 @@ void CvMinorCivAI::DoSetBonus(PlayerTypes ePlayer, bool bAdd, bool bFriendChange
 	
 	int iSign = bAdd ? 1 : -1;
 #if defined(VP64_SPEED_P11)
-	// VP64 (ticket 5327): the passes below without their exact repeats (VP64SpeedP11.h)
+	// VP64 P11: the passes below without their exact repeats (VP64SpeedP11.h)
 	VP64P11::Passes kVP64P11(kMajor.getNumCities());
 #endif
 #line 11630
