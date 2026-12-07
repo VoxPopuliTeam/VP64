@@ -13356,6 +13356,10 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 			VP64Trade::LockYield(); // the trade package (ticket 4808): the ui thread may change game state here
 #endif
 #line 12542
+#if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA11_REC)
+			VP64P3Ta11::Reset(); // TA11: no kept answer across a hand-over (the ui thread may change the real game)
+#endif
+#line 12542
 			gDLL->ReleaseGameCoreLock();
 			Sleep(1);
 			gDLL->GetGameCoreLock();
@@ -13811,6 +13815,10 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 		{
 #if defined(VP64_SPEED_TRADE)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): the ui thread may change game state here
+#endif
+#line 12986
+#if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA11_REC)
+			VP64P3Ta11::Reset(); // TA11: no kept answer across a hand-over (the ui thread may change the real game)
 #endif
 #line 12986
 			gDLL->ReleaseGameCoreLock();
