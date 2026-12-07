@@ -109,11 +109,6 @@ public:
 	void UpdateCityYields(YieldTypes eYield);
 	void SetStaticYield(YieldTypes eYield, int iValue);
 	int GetStaticYield(YieldTypes eYield) const;
-#if defined(VP64_SPEED_P11_VERIFY)
-	// VP64: the great-work yield cache, read by the P11 verify build only (VP64SpeedP11.h)
-	const vector<int>& VP64GwYieldCache() const { return m_GwYieldCache; }
-#endif
-#line 112
 
 	void SetTradePriorityLand(int iValue);
 	int GetTradePriorityLand(void) const;

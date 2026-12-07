@@ -66,6 +66,26 @@ namespace VP64P11
 	};
 
 #if defined(VP64_SPEED_P11_VERIFY)
+	// Read-only access to CvCity's protected great-work yield cache in the verify build only, without touching
+	// CvCity.h: an explicit template instantiation may name a member it has no access to (C++03 14.7.2/8), and the
+	// friend it defines hands out the member pointer. Absent from every build without VP64_SPEED_P11_VERIFY.
+	struct GwCacheTag
+	{
+		typedef std::vector<int> CvCity::* type;
+		friend type VP64P11GwMember(GwCacheTag);
+	};
+	template <typename Tag, typename Tag::type M>
+	struct MemberAccess
+	{
+		friend typename Tag::type VP64P11GwMember(Tag) { return M; }
+	};
+	template struct MemberAccess<GwCacheTag, &CvCity::m_GwYieldCache>;
+
+	inline const std::vector<int>& GwYieldCache(const CvCity& kCity)
+	{
+		return kCity.*VP64P11GwMember(GwCacheTag());
+	}
+
 	// what a plot pass writes, for one city: every workable plot's yields (all types) and the city's terrain base
 	// rates; and the great-work yield cache, the one fill-once cache a non-plot pass fills
 	struct PlotState
@@ -88,7 +108,7 @@ namespace VP64P11
 			}
 			for (int i = 0; i < NUM_YIELD_TYPES; i++)
 				aiTerrain[i] = kCity.GetBaseYieldRateFromTerrain((YieldTypes)i);
-			aiGwCache = kCity.VP64GwYieldCache();
+			aiGwCache = GwYieldCache(kCity);
 		}
 	};
 
