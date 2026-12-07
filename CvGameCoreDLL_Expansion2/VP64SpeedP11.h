@@ -20,8 +20,9 @@
 // for left-out plot passes, P11.nonplot for left-out non-plot passes; P11.refusal counts the non-plot passes the fast
 // path runs after the first, P11.first the first passes); VP64_SPEED_P11_SPOIL=<n> (with VERIFY: the n-th left-out
 // pass of each kind is compared against a kept value off by one, which must show as a difference in its own row);
-// VP64_SPEED_P11_SPOIL_EVERY=<n> (VERIFY off: every n-th left-out non-plot pass stores the city's cached food,
-// production, gold, science and culture one higher, a game the identity job must see as changed).
+// VP64_SPEED_P11_SPOIL_EVERY=<n> (VERIFY off: every n-th left-out non-plot pass adds 100 to the city's food store and
+// 100 to its owner's treasury, stored values that no later yield pass recomputes, so the change reaches the game by
+// construction: a game the identity job must see as changed).
 //
 // Threads: all state is the call's own (a local object); the logger takes its own lock.
 #pragma once
@@ -213,9 +214,12 @@ namespace VP64P11
 			if (bSkipNonPlot)
 			{
 #  if defined(VP64_SPEED_P11_SPOIL_EVERY)
+				// stored values no later pass recomputes: the city's food store and its owner's treasury
 				if (VP64_SPEED_SPOIL_EVERY("P11.nonplot", VP64_SPEED_P11_SPOIL_EVERY))
-					for (int i = YIELD_FOOD; i <= YIELD_CULTURE; i++)
-						kCity.SetStaticYield((YieldTypes)i, kCity.GetStaticYield((YieldTypes)i) + 100);
+				{
+					kCity.changeFood(100);
+					GET_PLAYER(kCity.getOwner()).GetTreasury()->ChangeGold(100);
+				}
 #  endif
 				return;
 			}
