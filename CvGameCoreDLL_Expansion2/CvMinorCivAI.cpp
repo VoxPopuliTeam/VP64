@@ -20,6 +20,10 @@
 #include "CvEconomicAI.h"
 #include "CvMilitaryAI.h"
 #include "CvBarbarians.h"
+#if defined(VP64_SPEED_P11)
+#include "VP64SpeedP11.h"
+#endif
+#line 23
 
 // must be included after all other headers
 #include "LintFree.h"
@@ -11629,6 +11633,11 @@ void CvMinorCivAI::DoSetBonus(PlayerTypes ePlayer, bool bAdd, bool bFriendChange
 	}
 	
 	int iSign = bAdd ? 1 : -1;
+#if defined(VP64_SPEED_P11)
+	// VP64 P11: the passes below without their exact repeats (VP64SpeedP11.h)
+	VP64P11::Passes kVP64P11(kMajor.getNumCities());
+#endif
+#line 11630
 	for (int iI = 0; iI < NUM_YIELD_TYPES; iI++)
 	{
 		YieldTypes eYield = (YieldTypes)iI;
@@ -11653,6 +11662,10 @@ void CvMinorCivAI::DoSetBonus(PlayerTypes ePlayer, bool bAdd, bool bFriendChange
 		}
 
 		int iLoop = 0;
+#if defined(VP64_SPEED_P11)
+		kVP64P11.BeginYield();
+#endif
+#line 11654
 		for (CvCity* pLoopCity = kMajor.firstCity(&iLoop); pLoopCity != NULL; pLoopCity = kMajor.nextCity(&iLoop))
 		{
 			if (pLoopCity->GetID() == kMajor.getCapitalCityID())
@@ -11682,7 +11695,16 @@ void CvMinorCivAI::DoSetBonus(PlayerTypes ePlayer, bool bAdd, bool bFriendChange
 				}
 			}
 
+#if defined(VP64_SPEED_P11)
+			const bool bVP64Capital = (pLoopCity->GetID() == kMajor.getCapitalCityID());
+			const bool bVP64RateChanged = bVP64Capital ? (iAllyCapitalYieldTimes100 != 0 || iFriendCapitalYieldTimes100 != 0)
+				: (iAllyOtherCitiesYieldTimes100 != 0 || iFriendOtherCitiesYieldTimes100 != 0);
+			kVP64P11.Pass(*pLoopCity, bVP64RateChanged);
+#else
+#line 11683
 			pLoopCity->updateYield();
+#endif
+#line 11684
 		}
 	}
 
