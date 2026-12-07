@@ -620,7 +620,7 @@ void CvTacticalAnalysisMap::EstablishZoneNeighborhood()
 #if defined(VP64_SPEED_P4) && defined(VP64_SPEED_P4_VERIFY)
 	VP64P4::CheckNeighbors(*this, vP4Fast);
 #endif
-#line 582
+#line 605
 }
 
 bool CvTacticalAnalysisMap::IsUpToDate()
@@ -695,7 +695,7 @@ void CvTacticalAnalysisMap::CreateDominanceZones()
 	return;
 #endif
 #endif
-#line 645
+#line 670
 	int iMaxZoneRadius = GetMaxZoneRadius();
 
 	//important, set this first so that lookups don't get us into an infinite loop
@@ -843,7 +843,7 @@ void CvTacticalAnalysisMap::CreateDominanceZones()
 #if defined(VP64_SPEED_P4) && defined(VP64_SPEED_P4_VERIFY)
 	VP64P4::CheckZones(*this, kP4Fast);
 #endif
-#line 777
+#line 814
 }
 
 /// Calculate military presences in each owned dominance zone
@@ -858,7 +858,7 @@ void CvTacticalAnalysisMap::CalculateMilitaryStrengths()
 	return;
 #endif
 #endif
-#line 782
+#line 819
 	CvPlayer& thisPlayer = GET_PLAYER(m_ePlayer);
 	TeamTypes eTeam = thisPlayer.getTeam();
 
@@ -1169,7 +1169,7 @@ void CvTacticalAnalysisMap::CalculateMilitaryStrengths()
 #if defined(VP64_SPEED_P4) && defined(VP64_SPEED_P4_VERIFY)
 	VP64P4::CheckStrengths(*this, vP4Fast);
 #endif
-#line 961
+#line 1126
 }
 
 /// Establish order of zone processing for the turn
