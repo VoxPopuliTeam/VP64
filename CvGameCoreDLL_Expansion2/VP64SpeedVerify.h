@@ -234,6 +234,19 @@ namespace vp64speed
 #endif
 #line 211
 			// A package adds its own three lines here, in its own #if blocks.
+#if defined(VP64_SPEED_P11)
+			fprintf(f, "define VP64_SPEED_P11\n");
+#  if defined(VP64_SPEED_P11_VERIFY)
+			fprintf(f, "define VP64_SPEED_P11_VERIFY\n");
+#  endif
+#  if defined(VP64_SPEED_P11_SPOIL)
+			fprintf(f, "define VP64_SPEED_P11_SPOIL=%d\n", (int)(VP64_SPEED_P11_SPOIL));
+#  endif
+#  if defined(VP64_SPEED_P11_SPOIL_EVERY)
+			fprintf(f, "define VP64_SPEED_P11_SPOIL_EVERY=%d\n", (int)(VP64_SPEED_P11_SPOIL_EVERY));
+#  endif
+#endif
+#line 212
 			fclose(f);
 		}
 
