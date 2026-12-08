@@ -19,6 +19,11 @@
 
 #include "CvAStarNode.h"
 #include <queue>
+#if defined(VP64_SPEED_P5)
+// the P5 package (ticket 5322)
+#include "VP64SpeedP5.h"
+#endif
+#line 22
 
 class CvAStar;
 typedef int(*CvAPointFunc)(int, int, const SPathFinderUserData&, const CvAStar*);
@@ -210,6 +215,32 @@ public:
 	// (no valid destination, a refused configuration) leaves the closed list empty, a found path leaves m_pBest set.
 	bool VP64MissionaryLastSearchExhausted() const { return m_pBest == NULL && !m_closedNodes.empty(); }
 	const std::vector<CvAStarNode*>& VP64MissionaryClosedNodes() const { return m_closedNodes; }
+#endif
+#line 206
+#if defined(VP64_SPEED_P5)
+	// the P5 package (VP64SpeedP5.h, ticket 5322): this finder's per-plot memos of one search (PF9, PF14) and the
+	// destination table of GetMultiplePaths (PF15). Owned by the finder object; live only inside one search, which
+	// neither lets go of the game-core lock nor raises a hook.
+	VP64P5::FinderData& VP64P5Data() const { return m_kVP64P5; }
+	VP64P5::PlotMemo& VP64P5Memo(const CvAStarNode* node) const
+	{
+		const size_t nCells = (size_t)m_iColumns * (size_t)m_iRows;
+		if (m_kVP64P5.vMemo.size() != nCells)
+			m_kVP64P5.vMemo.assign(nCells, VP64P5::PlotMemo());
+		return m_kVP64P5.vMemo[(size_t)node->m_iX * (size_t)m_iRows + (size_t)node->m_iY];
+	}
+	// PF12: a fresh stamp for one extra-children list (0 is never a live stamp; on the wrap every memo's mark is cleared)
+	unsigned int VP64P5NextSeen() const
+	{
+		if (++m_kVP64P5.uSeenStamp == 0)
+		{
+			for (size_t i = 0; i < m_kVP64P5.vMemo.size(); i++)
+				m_kVP64P5.vMemo[i].uSeen = 0;
+			m_kVP64P5.uSeenStamp = 1;
+		}
+		return m_kVP64P5.uSeenStamp;
+	}
+	mutable VP64P5::FinderData m_kVP64P5;
 #endif
 #line 206
 
