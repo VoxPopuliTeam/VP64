@@ -3167,10 +3167,10 @@ bool CvHomelandAI::ExecuteOpportunisticSettlementMoves(CvUnit* pUnit)
 // GWD-REF: the directive by reference (the body only reads it)
 static int GetDirectiveWeight(const BuilderDirective& eDirective, int iBuildTurns, int iMoveTurns)
 #else
-#line 3148
+#line 3161
 static int GetDirectiveWeight(BuilderDirective eDirective, int iBuildTurns, int iMoveTurns)
 #endif
-#line 3149
+#line 3162
 {
 	int iScore = eDirective.m_plotBuildScore.GetRankScore();
 
@@ -3708,7 +3708,7 @@ static int P7FirstDifference(const vector<P7WeightedDirective>& a, const vector<
 }
 #endif
 #endif
-#line 3375
+#line 3388
 
 bool CvHomelandAI::IsWorkerAtAllocatedRegion(const CvUnit* pUnit, const CvPlot* pTargetPlot) const
 {
@@ -3906,11 +3906,11 @@ void CvHomelandAI::ExecuteWorkerMoves(bool bAssignOnly)
 	}
 #endif
 #else
-#line 3558
+#line 3571
 	vector<OptionWithScore<pair<CvUnit*, BuilderDirective>>> aDistanceWeightedDirectives = 
 		GetWeightedDirectives(topDirectives, ignoredDirectives, allWorkers, processedWorkers, allWorkersReachablePlots, bConsiderRegions);
 #endif
-#line 3560
+#line 3573
 
 	// Loop through all the directives sorted by weighted score and distance (see GetDirectiveWeight)
 	while (!aDistanceWeightedDirectives.empty() && aDistanceWeightedDirectives.front().score != INT_MIN && allWorkers.size() > processedWorkers.size())
@@ -4228,7 +4228,7 @@ void CvHomelandAI::ExecuteWorkerMoves(bool bAssignOnly)
 			// HL7 + HL8: this rescoring is one worker pass (no plot changes until the next worker move; VP64SpeedP7.h)
 			VP64P7::PassScope kP7Pass(pBuilderTaskingAI);
 #endif
-#line 3873
+#line 3886
 			for (vector<OptionWithScore<pair<CvUnit*, BuilderDirective>>>::iterator it = aDistanceWeightedDirectives.begin(); it != aDistanceWeightedDirectives.end(); ++it)
 			{
 				OptionWithScore<pair<CvUnit*, BuilderDirective>> eOtherDirectiveWithScore = *it;
@@ -4429,10 +4429,10 @@ void CvHomelandAI::ExecuteWorkerMoves(bool bAssignOnly)
 			}
 #endif
 #else
-#line 4062
+#line 4075
 			aDistanceWeightedDirectives = GetWeightedDirectives(aNewDirectives, ignoredDirectives, allWorkers, processedWorkers, allWorkersReachablePlots, bConsiderRegions);
 #endif
-#line 4063
+#line 4076
 		}
 	}
 

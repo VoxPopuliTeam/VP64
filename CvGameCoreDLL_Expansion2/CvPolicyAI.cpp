@@ -3828,10 +3828,10 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 #if defined(VP64_SPEED_PO1)
 		int NumImprovements = VP64Policy::CountAll(pPlayer, VP64Policy::kCountImprovement, eImprovement); // kept per decision: VP64SpeedPolicy.h
 #else
-#line 3834
+#line 3828
 		int NumImprovements = pPlayer->CountAllImprovement(eImprovement);
 #endif
-#line 3835
+#line 3829
 
 		if (NumImprovements <= 0)
 			continue;
@@ -3933,10 +3933,10 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 #if defined(VP64_SPEED_PO1)
 		int NumResources = VP64Policy::CountAll(pPlayer, VP64Policy::kCountResource, eResource); // kept per decision: VP64SpeedPolicy.h
 #else
-#line 3933
+#line 3927
 		int NumResources = pPlayer->CountAllResource(eResource);
 #endif
-#line 3934
+#line 3928
 
 		if (NumResources <= 0)
 			continue;
@@ -3966,10 +3966,10 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 #if defined(VP64_SPEED_PO1)
 		int NumPlot = VP64Policy::CountAll(pPlayer, VP64Policy::kCountPlotType, ePlot); // kept per decision: VP64SpeedPolicy.h
 #else
-#line 3960
+#line 3954
 		int NumPlot = pPlayer->CountAllPlotType(ePlot);
 #endif
-#line 3961
+#line 3955
 
 		if (NumPlot <= 0)
 			continue;
@@ -3999,10 +3999,10 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 #if defined(VP64_SPEED_PO1)
 		int NumFeature = VP64Policy::CountAll(pPlayer, VP64Policy::kCountFeature, eFeature); // kept per decision: VP64SpeedPolicy.h
 #else
-#line 3987
+#line 3981
 		int NumFeature = pPlayer->CountAllFeature(eFeature);
 #endif
-#line 3988
+#line 3982
 
 		if (NumFeature <= 0)
 			continue;
@@ -4054,10 +4054,10 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 #if defined(VP64_SPEED_PO1)
 		int NumTerrain = VP64Policy::CountAll(pPlayer, VP64Policy::kCountTerrain, eTerrain); // kept per decision: VP64SpeedPolicy.h
 #else
-#line 4036
+#line 4030
 		int NumTerrain = pPlayer->CountAllTerrain(eTerrain);
 #endif
-#line 4037
+#line 4031
 
 		if (NumTerrain <= 0)
 			continue;
