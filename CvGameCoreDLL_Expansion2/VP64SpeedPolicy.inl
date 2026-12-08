@@ -70,6 +70,9 @@ int UnitSanity(CvPlayer* pPlayer, UnitTypes eUnit)
 }
 #if defined(VP64_SPEED_PO1)
 // PO1: the policy choice's CvPlayer::CountAll* answers, once per decision (VP64SpeedPolicy.h)
+#if defined(VP64_SPEED_PO1_SPOIL) && !defined(VP64_SPEED_PO1_VERIFY)
+#error VP64_SPEED_PO1_SPOIL is the verify build's negative control: define VP64_SPEED_PO1_VERIFY too
+#endif
 #if defined(VP64_SPEED_PO1_VERIFY) || defined(VP64_SPEED_PO1_SPOIL) || defined(VP64_SPEED_PO1_SPOIL_EVERY)
 #include "VP64SpeedVerify.h"
 #endif
@@ -132,14 +135,11 @@ int CountAll(CvPlayer* pPlayer, CountKind eKind, int iInfo)
 		// the first ask of this (kind, info) in the decision: the original count
 		const int iValue = OriginalCount(pPlayer, eKind, iInfo);
 		iKept = iValue;
-#if defined(VP64_SPEED_PO1_SPOIL)
-		if (VP64_SPEED_SPOIL_NOW("PO1", VP64_SPEED_PO1_SPOIL))
-			iKept += 1000;   // wrong enough to reach a choice (a count multiplies a policy's per-plot yields)
+#if defined(VP64_SPEED_PO1_VERIFY)
+		VP64_SPEED_SPOIL_NOW("PO1", 0);   // counts the store (stores = original counts made)
 #elif defined(VP64_SPEED_PO1_SPOIL_EVERY)
 		if (VP64_SPEED_SPOIL_EVERY("PO1", VP64_SPEED_PO1_SPOIL_EVERY))
 			iKept += 1000;   // wrong enough to reach a choice (a count multiplies a policy's per-plot yields)
-#elif defined(VP64_SPEED_PO1_VERIFY)
-		VP64_SPEED_SPOIL_NOW("PO1", 0);   // counts the store (stores = original counts made)
 #endif
 		return iValue;
 	}
@@ -147,6 +147,13 @@ int CountAll(CvPlayer* pPlayer, CountKind eKind, int iInfo)
 #if defined(VP64_SPEED_PO1_VERIFY)
 	// every later ask: the original count again, compared with the kept one; the fresh count is played
 	const int iOrig = OriginalCount(pPlayer, eKind, iInfo);
+#  if defined(VP64_SPEED_PO1_SPOIL)
+	// the verify build's negative control: at the n-th reuse (row PO1.reuse) the kept count turns 1000 too high and
+	// stays so for the rest of the decision; the compare must show it (a store is spoiled at a reuse, not at its store,
+	// because a decision that weighs one policy never asks a store again)
+	if (VP64_SPEED_SPOIL_NOW("PO1.reuse", VP64_SPEED_PO1_SPOIL))
+		iKept += 1000;
+#  endif
 	VP64_SPEED_CHECK_K("PO1", "CvPolicyAI::WeightPolicyAttributes", iKept, iOrig, pPlayer->GetID(), (int)eKind, iInfo, 0);
 	return iOrig;
 #else

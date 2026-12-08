@@ -35,8 +35,9 @@
 // returns the kept one. The counts have no side effects, so keeping them changes no order of anything.
 // Defines: VP64_SPEED_PO1_VERIFY (every later ask is counted again by the original, compared and logged through
 // VP64SpeedVerify.h, package PO1, and the fresh count is played; stores = original counts made, checks = asks the
-// fast path answers from the kept count); VP64_SPEED_PO1_SPOIL=<n> and VP64_SPEED_PO1_SPOIL_EVERY=<n> (the negative
-// controls: the n-th, or every n-th, kept count stored 1000 too high).
+// fast path answers from the kept count); VP64_SPEED_PO1_SPOIL=<n> (with _VERIFY: at the n-th reuse, row PO1.reuse,
+// the kept count turns 1000 too high for the rest of its decision, which the compare must catch) and
+// VP64_SPEED_PO1_SPOIL_EVERY=<n> (without _VERIFY: every n-th kept count stored 1000 too high, a game that must change).
 // Threads: the counts live in the decision's DecisionScope (thread_local, per player); an ask on a thread without a
 // decision of the same player runs the original count.
 #  if !defined(VP64_SPEED_POLICY)
