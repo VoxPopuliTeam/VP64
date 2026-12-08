@@ -11,6 +11,10 @@
 #define CIV5_TACTICAL_AI_H
 
 #include "CvAStar.h"
+#if defined(VP64_SPEED_P3)
+#include "VP64SpeedP3.h"
+#endif
+#line 14
 
 class FDataStream;
 
@@ -942,6 +946,10 @@ public:
 
 	bool hasCoverFromOtherUnits(const CvTacticalPosition& currentPosition) const;
 
+#if defined(VP64_SPEED_P3_TA11_REC)
+	friend struct VP64P3Ta11; // TA11: a plot's complete image for the exact reuse key (CvTacticalAI.cpp)
+#endif
+#line 945
 protected:
 	const CvPlot* pPlot; //null if invalid
 	CvUnit* pFirstEnemyCombatUnit; //there may also be enemy cities without garrison!
@@ -1184,9 +1192,19 @@ struct SCoWField {
 
 class CvBasePosition
 {
+#if defined(VP64_SPEED_P3_TA11_REC)
+	friend struct VP64P3Ta11; // TA11: reads the fields its exact reuse key holds (CvTacticalAI.cpp)
+#endif
+#line 1171
 protected:
 	//for final sorting (does not include intermediate moves)
+#if defined(VP64_SPEED_P3)
+	SCoWField<VP64P3PlotScores> plotScores; // VX4 (ticket 5321): the same lookups in a sorted flat vector
+#else
+#line 1173
 	SCoWField<map<int, short>> plotScores; // not additive (only the final plot value is included in the total evaluation)
+#endif
+#line 1174
 	int iDamageDelta; //damage dealt - damage received
 	int iBonusScore; // additive
 	int iTotalScore; // sum of all above
@@ -1342,6 +1360,10 @@ public:
 
 class CvTacticalPosition : public CvBasePosition
 {
+#if defined(VP64_SPEED_P3_TA11_REC)
+	friend struct VP64P3Ta11; // TA11: reads the fields its exact reuse key holds (CvTacticalAI.cpp)
+#endif
+#line 1329
 protected:
 	//the positions we can reach by adding more moves
 	vector<CvTacticalPosition*> childPositions;
@@ -1565,6 +1587,11 @@ public:
 	}
 	~CvTactPosStorage() { delete[] aPositions; }
 	void reset(bool bHard);
+#if defined(VP64_SPEED_P3)
+	size_t vp64KeptBytes() const; // MB2 (ticket 4809): the pool's kept buffer bytes, for the cap
+	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+#endif
+#line 1552
 	int getSizeLimit() const { return iSize; }
 	int getSize() const { return iCount; }
 	CvTacticalPosition* first() { return aPositions; }
@@ -1685,6 +1712,10 @@ public:
 	CvSupportPosStorage(int iPreallocationSize) : iSize(iPreallocationSize), iCount(0), aPositions(new CvSupportPosition[iPreallocationSize]) {}
 	~CvSupportPosStorage() { delete[] aPositions; }
 	void reset(bool bHard);
+#if defined(VP64_SPEED_P3)
+	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+#endif
+#line 1672
 	int getSizeLimit() const { return iSize; }
 	int getSize() const { return iCount; }
 	CvSupportPosition* first() { return aPositions; }
@@ -1708,6 +1739,10 @@ public:
 	CvTactAssignmentStorage(int iPreallocationSize) : iSize(iPreallocationSize), iCount(0), aAssignments(new STacticalAssignment[iPreallocationSize]) {}
 	~CvTactAssignmentStorage() { delete[] aAssignments; }
 	void reset(bool bHard);
+#if defined(VP64_SPEED_P3)
+	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+#endif
+#line 1695
 	int getSizeLimit() const { return iSize; }
 	int getSize() const { return iCount; }
 	STacticalAssignment* first() { return aAssignments; }
