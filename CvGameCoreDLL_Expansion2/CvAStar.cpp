@@ -5920,4 +5920,4 @@ static bool VP64P5PF4Skip(const CvAStar* finder, const CvAStarNode* node, const 
 	return !pCacheData->isAIControl() || !pCacheData->doDanger() || check->m_kCostCacheData.bEndTurnDangerKnown;
 }
 #endif
-#line 4663
+#line 4692
