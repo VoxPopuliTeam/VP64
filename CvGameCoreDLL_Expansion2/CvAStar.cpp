@@ -2352,14 +2352,14 @@ static void AddCityConnectionRiverConnections(CvPlot* pPlot, const CvAStar* find
 			continue;
 
 #if !defined(VP64_SPEED_SMALLHEAP)
-#line 2270
+#line 2347
 		std::vector<CvPlot*> pRiverPlots = pRiver->GetPlots();
 #else
 		// VP64 (ticket 5181): read the river's own list (CvRiver::GetPlots returns a reference in this build); nothing
 		// in the loop changes it
 		const std::vector<CvPlot*>& pRiverPlots = pRiver->GetPlots();
 #endif
-#line 2271
+#line 2348
 		for (std::vector<CvPlot*>::const_iterator it = pRiverPlots.begin(); it != pRiverPlots.end(); ++it)
 		{
 			CvPlot* pRiverPlot = *it;
@@ -3728,7 +3728,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 		return result;
 	}
 #endif
-#line 3561
+#line 3706
 
 	//sort for fast search
 	std::stable_sort( vDestPlots.begin(), vDestPlots.end(), PrSortByPlotIndex() );
@@ -3775,7 +3775,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 				}
 				path.vPlots.reserve(nPathNodes);
 #endif
-#line 3595
+#line 3740
 				while (node)
 				{
 					path.vPlots.push_back( SPathNode(node) );
@@ -3793,13 +3793,13 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 				//store it
 				
 #if !defined(VP64_SPEED_SMALLHEAP)
-#line 3611
+#line 3756
 				result[ (*bounds.first)->GetPlotIndex() ] = path;
 #else
 				// VP64 (ticket 5181): path is not read again; moving it hands its buffers over instead of copying them
 				result[ (*bounds.first)->GetPlotIndex() ] = std::move(path);
 #endif
-#line 3612
+#line 3757
 			}
 
 			//don't need to check this again
@@ -3809,7 +3809,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 #if defined(VP64_SPEED_TRADE)
 	VP64TradeStore(iVP64TradeState, result, GetData());
 #endif
-#line 3618
+#line 3763
 
 	if(!bHadLock)
 		gDLL->ReleaseGameCoreLock();
@@ -4060,7 +4060,7 @@ int TradePathLandCost(const CvAStarNode* parent, const CvAStarNode* node, const 
 	VP64TradeTouch(pFromPlot);
 	VP64TradeTouch(pToPlot);
 #endif
-#line 3864
+#line 4009
 
 	const TradePathCacheData* pCacheData = reinterpret_cast<const TradePathCacheData*>(finder->GetScratchBuffer());
 	FeatureTypes eFeature = pToPlot->getFeatureType();
@@ -4150,7 +4150,7 @@ int TradePathLandValid(const CvAStarNode* parent, const CvAStarNode* node, const
 	VP64TradeTouch(GC.getMap().plotUnchecked(parent->m_iX, parent->m_iY));
 	VP64TradeTouch(pToPlot);
 #endif
-#line 3949
+#line 4094
 
 	if (!pToPlot->isRevealed(pCacheData->GetTeam()))
 	{
@@ -4198,7 +4198,7 @@ int TradePathWaterCost(const CvAStarNode*, const CvAStarNode* node, const SPathF
 #if defined(VP64_SPEED_TRADE)
 	VP64TradeTouch(pToPlot);
 #endif
-#line 3993
+#line 4138
 
 	int iCost = PATH_BASE_COST;
 
@@ -4233,7 +4233,7 @@ int TradePathWaterValid(const CvAStarNode* parent, const CvAStarNode* node, cons
 	VP64TradeTouch(kMap.plotUnchecked(parent->m_iX, parent->m_iY));
 	VP64TradeTouch(pNewPlot);
 #endif
-#line 4023
+#line 4168
 
 	if (!pNewPlot->isRevealed(pCacheData->GetTeam()))
 		return FALSE;
@@ -4733,4 +4733,4 @@ FDataStream & operator << (FDataStream & kStream, const CvPathNode & node)
 // the trade package (ticket 4808)
 #include "VP64SpeedTrade.inl"
 #endif
-#line 4518
+#line 4663
