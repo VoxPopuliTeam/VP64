@@ -68,3 +68,98 @@ int UnitSanity(CvPlayer* pPlayer, UnitTypes eUnit)
 #endif
 }
 }
+#if defined(VP64_SPEED_PO1)
+// PO1: the policy choice's CvPlayer::CountAll* answers, once per decision (VP64SpeedPolicy.h)
+#if defined(VP64_SPEED_PO1_SPOIL) && !defined(VP64_SPEED_PO1_VERIFY)
+#error VP64_SPEED_PO1_SPOIL is the verify build's negative control: define VP64_SPEED_PO1_VERIFY too
+#endif
+#if defined(VP64_SPEED_PO1_VERIFY) || defined(VP64_SPEED_PO1_SPOIL) || defined(VP64_SPEED_PO1_SPOIL_EVERY)
+#include "VP64SpeedVerify.h"
+#endif
+namespace VP64Policy
+{
+namespace
+{
+	const int kCountUnknown = -1;   // a count is >= 0
+
+	inline int OriginalCount(CvPlayer* pPlayer, CountKind eKind, int iInfo)
+	{
+		switch (eKind)
+		{
+		case kCountImprovement:
+			return pPlayer->CountAllImprovement((ImprovementTypes)iInfo);
+		case kCountResource:
+			return pPlayer->CountAllResource((ResourceTypes)iInfo);
+		case kCountPlotType:
+			return pPlayer->CountAllPlotType((PlotTypes)iInfo);
+		case kCountFeature:
+			return pPlayer->CountAllFeature((FeatureTypes)iInfo);
+		default:
+			return pPlayer->CountAllTerrain((TerrainTypes)iInfo);
+		}
+	}
+
+	inline int NumInfos(CountKind eKind)
+	{
+		switch (eKind)
+		{
+		case kCountImprovement:
+			return GC.getNumImprovementInfos();
+		case kCountResource:
+			return GC.getNumResourceInfos();
+		case kCountPlotType:
+			return GC.getNumPlotInfos();
+		case kCountFeature:
+			return GC.getNumFeatureInfos();
+		default:
+			return GC.getNumTerrainInfos();
+		}
+	}
+}
+
+int CountAll(CvPlayer* pPlayer, CountKind eKind, int iInfo)
+{
+	DecisionScope* pDecision = t_pDecision;
+	const int iNumInfos = NumInfos(eKind);
+	if (pDecision == NULL || pDecision->m_ePlayer != (int)pPlayer->GetID() || (int)eKind < 0 ||
+		(int)eKind >= (int)kNumCountKinds || iInfo < 0 || iInfo >= iNumInfos)
+		return OriginalCount(pPlayer, eKind, iInfo);
+
+	std::vector<int>& aiKept = pDecision->m_aiCounts[eKind];
+	if (aiKept.empty())
+		aiKept.assign(iNumInfos, kCountUnknown);
+
+	int& iKept = aiKept[iInfo];
+	if (iKept == kCountUnknown)
+	{
+		// the first ask of this (kind, info) in the decision: the original count
+		const int iValue = OriginalCount(pPlayer, eKind, iInfo);
+		iKept = iValue;
+#if defined(VP64_SPEED_PO1_VERIFY)
+		VP64_SPEED_SPOIL_NOW("PO1", 0);   // counts the store (stores = original counts made)
+#elif defined(VP64_SPEED_PO1_SPOIL_EVERY)
+		if (VP64_SPEED_SPOIL_EVERY("PO1", VP64_SPEED_PO1_SPOIL_EVERY))
+			iKept += 1000;   // wrong enough to reach a choice (a count multiplies a policy's per-plot yields)
+#endif
+		return iValue;
+	}
+
+#if defined(VP64_SPEED_PO1_VERIFY)
+	// every later ask: the original count again, compared with the kept one; the fresh count is played
+	const int iOrig = OriginalCount(pPlayer, eKind, iInfo);
+#  if defined(VP64_SPEED_PO1_SPOIL)
+	// the verify build's negative control: at the n-th reuse (row PO1.reuse) the kept count turns 1000 too high and
+	// stays so for the rest of the decision; the compare must show it (a store is spoiled at a reuse, not at its store,
+	// because a decision that weighs one policy never asks a store again)
+	if (VP64_SPEED_SPOIL_NOW("PO1.reuse", VP64_SPEED_PO1_SPOIL))
+		iKept += 1000;
+#  endif
+	VP64_SPEED_CHECK_K("PO1", "CvPolicyAI::WeightPolicyAttributes", iKept, iOrig, pPlayer->GetID(), (int)eKind, iInfo, 0);
+	return iOrig;
+#else
+	return iKept;
+#endif
+}
+}
+#endif
+#line 71
