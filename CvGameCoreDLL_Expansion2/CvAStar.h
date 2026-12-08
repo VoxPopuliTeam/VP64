@@ -29,6 +29,238 @@
 #include "VP64SpeedP6.h"
 #endif
 #line 22
+#if defined(VP64_SPEED_OPENLIST)
+// The open-list package (ticket 5329, c5-64bit-patch): the path finder's open list as a 4-ary heap of packed keys.
+// Exact: PrNodeIsBetter is a strict total order on one finder's nodes (total cost, heuristic, Y, X, stop flag; two
+// distinct nodes always differ in the last three), every key write to an open node is followed by UpdateOpenNode before
+// any other heap step, and nothing outside the heap reads its positions. So every pop returns the unique minimum of the
+// open set whatever the queue's layout, and the pop sequence is the stock one (research/08-performance/
+// speedup-second-tier-plan.md, section 14, c5-64bit-patch).
+// The defines (compile time only, no environment switch):
+//   VP64_SPEED_OPENLIST          GetBest, UpdateOpenNode, AddToOpen, Reset and DeInit use the heap below, not m_openNodes.
+//   VP64_SPEED_OPENLIST_VERIFY   the stock heap runs and is played; the new heap runs beside it (its positions in a side
+//                                table) and is checked: OL.pop (every pop: the stock pop's node), OL.cmp (every compare:
+//                                the packed-key answer equals PrNodeIsBetter's and both entries' keys are fresh),
+//                                OL.distinct (every compare: two distinct nodes never compare equal, the claim the
+//                                package rests on), OL.size (each search's end: both heaps hold as many nodes). Counts:
+//                                OL.push, OL.dec, OL.keytie (pops whose (total, heuristic) equals the runner-up's),
+//                                OL.tail (compares the packed keys leave to the tail), OL.max.<n> (searches by their
+//                                largest open list), OL.search.unit / OL.search.other (searches by cost function).
+//   VP64_SPEED_OPENLIST_MEASURE=<MB>  with VERIFY: the heap operations of every VP64_SPEED_OPENLIST_MEASURE_EVERY-th
+//                                search (default 16) go to VP64OpenListOps-<pid>.bin in VP64_SPEED_DIR, at most <MB> MB a
+//                                process, for the offline replay harness (perf/evidence/0562/5329/).
+//   VP64_SPEED_OPENLIST_SPOIL=n  with VERIFY: the n-th check of each checked row is reported wrong (the game unchanged).
+//   VP64_SPEED_OPENLIST_SPOIL_EVERY=n  without VERIFY: every n-th pop returns the runner-up instead of the best node.
+// VP64 OPENLIST HEAP BEGIN (perf/evidence/0562/5329/olharness compiles the text between these markers as it stands)
+namespace VP64OpenList
+{
+	// one entry: the node's total cost and heuristic packed so that the unsigned order of uKey is PrNodeIsBetter's
+	// order on those two fields (each 32-bit signed value with its sign bit flipped), and the node
+	struct Entry
+	{
+		unsigned long long uKey;
+		CvAStarNode* pNode;
+	};
+
+	inline unsigned long long Key(const CvAStarNode* p)
+	{
+		static_assert(sizeof(p->m_iTotalCost) == 4 && sizeof(p->m_iHeuristicCost) == 4, "the packed key needs 32-bit costs");
+		return ((unsigned long long)((unsigned int)p->m_iTotalCost ^ 0x80000000u) << 32) |
+			(unsigned long long)((unsigned int)p->m_iHeuristicCost ^ 0x80000000u);
+	}
+
+	// positions kept in the node (the product build)
+	struct NodePos
+	{
+		int Get(const CvAStarNode* p) const { return p->m_iOpenListIndex; }
+		void Set(CvAStarNode* p, int i) { p->m_iOpenListIndex = i; }
+	};
+
+	// no checks (the product build)
+	struct NoCheck
+	{
+		void OnCompare(const Entry&, const Entry&, bool) {}
+		void OnPush(const CvAStarNode*, size_t) {}
+		void OnPop(const CvAStarNode*, const Entry*) {}
+		void OnUpdate(const CvAStarNode*) {}
+		bool SpoilPop() { return false; }
+	};
+
+	// a 4-ary min-heap under PrNodeIsBetter's order: the best node at index 0, the children of i at 4i+1 .. 4i+4
+	template <class TPos, class TCheck>
+	class Heap4
+	{
+	public:
+		bool empty() const { return m_v.empty(); }
+		size_t size() const { return m_v.size(); }
+		CvAStarNode* node(size_t i) const { return m_v[i].pNode; }
+		void clear() { m_v.clear(); }
+		TPos& pos() { return m_pos; }
+		TCheck& check() { return m_check; }
+
+		void push(CvAStarNode* p)
+		{
+			Entry e;
+			e.uKey = Key(p);
+			e.pNode = p;
+			m_v.push_back(e);
+			m_check.OnPush(p, m_v.size());
+			up((int)m_v.size() - 1, e);
+		}
+
+		// removes and returns the best node; NULL when the heap is empty
+		CvAStarNode* pop()
+		{
+			if (m_v.empty())
+				return NULL;
+			if (m_v.size() > 1 && m_check.SpoilPop())
+			{
+				// negative control only: the runner-up (the root's best child) is swapped to the root and popped; the
+				// best node stays a valid child there and rises back to the root below
+				const int c = bestChild(0, (int)m_v.size());
+				const Entry t = m_v[0];
+				m_v[0] = m_v[c];
+				m_v[c] = t;
+				m_pos.Set(m_v[0].pNode, 0);
+				m_pos.Set(m_v[c].pNode, c);
+			}
+			CvAStarNode* pBest = m_v[0].pNode;
+			const Entry last = m_v.back();
+			m_v.pop_back();
+			if (!m_v.empty())
+				down(0, last);
+			m_check.OnPop(pBest, m_v.empty() ? NULL : &m_v[0]);
+			return pBest;
+		}
+
+		// restores the order after an open node's cost changed
+		void update(CvAStarNode* p)
+		{
+			const int i = m_pos.Get(p);
+			m_v[i].uKey = Key(p);
+			m_check.OnUpdate(p);
+			const Entry e = m_v[i];
+			if (up(i, e) == i)
+				down(i, e);
+		}
+
+	private:
+		// true when a is worse than b (PrNodeIsBetter's sense): the packed keys decide, the nodes' tail on equal keys
+		bool worse(const Entry& a, const Entry& b)
+		{
+			const bool bWorse = (a.uKey != b.uKey) ? (a.uKey > b.uKey) : PrNodeIsBetter()(a.pNode, b.pNode);
+			m_check.OnCompare(a, b, bWorse);
+			return bWorse;
+		}
+
+		int up(int i, const Entry& e)
+		{
+			while (i > 0)
+			{
+				const int iParent = (i - 1) >> 2;
+				if (!worse(m_v[iParent], e))
+					break;
+				m_v[i] = m_v[iParent];
+				m_pos.Set(m_v[i].pNode, i);
+				i = iParent;
+			}
+			m_v[i] = e;
+			m_pos.Set(e.pNode, i);
+			return i;
+		}
+
+		int bestChild(int i, int n)
+		{
+			const int c = 4 * i + 1;
+			const int end = (c + 4 < n) ? c + 4 : n;
+			int best = c;
+			for (int k = c + 1; k < end; ++k)
+				if (worse(m_v[best], m_v[k]))
+					best = k;
+			return best;
+		}
+
+		void down(int i, const Entry& e)
+		{
+			const int n = (int)m_v.size();
+			while (4 * i + 1 < n)
+			{
+				const int c = bestChild(i, n);
+				if (!worse(e, m_v[c]))
+					break;
+				m_v[i] = m_v[c];
+				m_pos.Set(m_v[i].pNode, i);
+				i = c;
+			}
+			m_v[i] = e;
+			m_pos.Set(e.pNode, i);
+		}
+
+		std::vector<Entry> m_v;
+		TPos m_pos;
+		TCheck m_check;
+	};
+}
+// VP64 OPENLIST HEAP END
+#if defined(VP64_SPEED_OPENLIST_VERIFY)
+namespace VP64OpenList
+{
+	// the new heap's positions in the verify build (the stock heap keeps m_iOpenListIndex): one int per node of the
+	// finder, by (x, y, stop flag), which stay fixed while a node is open
+	struct SidePos
+	{
+		std::vector<int> v;
+		int iRows;
+		SidePos() : iRows(0) {}
+		void Init(int iColumns, int iRowsIn)
+		{
+			iRows = iRowsIn;
+			const size_t n = (size_t)iColumns * (size_t)iRowsIn * 2;
+			if (v.size() != n)
+				v.assign(n, -1);
+		}
+		size_t Id(const CvAStarNode* p) const { return ((size_t)p->m_iX * (size_t)iRows + (size_t)p->m_iY) * 2 + (p->m_bIsStopNode ? 1 : 0); }
+		int Get(const CvAStarNode* p) const { return v[Id(p)]; }
+		void Set(CvAStarNode* p, int i) { v[Id(p)] = i; }
+	};
+
+	// the verify build's checks and counts (defined in CvAStar.cpp); one per finder object
+	struct VerifyCheck
+	{
+		size_t nMax;					// this search's largest open list
+		bool bSearch;					// a search has started (StartSearch) and not been ended
+		bool bUnit;						// it is a unit path search (cost function PathCost)
+#if defined(VP64_SPEED_OPENLIST_MEASURE)
+		std::vector<int> vOps;			// this search's recorded operations, 4 ints each (written at the search's end)
+		bool bRecord;
+		unsigned int uSearch;
+#endif
+		VerifyCheck();
+		void OnCompare(const Entry& a, const Entry& b, bool bWorse);
+		void OnPush(const CvAStarNode* p, size_t n);
+		void OnPop(const CvAStarNode* p, const Entry* pNext);
+		void OnUpdate(const CvAStarNode* p);
+		bool SpoilPop() { return false; }
+		void StartSearch(bool bUnit, int iColumns, int iRows);
+		void EndSearch(size_t nStockOpen, size_t nNewOpen);
+	};
+}
+typedef VP64OpenList::Heap4<VP64OpenList::SidePos, VP64OpenList::VerifyCheck> VP64OpenHeap;
+#elif defined(VP64_SPEED_OPENLIST_SPOIL_EVERY)
+namespace VP64OpenList
+{
+	// the identity job's negative control: every n-th pop returns the runner-up (CvAStar.cpp)
+	struct SpoilEveryCheck : public NoCheck
+	{
+		bool SpoilPop();
+	};
+}
+typedef VP64OpenList::Heap4<VP64OpenList::NodePos, VP64OpenList::SpoilEveryCheck> VP64OpenHeap;
+#else
+typedef VP64OpenList::Heap4<VP64OpenList::NodePos, VP64OpenList::NoCheck> VP64OpenHeap;
+#endif
+#endif
+#line 22
 
 class CvAStar;
 typedef int(*CvAPointFunc)(int, int, const SPathFinderUserData&, const CvAStar*);
@@ -325,6 +557,12 @@ protected:
 	//vector performance is better than lists! open nodes form a binary heap with the best node first
 	std::vector<CvAStarNode*> m_openNodes;
 	std::vector<CvAStarNode*> m_closedNodes;
+#if defined(VP64_SPEED_OPENLIST)
+	// the open-list package (ticket 5329): the open list as a 4-ary heap of packed keys (in the verify build beside
+	// m_openNodes, which is played). Owned by the finder object; live only inside one search
+	VP64OpenHeap m_vp64Open;
+#endif
+#line 266
 
 	//children of all nodes in the current search, each node's children stored contiguously
 	//(one buffer per pathfinder instead of one heap block per node)
