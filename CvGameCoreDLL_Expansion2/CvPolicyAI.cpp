@@ -3831,7 +3831,13 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 	{
 		eImprovement = (ImprovementTypes)iI;
 
+#if defined(VP64_SPEED_PO1)
+		int NumImprovements = VP64Policy::CountAll(pPlayer, VP64Policy::kCountImprovement, eImprovement); // kept per decision: VP64SpeedPolicy.h
+#else
+#line 3834
 		int NumImprovements = pPlayer->CountAllImprovement(eImprovement);
+#endif
+#line 3835
 
 		if (NumImprovements <= 0)
 			continue;
@@ -3930,7 +3936,13 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 			yield[YIELD_GOLD] += 100;
 		}
 
+#if defined(VP64_SPEED_PO1)
+		int NumResources = VP64Policy::CountAll(pPlayer, VP64Policy::kCountResource, eResource); // kept per decision: VP64SpeedPolicy.h
+#else
+#line 3933
 		int NumResources = pPlayer->CountAllResource(eResource);
+#endif
+#line 3934
 
 		if (NumResources <= 0)
 			continue;
@@ -3957,7 +3969,13 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 	{
 		ePlot = (PlotTypes)iI;
 
+#if defined(VP64_SPEED_PO1)
+		int NumPlot = VP64Policy::CountAll(pPlayer, VP64Policy::kCountPlotType, ePlot); // kept per decision: VP64SpeedPolicy.h
+#else
+#line 3960
 		int NumPlot = pPlayer->CountAllPlotType(ePlot);
+#endif
+#line 3961
 
 		if (NumPlot <= 0)
 			continue;
@@ -3984,7 +4002,13 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 	{
 		eFeature = (FeatureTypes)iI;
 
+#if defined(VP64_SPEED_PO1)
+		int NumFeature = VP64Policy::CountAll(pPlayer, VP64Policy::kCountFeature, eFeature); // kept per decision: VP64SpeedPolicy.h
+#else
+#line 3987
 		int NumFeature = pPlayer->CountAllFeature(eFeature);
+#endif
+#line 3988
 
 		if (NumFeature <= 0)
 			continue;
@@ -4033,7 +4057,13 @@ Firaxis::Array< int, NUM_YIELD_TYPES > CvPolicyAI::WeightPolicyAttributes(CvPlay
 	{
 		eTerrain = (TerrainTypes)iI;
 
+#if defined(VP64_SPEED_PO1)
+		int NumTerrain = VP64Policy::CountAll(pPlayer, VP64Policy::kCountTerrain, eTerrain); // kept per decision: VP64SpeedPolicy.h
+#else
+#line 4036
 		int NumTerrain = pPlayer->CountAllTerrain(eTerrain);
+#endif
+#line 4037
 
 		if (NumTerrain <= 0)
 			continue;

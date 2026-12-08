@@ -24,12 +24,37 @@
 #ifndef VP64_SPEED_POLICY_H
 #define VP64_SPEED_POLICY_H
 
+#if defined(VP64_SPEED_PO1)
+// PO1 (VP64_SPEED_PO1, which needs VP64_SPEED_POLICY): the same decision also keeps the player's
+// CountAllImprovement, CountAllResource, CountAllPlotType, CountAllFeature and CountAllTerrain answers per info.
+// CvPolicyAI::WeightPolicyAttributes asks every one of them for every info type, for every policy it weighs, but the
+// answers depend on the player's cities and their plots only (CvCity::Count* walk the city's plots and read the plot's
+// feature, improvement, plot type, resource, terrain and, for resources, whether the city can work it). Nothing in a
+// decision writes any of that (it weighs, sorts and logs; the lazy updates of the sanity checks write found values and
+// the tactical map), so the first ask of a (kind, info) in the decision runs the original count and every later ask
+// returns the kept one. The counts have no side effects, so keeping them changes no order of anything.
+// Defines: VP64_SPEED_PO1_VERIFY (every later ask is counted again by the original, compared and logged through
+// VP64SpeedVerify.h, package PO1, and the fresh count is played; stores = original counts made, checks = asks the
+// fast path answers from the kept count); VP64_SPEED_PO1_SPOIL=<n> and VP64_SPEED_PO1_SPOIL_EVERY=<n> (the negative
+// controls: the n-th, or every n-th, kept count stored 1000 too high).
+// Threads: the counts live in the decision's DecisionScope (thread_local, per player); an ask on a thread without a
+// decision of the same player runs the original count.
+#  if !defined(VP64_SPEED_POLICY)
+#    error VP64_SPEED_PO1 keeps its counts in VP64_SPEED_POLICY's decision scope: define both
+#  endif
+#endif
+#line 27
 #if defined(VP64_SPEED_POLICY)
 
 class CvPlayer;
 
 namespace VP64Policy
 {
+#if defined(VP64_SPEED_PO1)
+	// PO1: the kinds of CvPlayer::CountAll* answer a decision keeps
+	enum CountKind { kCountImprovement, kCountResource, kCountPlotType, kCountFeature, kCountTerrain, kNumCountKinds };
+#endif
+#line 33
 	// one policy decision of one player on this thread; scopes nest (the inner one has its own answers)
 	class DecisionScope
 	{
@@ -39,6 +64,10 @@ namespace VP64Policy
 		int m_ePlayer;
 		std::vector<int> m_aiSanity;   // per UnitTypes, kUnknown until asked
 		DecisionScope* m_pOuter;
+#if defined(VP64_SPEED_PO1)
+		std::vector<int> m_aiCounts[kNumCountKinds];   // PO1: per kind, per info, -1 until asked
+#endif
+#line 42
 	private:
 		DecisionScope(const DecisionScope&);
 		DecisionScope& operator=(const DecisionScope&);
@@ -46,6 +75,11 @@ namespace VP64Policy
 
 	// the capital's CheckUnitBuildSanity(eUnit, false, 10, true, true), kept for the current decision
 	int UnitSanity(CvPlayer* pPlayer, UnitTypes eUnit);
+#if defined(VP64_SPEED_PO1)
+	// PO1: the player's CountAllImprovement/Resource/PlotType/Feature/Terrain(iInfo), kept for the current decision
+	int CountAll(CvPlayer* pPlayer, CountKind eKind, int iInfo);
+#endif
+#line 49
 }
 
 #define VP64_POLICY_DECISION_SCOPE(pPlayer) VP64Policy::DecisionScope vp64PolicyDecision(pPlayer);
