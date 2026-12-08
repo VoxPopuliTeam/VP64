@@ -4089,7 +4089,7 @@ int TradePathLandCost(const CvAStarNode* parent, const CvAStarNode* node, const 
 	VP64TradeTouch(pFromPlot);
 	VP64TradeTouch(pToPlot);
 #endif
-#line 4009
+#line 4038
 
 	const TradePathCacheData* pCacheData = reinterpret_cast<const TradePathCacheData*>(finder->GetScratchBuffer());
 	FeatureTypes eFeature = pToPlot->getFeatureType();
@@ -4179,7 +4179,7 @@ int TradePathLandValid(const CvAStarNode* parent, const CvAStarNode* node, const
 	VP64TradeTouch(GC.getMap().plotUnchecked(parent->m_iX, parent->m_iY));
 	VP64TradeTouch(pToPlot);
 #endif
-#line 4094
+#line 4123
 
 	if (!pToPlot->isRevealed(pCacheData->GetTeam()))
 	{
@@ -4227,7 +4227,7 @@ int TradePathWaterCost(const CvAStarNode*, const CvAStarNode* node, const SPathF
 #if defined(VP64_SPEED_TRADE)
 	VP64TradeTouch(pToPlot);
 #endif
-#line 4138
+#line 4167
 
 	int iCost = PATH_BASE_COST;
 
@@ -4262,7 +4262,7 @@ int TradePathWaterValid(const CvAStarNode* parent, const CvAStarNode* node, cons
 	VP64TradeTouch(kMap.plotUnchecked(parent->m_iX, parent->m_iY));
 	VP64TradeTouch(pNewPlot);
 #endif
-#line 4168
+#line 4197
 
 	if (!pNewPlot->isRevealed(pCacheData->GetTeam()))
 		return FALSE;
@@ -4762,4 +4762,4 @@ FDataStream & operator << (FDataStream & kStream, const CvPathNode & node)
 // the trade package (ticket 4808)
 #include "VP64SpeedTrade.inl"
 #endif
-#line 4663
+#line 4692
