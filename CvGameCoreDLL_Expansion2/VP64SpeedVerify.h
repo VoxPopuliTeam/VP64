@@ -310,6 +310,19 @@ namespace vp64speed
 #  endif
 #endif
 #line 212
+#if defined(VP64_SPEED_PO1)
+			fprintf(f, "define VP64_SPEED_PO1\n");
+#  if defined(VP64_SPEED_PO1_VERIFY)
+			fprintf(f, "define VP64_SPEED_PO1_VERIFY\n");
+#  endif
+#  if defined(VP64_SPEED_PO1_SPOIL)
+			fprintf(f, "define VP64_SPEED_PO1_SPOIL=%d\n", (int)(VP64_SPEED_PO1_SPOIL));
+#  endif
+#  if defined(VP64_SPEED_PO1_SPOIL_EVERY)
+			fprintf(f, "define VP64_SPEED_PO1_SPOIL_EVERY=%d\n", (int)(VP64_SPEED_PO1_SPOIL_EVERY));
+#  endif
+#endif
+#line 212
 			fclose(f);
 		}
 
