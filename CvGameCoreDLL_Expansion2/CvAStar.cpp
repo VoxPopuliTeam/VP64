@@ -775,7 +775,7 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 		VP64_SPEED_CHECK("P14.PF7nodes", "CreateChildren", 0, 0);
 #  endif
 #endif
-#line 616
+#line 693
 
 	//direct neighbors
 	for(int i = 0; i < NUM_DIRECTION_TYPES; i++)
@@ -804,7 +804,7 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 		if (bVP64P14)
 			VP64P14Fill(check, pVP64P14Unit, this);
 #endif
-#line 625
+#line 702
 #if defined(VP64_SPEED_P5)
 		// PF13 (VP64SpeedP5.h): in an army search a child whose known cost is at most this node's plus the smallest army
 		// step cannot be linked (LinkChild returns NS_OBSOLETE or NS_FORBIDDEN and changes nothing; a step finder adds
@@ -1501,7 +1501,7 @@ static void VP64P14Fill(CvAStarNode* check, const CvUnit* pUnit, const CvAStar* 
 #endif
 }
 #endif
-#line 981
+#line 1058
 
 //-------------------------------------------------------------------------------------
 // get all information which is constant during a path planning operation
@@ -1766,7 +1766,7 @@ bool CvPathFinder::DestinationReached(int iToX, int iToY) const
 			VP64P14Gen(this, GetNode(iToX, iToY), "DestinationReached");
 	}
 #endif
-#line 1139
+#line 1216
 
 	if ( HaveFlag(CvUnit::MOVEFLAG_APPROX_TARGET_RING2) )
 	{
@@ -2330,7 +2330,7 @@ int PathCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFind
 	VP64P14Gen(finder, parent, "PathCost");
 	VP64P14Gen(finder, node, "PathCost");
 #endif
-#line 1468
+#line 1545
 	int iStartMoves = parent->m_iMoves;
 	int iTurns = parent->m_iTurns;
 
@@ -2537,7 +2537,7 @@ int PathValid(const CvAStarNode* parent, const CvAStarNode* node, const SPathFin
 	VP64P14Gen(finder, parent, "PathValid");
 	VP64P14Gen(finder, node, "PathValid");
 #endif
-#line 1638
+#line 1715
 
 	// Cached values for this node that we will use
 	const CvPathNodeCacheData& kToNodeCacheData = node->m_kCostCacheData;
@@ -2802,7 +2802,7 @@ void CvTwoLayerPathFinder::NodeAddedToPath(CvAStarNode* parent, CvAStarNode* nod
 			return;
 	}
 #endif
-#line 1833
+#line 1910
 
 	if (bUpdateCacheForNeighbors)
 	{
@@ -3299,7 +3299,7 @@ int UnitPathGetExtraChildren(const CvAStarNode* node, const CvAStar* finder, vec
 	// P14: the node's cache read here must be this search's
 	VP64P14Gen(finder, node, "UnitPathGetExtraChildren");
 #endif
-#line 2317
+#line 2394
 
 	CvPlot* pPlot = GC.getMap().plotCheckInvalid(node->m_iX, node->m_iY);
 	if (!pPlot)
@@ -4170,7 +4170,7 @@ bool CvTwoLayerPathFinder::CanEndTurnAtNode(const CvAStarNode* temp) const
 	// P14: the node's cache read here must be this search's
 	VP64P14Gen(this, temp, "CanEndTurnAtNode");
 #endif
-#line 3115
+#line 3260
 
 	if (temp->m_kCostCacheData.bIsRevealedToTeam)
 		if (!temp->m_kCostCacheData.bCanEnterTerrainPermanent || !temp->m_kCostCacheData.bCanEnterTerritoryPermanent || temp->m_kCostCacheData.bIsNonEnemyCity)
@@ -4231,7 +4231,7 @@ bool CvTwoLayerPathFinder::AddStopNodeIfRequired(const CvAStarNode* current, con
 	// P14: the next node's cache read below must be this search's
 	VP64P14Gen(this, next, "AddStopNodeIfRequired");
 #endif
-#line 3171
+#line 3316
 
 	const UnitPathCacheData* pUnitDataCache = reinterpret_cast<const UnitPathCacheData*>(GetScratchBuffer());
 
