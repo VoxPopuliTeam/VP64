@@ -19,6 +19,7 @@
 #include "CvPromotionClasses.h"
 #include "CvAStarNode.h"
 #include "CvSerialize.h"
+#include "Lua/!CvScriptingUID.h"
 
 #define DEFAULT_UNIT_MAP_LAYER 0
 #define TRADE_UNIT_MAP_LAYER 1
@@ -418,7 +419,7 @@ enum SquadsEndMovementType
 	WAKE_ON_ALL_ARRIVED = 2
 };
 
-class CvUnit
+class CvUnit : public UIDSystem::UIDObject<CvUnit>
 {
 	friend class CvUnitMission;
 	friend class CvUnitCombat;
@@ -427,6 +428,7 @@ public:
 
 	CvUnit();
 	~CvUnit();
+	static const char* getTypeName() { return "Unit"; }
 
 	enum
 	{
@@ -2807,8 +2809,6 @@ private:
 	int m_iHomelandMoveSetTurn;
 
 	friend class CvLuaUnit;
-public:
-	AutoInvalidatedPointerList m_PointerList;
 };
 
 FDataStream& operator<<(FDataStream&, const CvUnit&);
