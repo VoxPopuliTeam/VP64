@@ -289,6 +289,9 @@ namespace vp64speed
 #  if defined(VP64_SPEED_P3_TA11)
 			fprintf(f, "define VP64_SPEED_P3_TA11\n");
 #  endif
+#  if defined(VP64_SPEED_P3_TA17)
+			fprintf(f, "define VP64_SPEED_P3_TA17\n");
+#  endif
 #endif
 #line 261
 #line 235

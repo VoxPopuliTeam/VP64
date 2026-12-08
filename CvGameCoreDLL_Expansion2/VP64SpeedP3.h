@@ -13,6 +13,7 @@
 // Defines:
 //   VP64_SPEED_P3                the package (product form: no file, no lock)
 //   VP64_SPEED_P3_TA11           TA11 (with VP64_SPEED_P3; the verify, spoil and spoil-every modes cover it too)
+//   VP64_SPEED_P3_TA17           TA17 (with VP64_SPEED_P3; only the headless host is changed by it, the client never)
 //   VP64_SPEED_P3_STATS          the counters (VP64SpeedTotals.csv through VP64SpeedVerify.h's logger) and MB2's row
 //                                file VP64P3Mb2.csv; any verify, spoil, diagnosis, exercise or count define implies it
 //   VP64_SPEED_P3_VERIFY         every kept or skipped answer is compared with the original, which is played
@@ -100,7 +101,9 @@ private:
 // TA17: true when the DLL runs in the server's headless mode, where no ui thread waits for the game-core lock: the
 // server process (server.exe) started without --remote (server/src/srv_main.cpp: remote mode, the one with the EXE's
 // ui thread, is chosen by that argument alone). Any other host, or a command line that cannot be read, counts as not
-// headless, so the hand-over stays. Read once; constant afterwards.
+// headless, so the hand-over stays. Read once; constant afterwards. Its own define: without it P3 keeps every
+// hand-over on every host, as the client does.
+#if defined(VP64_SPEED_P3_TA17)
 inline bool VP64P3ComputeHeadlessHost()
 {
 	char szPath[MAX_PATH];
@@ -121,5 +124,6 @@ inline bool VP64P3HeadlessHost()
 	static const bool s_bHeadless = VP64P3ComputeHeadlessHost();
 	return s_bHeadless;
 }
+#endif
 
 #endif // VP64_SPEED_P3_H

@@ -13340,7 +13340,7 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 			break;
 
 		//be a good citizen and let the UI run in between ... stupid design
-#if defined(VP64_SPEED_P3)
+#if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA17)
 		// TA17 (ticket 5321): on the headless host no ui thread waits for the lock: no hand-over (and so no
 		// LockYield either: the lock is never let go, so no other thread can change the game here)
 		if (iOldPauseCount != iNewPauseCount && VP64P3HeadlessHost())
@@ -13802,7 +13802,7 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 			break;
 
 		//be a good citizen and let the UI run in between ... stupid design
-#if defined(VP64_SPEED_P3)
+#if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA17)
 		// TA17 (ticket 5321): as in FindBestUnitAssignments
 		if (iOldPauseCount != iNewPauseCount && VP64P3HeadlessHost())
 		{
