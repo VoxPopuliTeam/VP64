@@ -6679,7 +6679,7 @@ namespace VP64Missionary
 	}
 }
 #endif
-#line 6639
+#line 6640
 /// Find the city where a missionary should next spread his religion
 CvCity* CvReligionAI::ChooseMissionaryTargetCity(CvUnit* pUnit, const vector<pair<int,int>>& vIgnoreTargets, int* piTurns) const
 {
@@ -6740,7 +6740,7 @@ CvCity* CvReligionAI::ChooseMissionaryTargetCity(CvUnit* pUnit, const vector<pai
 	std::vector<bool> vVP64Closed; //the plots this call's failed searches closed
 	bool bVP64Failed = false;
 #endif
-#line 6695
+#line 6696
 	for (std::vector<SPlotWithScore>::iterator it=vTargets.begin(); it!=vTargets.end(); ++it)
 	{
 		//cache the path, we're about to reuse it
@@ -6767,14 +6767,14 @@ CvCity* CvReligionAI::ChooseMissionaryTargetCity(CvUnit* pUnit, const vector<pai
 		}
 		unsigned int uVP64Generation = GC.GetPathFinder().GetCurrentGenerationID();
 #endif
-#line 6699
+#line 6700
 		if (pUnit->GeneratePath(it->pPlot,iFlags,INT_MAX,piTurns) )
 			return it->pPlot->getPlotCity();
 #if defined(VP64_SPEED_MISSIONARY)
 		if (VP64Missionary::MarkExhaustedSearch(uVP64Generation, vVP64Closed))
 			bVP64Failed = true;
 #endif
-#line 6701
+#line 6702
 	}
 
 	return NULL;
