@@ -4963,7 +4963,7 @@ static void VP64P3A5Fill(const CvPlot* pTarget, TeamTypes eTeam, std::vector<cha
 	}
 }
 #endif
-#line 4880
+#line 4881
 
 // Candidate for a harassment move. Its cost is measured in turns; lower is better.
 struct SHarassCandidate
@@ -4998,7 +4998,7 @@ bool CvTacticalAI::FindUnitsForHarassing(CvPlot* pTarget, int iNumTurnsAway, int
 	std::vector<char> vVP64A5Reach; // A5: filled at the first eligible unit of this call
 	int iVP64A5Lift = -1; // A5: 1 when a lift move is possible for our team (then no skip), set at the first eligible unit
 #endif
-#line 4885
+#line 4911
 	//need to convert turns to max path length here, zero turns away is also valid!
 	SPathFinderUserData data(m_pPlayer->GetID(), PT_ARMY_MIXED, NO_PLAYER, (iNumTurnsAway+1)*(eDomain==DOMAIN_LAND ? 3 : 5));
 	ReachablePlots relevantPlots = GC.GetStepFinder().GetPlotsInReach(pTarget, data);
@@ -5123,7 +5123,7 @@ bool CvTacticalAI::FindUnitsForHarassing(CvPlot* pTarget, int iNumTurnsAway, int
 			}
 #  endif
 #endif
-#line 4944
+#line 5008
 		int iTurnsCalculated = pLoopUnit->TurnsToReachTarget(pTarget, iFlags, iNumTurnsAway);
 #if defined(VP64_SPEED_P3_VERIFY)
 			// the verify build searches anyway and plays the search: a skip must never meet a path within reach
@@ -5165,7 +5165,7 @@ bool CvTacticalAI::FindUnitsForHarassing(CvPlot* pTarget, int iNumTurnsAway, int
 			}
 #  endif
 #endif
-#line 4945
+#line 5009
 		if (iTurnsCalculated <= iNumTurnsAway)
 		{
 			candidates[i].iRealTurns = iTurnsCalculated;
@@ -6459,7 +6459,7 @@ private:
 VP64P3Ta11Rec VP64P3Ta11Call::m_kRec;
 #  endif
 #endif
-#line 5702
+#line 5757
 void TacticalAIHelpers::UpdatePlotDistanceToTarget(PlayerTypes ePlayer, CvPlot* pTargetPlot)
 {
 	gDistanceToTargetPlots.clear();
@@ -6482,7 +6482,7 @@ void TacticalAIHelpers::UpdatePlotDistanceToTarget(PlayerTypes ePlayer, CvPlot* 
 #if defined(VP64_SPEED_P3)
 	VP64P3Ta2Fill();
 #endif
-#line 5721
+#line 5776
 }
 
 int TacticalAIHelpers::GetPlotDistanceToTarget(int iPlotIndex, DomainTypes eDomain)
@@ -6510,7 +6510,7 @@ int TacticalAIHelpers::GetPlotDistanceToTarget(int iPlotIndex, DomainTypes eDoma
 #  endif
 	}
 #endif
-#line 5727
+#line 5782
 
 	if (eDomain == DOMAIN_HOVER)
 		eDomain = DOMAIN_LAND;
@@ -7279,7 +7279,7 @@ int TacticalAIHelpers::GetSimulatedDamageFromAttackOnUnit(const CvUnit* pDefende
 		VP64P3CountRepeat(s_kVP64P3Dg8, "P3_DG8C", "P3_DG8K", NULL, k, 0);
 	}
 #endif
-#line 6485
+#line 6540
 		
 	int iDamage = 0;
 	int iUnusedReferenceVariable = 0;
@@ -7776,7 +7776,7 @@ bool CvBasePosition::plotHasAssignmentOfType(int iToPlotIndex, eUnitAssignmentTy
 		return bHas;
 	}
 #endif
-#line 6972
+#line 7027
 	const vector<STacticalAssignment>& assignedMoves_r = assignedMoves.read();
 	for (size_t i = nFirstInterestingAssignment; i < assignedMoves_r.size(); i++)
 	{
@@ -8057,12 +8057,12 @@ void CvBasePosition::UpdateScore(int iUnitId, int iPlotScore, int iOldPlotScore,
 
 	VP64P3PlotScores::const_iterator it = plotScores_r.find(iUnitId);
 #else
-#line 7246
+#line 7301
 	const map<int, short>& plotScores_r = plotScores.read();
 
 	map<int, short>::const_iterator it = plotScores_r.find(iUnitId);
 #endif
-#line 7249
+#line 7304
 	short sPreviousPlotScore = it != plotScores_r.end() ? it->second : 0;
 	iScoreOverParent -= sPreviousPlotScore;
 	if (iPlotScore != sPreviousPlotScore)
@@ -8623,7 +8623,7 @@ static int HealUnitsInPlot(SUnitIDValueContainer& unitHealing, int& iDamageDelta
 		if (s_pVP64P3Ta11Rec) // TA11: the healed unit's self damage is the call's input
 			VP64P3Ta11RecordPair(s_pVP64P3Ta11Rec->vHeal, it->iUnitID, unit ? unit->iSelfDamage : 0);
 #endif
-#line 7805
+#line 7860
 
 		int iActualHealAmount = min(iHealAmount, pUnit->GetCurrHitPoints() - (unit ? unit->iSelfDamage : 0));
 		unitHealing.ChangeValue(pUnit->GetID(), iActualHealAmount);
@@ -8693,7 +8693,7 @@ static int GetPrevPlotScore(int iUnitID, const CvBasePosition& position)
 	if (s_pVP64P3Ta11Rec) // TA11: the answer is the call's input
 		VP64P3Ta11RecordPair(s_pVP64P3Ta11Rec->vPrevScore, iUnitID, prevAssignment ? prevAssignment->GetPlotScore() : 0);
 #endif
-#line 7870
+#line 7925
 	return prevAssignment ? prevAssignment->GetPlotScore() : 0;
 }
 
@@ -9393,7 +9393,7 @@ static STacticalAssignment* ScorePlotForAdmiralHeal(const SUnitStats& unit, cons
 		if (s_pVP64P3Ta11Rec)
 			s_pVP64P3Ta11Rec->bPoison = true; // TA11: reads every unit of the position: not kept
 #endif
-#line 8565
+#line 8620
 		vector<SUnitStats> units = assumedPosition.getAvailableUnits();
 		units.insert(units.end(), assumedPosition.getFinishedUnits().begin(), assumedPosition.getFinishedUnits().end());
 		for (vector<SUnitStats>::const_iterator it = units.begin(); it != units.end(); ++it)
@@ -9667,7 +9667,7 @@ bool CvTacticalPlot::hasCoverFromOtherUnits(const CvTacticalPosition& currentPos
 	if (s_pVP64P3Ta11Rec)
 		VP64P3Ta11::RecordNeighbours(*this);
 #endif
-#line 8833
+#line 8888
 	const vector<CvTacticalPlot>& plots = currentPosition.getTactPlots();
 	for (int iI = 0; iI < (int)plots.size(); iI++)
 	{
@@ -9927,13 +9927,13 @@ void CvTacticalPosition::getPreferredAssignmentsForUnit(const SUnitStats& unit, 
 #if defined(VP64_SPEED_P3_COUNT)
 	VP64P3Ta11Count kVP64Ta11Count(unit, nMaxCount); // counts at every return, after the lists are final
 #endif
-#line 9089
+#line 9144
 #if defined(VP64_SPEED_P3_TA11_REC)
 	VP64P3Ta11Call kVP64Ta11(*this, unit, nMaxCount); // TA11: replays an exact repeat, else records and keeps
 	if (kVP64Ta11.Replayed())
 		return;
 #endif
-#line 9089
+#line 9144
 	gPossibleMoves.clear();
 	gPossibleRangedAttacks.clear();
 
@@ -11691,7 +11691,7 @@ CvTacticalPlot* CvTacticalPosition::findTactPlotMutable(int iPlotIndex)
 	if (s_pVP64P3Ta11Rec)
 		s_pVP64P3Ta11Rec->bPoison = true; // TA11: a plot written inside the call (never seen): not kept
 #endif
-#line 10842
+#line 10897
 	const unsigned char slot = findRootTactPlotSlot(iPlotIndex);
 	if (slot != UCHAR_MAX)
 		return &tactPlots.write()[slot];
@@ -11714,7 +11714,7 @@ const CvTacticalPlot* CvTacticalPosition::findTactPlot(int iPlotIndex) const
 	if (s_pVP64P3Ta11Rec)
 		VP64P3Ta11RecordPlot(iPlotIndex); // TA11: the call reads this plot (or its absence)
 #endif
-#line 10860
+#line 10915
 	const unsigned char slot = findRootTactPlotSlot(iPlotIndex);
 	if (slot != UCHAR_MAX)
 		return &tactPlots.read()[slot];
@@ -13404,7 +13404,7 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 			iOldPauseCount = iNewPauseCount;
 		}
 #endif
-#line 12540
+#line 12595
 		if (iOldPauseCount!=iNewPauseCount && gDLL->HasGameCoreLock())
 		{
 #if defined(VP64_SPEED_TRADE)
@@ -13414,7 +13414,7 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 #if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA11_REC)
 			VP64P3Ta11::Reset(); // TA11: no kept answer across a hand-over (the ui thread may change the real game)
 #endif
-#line 12542
+#line 12597
 			gDLL->ReleaseGameCoreLock();
 			Sleep(1);
 			gDLL->GetGameCoreLock();
@@ -13867,7 +13867,7 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 			iOldPauseCount = iNewPauseCount;
 		}
 #endif
-#line 12984
+#line 13041
 		if (iOldPauseCount != iNewPauseCount && gDLL->HasGameCoreLock())
 		{
 #if defined(VP64_SPEED_TRADE)
@@ -13877,7 +13877,7 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 #if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA11_REC)
 			VP64P3Ta11::Reset(); // TA11: no kept answer across a hand-over (the ui thread may change the real game)
 #endif
-#line 12986
+#line 13043
 			gDLL->ReleaseGameCoreLock();
 			Sleep(1);
 			gDLL->GetGameCoreLock();
@@ -13998,7 +13998,7 @@ size_t CvTactPosStorage::vp64KeptBytes() const
 	return n;
 }
 #endif
-#line 13040
+#line 13097
 void CvTactPosStorage::reset(bool bHard)
 { 
 #if defined(VP64_SPEED_P3)
@@ -14010,7 +14010,7 @@ void CvTactPosStorage::reset(bool bHard)
 	VP64P3Ta11::Reset(); // TA11: its store lives for one simulation, with the caches cleared here
 #  endif
 #endif
-#line 13042
+#line 13099
 	//this is normally enough
 	iCount = 0; 
 	attackCache.clear(); 
@@ -14042,7 +14042,7 @@ void CvTactPosStorage::reset(bool bHard)
 		}
 	}
 #endif
-#line 13046
+#line 13103
 
 	//in a hard reset we recreate all stl containers from scratch
 	//because their capacity tends to increase over time otherwise
@@ -14067,7 +14067,7 @@ void CvSupportPosStorage::reset(bool bHard)
 #if defined(VP64_SPEED_P3)
 	VP64P3Touch(vp64Touched, iCount, iSize); // MB1
 #endif
-#line 13067
+#line 13124
 	//this is normally enough
 	iCount = 0;
 #if defined(VP64_SPEED_P3)
@@ -14082,7 +14082,7 @@ void CvSupportPosStorage::reset(bool bHard)
 		bHard = false;
 	}
 #endif
-#line 13069
+#line 13126
 
 	//in a hard reset we recreate all stl containers from scratch
 	//because their capacity tends to increase over time otherwise
@@ -14103,7 +14103,7 @@ void CvTactAssignmentStorage::reset(bool bHard)
 #if defined(VP64_SPEED_P3)
 	VP64P3Touch(vp64Touched, iCount, iSize); // MB1
 #endif
-#line 13086
+#line 13143
 	//this is normally enough
 	iCount = 0;
 #if defined(VP64_SPEED_P3)
@@ -14119,7 +14119,7 @@ void CvTactAssignmentStorage::reset(bool bHard)
 		bHard = false;
 	}
 #endif
-#line 13088
+#line 13145
 
 	//in a hard reset we recreate all stl containers from scratch
 	//because their capacity tends to increase over time otherwise

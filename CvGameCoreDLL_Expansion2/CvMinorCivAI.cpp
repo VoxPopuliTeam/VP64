@@ -11637,7 +11637,7 @@ void CvMinorCivAI::DoSetBonus(PlayerTypes ePlayer, bool bAdd, bool bFriendChange
 	// VP64 P11: the passes below without their exact repeats (VP64SpeedP11.h)
 	VP64P11::Passes kVP64P11(kMajor.getNumCities());
 #endif
-#line 11630
+#line 11632
 	for (int iI = 0; iI < NUM_YIELD_TYPES; iI++)
 	{
 		YieldTypes eYield = (YieldTypes)iI;
@@ -11665,7 +11665,7 @@ void CvMinorCivAI::DoSetBonus(PlayerTypes ePlayer, bool bAdd, bool bFriendChange
 #if defined(VP64_SPEED_P11)
 		kVP64P11.BeginYield();
 #endif
-#line 11654
+#line 11656
 		for (CvCity* pLoopCity = kMajor.firstCity(&iLoop); pLoopCity != NULL; pLoopCity = kMajor.nextCity(&iLoop))
 		{
 			if (pLoopCity->GetID() == kMajor.getCapitalCityID())
@@ -11701,10 +11701,10 @@ void CvMinorCivAI::DoSetBonus(PlayerTypes ePlayer, bool bAdd, bool bFriendChange
 				: (iAllyOtherCitiesYieldTimes100 != 0 || iFriendOtherCitiesYieldTimes100 != 0);
 			kVP64P11.Pass(*pLoopCity, bVP64RateChanged);
 #else
-#line 11683
+#line 11685
 			pLoopCity->updateYield();
 #endif
-#line 11684
+#line 11686
 		}
 	}
 

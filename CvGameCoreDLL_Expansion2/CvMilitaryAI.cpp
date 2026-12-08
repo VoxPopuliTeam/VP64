@@ -862,7 +862,7 @@ static void P7SetBestTargetApproach(CvAttackTarget& target, PlayerTypes ePlayer,
 }
 
 #endif
-#line 717
+#line 719
 bool CvMilitaryAI::IsPossibleAttackTarget(const CvCity* pCity, ArmyType eArmyType) const
 {
 	if (!pCity || pCity->getOwner()==m_pPlayer->GetID())
@@ -971,7 +971,7 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 	long long nP7Hit = 0, nP7Miss = 0, nP7Fused = 0;
 	bool bP7Reverse = false;
 #endif
-#line 819
+#line 821
 	int iCityLoop = 0;
 	for (CvCity* pMusterCity = m_pPlayer->firstCity(&iCityLoop); pMusterCity != NULL; pMusterCity = m_pPlayer->nextCity(&iCityLoop))
 	{
@@ -994,14 +994,14 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 			if (target.m_iApproachScore > 0 && P7ForwardPathIsGood(it->second, m_pPlayer->GetID(), eOtherPlayer, bP7Reverse, nP7Fused))
 				vAttackOptions.push_back(OptionWithScore<CvAttackTarget>(target, ScoreAttackTarget(target)));
 #else
-#line 834
+#line 836
 			MilitaryAIHelpers::SetBestTargetApproach(target, m_pPlayer->GetID());
 
 			//keep it if it seems we can move an army there
 			if (target.m_iApproachScore > 0 && MilitaryAIHelpers::ArmyPathIsGood(it->second, m_pPlayer->GetID(), eOtherPlayer, 3))
 				vAttackOptions.push_back(OptionWithScore<CvAttackTarget>(target, ScoreAttackTarget(target)));
 #endif
-#line 839
+#line 841
 
 			//and now the other way around - this is not 100% accurate because we used the wrong terrain ownership to generate the path!
 			it->second.invert();
@@ -1014,13 +1014,13 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 			//use a more liberal check here, never know what the enemy might do ... better safe than sorry!
 			if (reverseTarget.m_iApproachScore > 0 && (target.m_iApproachScore > 0 ? P7ReversePathIsGood(it->second, eOtherPlayer, m_pPlayer->GetID(), bP7Reverse) : MilitaryAIHelpers::ArmyPathIsGood(it->second, eOtherPlayer, m_pPlayer->GetID(), 6)))
 #else
-#line 845
+#line 847
 			MilitaryAIHelpers::SetBestTargetApproach(reverseTarget, eOtherPlayer);
 
 			//use a more liberal check here, never know what the enemy might do ... better safe than sorry!
 			if (reverseTarget.m_iApproachScore > 0 && MilitaryAIHelpers::ArmyPathIsGood(it->second, eOtherPlayer, m_pPlayer->GetID(), 6))
 #endif
-#line 849
+#line 851
 			{
 				//do not try any advanced scoring, just use a basic approach/distance score
 				int iScore = (reverseTarget.m_iApproachScore * 10) / sqrti(it->second.length());
@@ -1044,14 +1044,14 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 			if (target.m_iApproachScore > 0 && P7ForwardPathIsGood(it->second, m_pPlayer->GetID(), eOtherPlayer, bP7Reverse, nP7Fused))
 				vAttackOptions.push_back(OptionWithScore<CvAttackTarget>(target, ScoreAttackTarget(target)));
 #else
-#line 865
+#line 867
 			MilitaryAIHelpers::SetBestTargetApproach(target, m_pPlayer->GetID());
 
 			//keep it if it seems we can move an army there
 			if (target.m_iApproachScore > 0 && MilitaryAIHelpers::ArmyPathIsGood(it->second, m_pPlayer->GetID(), eOtherPlayer, 3))
 				vAttackOptions.push_back(OptionWithScore<CvAttackTarget>(target, ScoreAttackTarget(target)));
 #endif
-#line 870
+#line 872
 
 			//and now the other way around - this is not 100% accurate because we used the wrong terrain ownership to generate the path!
 			it->second.invert();
@@ -1064,13 +1064,13 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 			//use a more liberal check here, never know what the enemy might do ... better safe than sorry!
 			if (reverseTarget.m_iApproachScore > 0 && (target.m_iApproachScore > 0 ? P7ReversePathIsGood(it->second, eOtherPlayer, m_pPlayer->GetID(), bP7Reverse) : MilitaryAIHelpers::ArmyPathIsGood(it->second, eOtherPlayer, m_pPlayer->GetID(), 6)))
 #else
-#line 876
+#line 878
 			MilitaryAIHelpers::SetBestTargetApproach(reverseTarget, eOtherPlayer);
 
 			//use a more liberal check here, never know what the enemy might do ... better safe than sorry!
 			if (reverseTarget.m_iApproachScore > 0 && MilitaryAIHelpers::ArmyPathIsGood(it->second, eOtherPlayer, m_pPlayer->GetID(), 6))
 #endif
-#line 880
+#line 882
 			{
 				//do not try any advanced scoring, just use a basic approach/distance score
 				int iScore = (reverseTarget.m_iApproachScore * 10) / sqrti(it->second.length());
@@ -1083,7 +1083,7 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 	VP64P7::Count("P7_MI3M", nP7Miss);
 	VP64P7::Count("P7_MI1", nP7Fused);
 #endif
-#line 887
+#line 889
 
 	if (!vAttackOptions.empty())
 	{
@@ -1365,7 +1365,7 @@ static bool P7EvaluateTargetApproaches(const CvAttackTarget& target, PlayerTypes
 }
 
 #endif
-#line 1054
+#line 1056
 void MilitaryAIHelpers::SetBestTargetApproach(CvAttackTarget& target, PlayerTypes ePlayer)
 {
 	//default
@@ -1407,12 +1407,12 @@ void MilitaryAIHelpers::SetBestTargetApproach(CvAttackTarget& target, PlayerType
 		iCombinedScore = EvaluateTargetApproach(target,ePlayer,ARMY_TYPE_COMBINED);
 	}
 #else
-#line 1061
+#line 1063
 	int iLandScore = EvaluateTargetApproach(target,ePlayer,ARMY_TYPE_LAND);
 	int iNavalScore = EvaluateTargetApproach(target,ePlayer,ARMY_TYPE_NAVAL);
 	int iCombinedScore = EvaluateTargetApproach(target,ePlayer,ARMY_TYPE_COMBINED);
 #endif
-#line 1064
+#line 1066
 
 	//we want a minimum score of 30!
 	if (iLandScore >= iNavalScore && iLandScore >= iCombinedScore && iLandScore>30)
