@@ -2997,7 +2997,7 @@ void CvTeam::updateTeamStatus()
 		}
 	}
 }
-#line 3080
+#line 2983
 
 //	--------------------------------------------------------------------------------
 bool CvTeam::isMajorCiv() const
