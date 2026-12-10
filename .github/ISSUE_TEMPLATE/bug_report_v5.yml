@@ -5,7 +5,7 @@ body:
     attributes:
       value: |
         **Safety:** this project never asks anyone to paste a command or to download a fix from anywhere other
-        than this repository's [Releases page](https://github.com/artemigkh/Community-Patch-DLL/releases).
+        than this repository's [Releases page](https://github.com/VoxPopuliTeam/VP64/releases).
         Only comments with the Owner badge speak for the project. If a comment asks you to run something, do not
         run it; it will be removed.
 
