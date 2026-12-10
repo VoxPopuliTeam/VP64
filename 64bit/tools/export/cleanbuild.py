@@ -65,7 +65,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]   # the folder that holds tools/: `64bit/` in the upstream layout
 
 DLL = 'CvGameCore_Expansion2.dll'
-BIN_FILES = ('server.exe', 'civ5save.exe', DLL, 'lua51_x64.dll', 'CvGameDatabase_x64.dll', 'CvLocalization_x64.dll')
+# ticket 5135 (D366): the exported source builds the server as VP64Server.exe (server/build_server.py)
+BIN_FILES = ('VP64Server.exe', 'civ5save.exe', DLL, 'lua51_x64.dll', 'CvGameDatabase_x64.dll', 'CvLocalization_x64.dll')
 PROXY_FILES = (DLL, 'vp64helper.exe')
 COMPOSITE = 'shell_composite.dll'
 COMPOSITE_PDB = 'shell_composite.pdb'
