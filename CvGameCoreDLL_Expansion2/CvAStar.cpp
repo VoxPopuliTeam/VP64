@@ -5870,27 +5870,28 @@ namespace VP64OpenList
 	{
 	}
 
-	// every compare: the packed answer is PrNodeIsBetter's and both cached keys are the nodes' own (OL.cmp); no two
-	// distinct open nodes compare equal and no node is in the heap twice (OL.distinct); compares left to the tail
+	// every compare: the packed answer is PrNodeIsBetter's and both entries' packed keys and tails are the nodes' own
+	// (OL.cmp); no two distinct open nodes compare equal and no node is in the heap twice (OL.distinct); compares the
+	// packed keys leave to the packed tails (OL.tail)
 	void VerifyCheck::OnCompare(const Entry& a, const Entry& b, bool bWorse)
 	{
 		PrNodeIsBetter isWorse;
 		const bool bAB = isWorse(a.pNode, b.pNode);
 		const bool bBA = isWorse(b.pNode, a.pNode);
 		const int iFast = (bWorse ? 1 : 0) + (a.uKey != Key(a.pNode) ? 2 : 0) + (b.uKey != Key(b.pNode) ? 4 : 0) +
-			(VP64_OL_SPOIL("OL.cmp") ? 8 : 0);
-		VP64_SPEED_CHECK_K("OL.cmp", "Heap4", iFast, bAB ? 1 : 0, NodeId(a.pNode), NodeId(b.pNode), a.pNode->m_iTotalCost,
+			(VP64_OL_SPOIL("OL.cmp") ? 8 : 0) + (a.uTail != Tail(a.pNode) ? 16 : 0) + (b.uTail != Tail(b.pNode) ? 32 : 0);
+		VP64_SPEED_CHECK_K("OL.cmp", "Heap2", iFast, bAB ? 1 : 0, NodeId(a.pNode), NodeId(b.pNode), a.pNode->m_iTotalCost,
 			b.pNode->m_iTotalCost);
 		const bool bSame = a.pNode == b.pNode || (!bAB && !bBA);
-		VP64_SPEED_CHECK_K("OL.distinct", "Heap4", (bSame ? 1 : 0) + (VP64_OL_SPOIL("OL.distinct") ? 2 : 0), 0,
+		VP64_SPEED_CHECK_K("OL.distinct", "Heap2", (bSame ? 1 : 0) + (VP64_OL_SPOIL("OL.distinct") ? 2 : 0), 0,
 			NodeId(a.pNode), NodeId(b.pNode), a.pNode->m_iHeuristicCost, b.pNode->m_iHeuristicCost);
 		if (a.uKey == b.uKey)
-			VP64_SPEED_CHECK("OL.tail", "Heap4", 0, 0);
+			VP64_SPEED_CHECK("OL.tail", "Heap2", 0, 0);
 	}
 
 	void VerifyCheck::OnPush(const CvAStarNode* p, size_t n)
 	{
-		VP64_SPEED_CHECK("OL.push", "Heap4", 0, 0);
+		VP64_SPEED_CHECK("OL.push", "Heap2", 0, 0);
 		if (n > nMax)
 			nMax = n;
 #if defined(VP64_SPEED_OPENLIST_MEASURE)
@@ -5905,7 +5906,7 @@ namespace VP64OpenList
 	void VerifyCheck::OnPop(const CvAStarNode* p, const Entry* pNext)
 	{
 		if (pNext && pNext->uKey == Key(p))
-			VP64_SPEED_CHECK("OL.keytie", "Heap4", 0, 0);
+			VP64_SPEED_CHECK("OL.keytie", "Heap2", 0, 0);
 #if defined(VP64_SPEED_OPENLIST_MEASURE)
 		if (bRecord)
 			Record(vOps, 'O', p->m_iX, p->m_iY, p->m_bIsStopNode ? 1 : 0, (int)p->m_iTotalCost, (int)p->m_iHeuristicCost);
@@ -5914,7 +5915,7 @@ namespace VP64OpenList
 
 	void VerifyCheck::OnUpdate(const CvAStarNode* p)
 	{
-		VP64_SPEED_CHECK("OL.dec", "Heap4", 0, 0);
+		VP64_SPEED_CHECK("OL.dec", "Heap2", 0, 0);
 #if defined(VP64_SPEED_OPENLIST_MEASURE)
 		if (bRecord)
 			Record(vOps, 'U', p->m_iX, p->m_iY, p->m_bIsStopNode ? 1 : 0, (int)p->m_iTotalCost, (int)p->m_iHeuristicCost);

@@ -30,7 +30,8 @@
 #endif
 #line 22
 #if defined(VP64_SPEED_OPENLIST)
-// The open-list package (ticket 5329, c5-64bit-patch): the path finder's open list as a 4-ary heap of packed keys.
+// The open-list package (ticket 5329, c5-64bit-patch): the path finder's open list as a binary heap of entries that
+// carry PrNodeIsBetter's whole order as packed copies of the node's fields, so no compare reads a node.
 // Exact: PrNodeIsBetter is a strict total order on one finder's nodes (total cost, heuristic, Y, X, stop flag; two
 // distinct nodes always differ in the last three), every key write to an open node is followed by UpdateOpenNode before
 // any other heap step, and nothing outside the heap reads its positions. So every pop returns the unique minimum of the
@@ -54,11 +55,14 @@
 // VP64 OPENLIST HEAP BEGIN (perf/evidence/0562/5329/olharness compiles the text between these markers as it stands)
 namespace VP64OpenList
 {
-	// one entry: the node's total cost and heuristic packed so that the unsigned order of uKey is PrNodeIsBetter's
-	// order on those two fields (each 32-bit signed value with its sign bit flipped), and the node
+	// one entry (24 bytes): PrNodeIsBetter's order packed into two unsigned words, compared as (uKey, uTail), and the
+	// node. uKey: total cost, then heuristic (each 32-bit signed value with its sign bit flipped); uTail: Y, then X (each
+	// 16-bit signed value with its sign bit flipped), then the stop flag. The unsigned order of (uKey, uTail) equals
+	// PrNodeIsBetter's order for every value of the five fields.
 	struct Entry
 	{
 		unsigned long long uKey;
+		unsigned long long uTail;
 		CvAStarNode* pNode;
 	};
 
@@ -67,6 +71,13 @@ namespace VP64OpenList
 		static_assert(sizeof(p->m_iTotalCost) == 4 && sizeof(p->m_iHeuristicCost) == 4, "the packed key needs 32-bit costs");
 		return ((unsigned long long)((unsigned int)p->m_iTotalCost ^ 0x80000000u) << 32) |
 			(unsigned long long)((unsigned int)p->m_iHeuristicCost ^ 0x80000000u);
+	}
+
+	inline unsigned long long Tail(const CvAStarNode* p)
+	{
+		static_assert(sizeof(p->m_iX) == 2 && sizeof(p->m_iY) == 2, "the packed tail needs 16-bit coordinates");
+		return ((unsigned long long)((unsigned short)p->m_iY ^ 0x8000u) << 17) |
+			((unsigned long long)((unsigned short)p->m_iX ^ 0x8000u) << 1) | (p->m_bIsStopNode ? 1ull : 0ull);
 	}
 
 	// positions kept in the node (the product build)
@@ -86,9 +97,9 @@ namespace VP64OpenList
 		bool SpoilPop() { return false; }
 	};
 
-	// a 4-ary min-heap under PrNodeIsBetter's order: the best node at index 0, the children of i at 4i+1 .. 4i+4
+	// a binary min-heap under PrNodeIsBetter's order: the best node at index 0, the children of i at 2i+1 and 2i+2
 	template <class TPos, class TCheck>
-	class Heap4
+	class Heap2
 	{
 	public:
 		bool empty() const { return m_v.empty(); }
@@ -102,6 +113,7 @@ namespace VP64OpenList
 		{
 			Entry e;
 			e.uKey = Key(p);
+			e.uTail = Tail(p);
 			e.pNode = p;
 			m_v.push_back(e);
 			m_check.OnPush(p, m_v.size());
@@ -133,11 +145,12 @@ namespace VP64OpenList
 			return pBest;
 		}
 
-		// restores the order after an open node's cost changed
+		// restores the order after an open node's cost changed (both packed words refreshed from the node)
 		void update(CvAStarNode* p)
 		{
 			const int i = m_pos.Get(p);
 			m_v[i].uKey = Key(p);
+			m_v[i].uTail = Tail(p);
 			m_check.OnUpdate(p);
 			const Entry e = m_v[i];
 			if (up(i, e) == i)
@@ -145,10 +158,10 @@ namespace VP64OpenList
 		}
 
 	private:
-		// true when a is worse than b (PrNodeIsBetter's sense): the packed keys decide, the nodes' tail on equal keys
+		// true when a is worse than b (PrNodeIsBetter's sense): the packed keys decide, the packed tails on equal keys
 		bool worse(const Entry& a, const Entry& b)
 		{
-			const bool bWorse = (a.uKey != b.uKey) ? (a.uKey > b.uKey) : PrNodeIsBetter()(a.pNode, b.pNode);
+			const bool bWorse = (a.uKey != b.uKey) ? (a.uKey > b.uKey) : (a.uTail > b.uTail);
 			m_check.OnCompare(a, b, bWorse);
 			return bWorse;
 		}
@@ -157,7 +170,7 @@ namespace VP64OpenList
 		{
 			while (i > 0)
 			{
-				const int iParent = (i - 1) >> 2;
+				const int iParent = (i - 1) >> 1;
 				if (!worse(m_v[iParent], e))
 					break;
 				m_v[i] = m_v[iParent];
@@ -171,19 +184,14 @@ namespace VP64OpenList
 
 		int bestChild(int i, int n)
 		{
-			const int c = 4 * i + 1;
-			const int end = (c + 4 < n) ? c + 4 : n;
-			int best = c;
-			for (int k = c + 1; k < end; ++k)
-				if (worse(m_v[best], m_v[k]))
-					best = k;
-			return best;
+			const int c = 2 * i + 1;
+			return (c + 1 < n && worse(m_v[c], m_v[c + 1])) ? c + 1 : c;
 		}
 
 		void down(int i, const Entry& e)
 		{
 			const int n = (int)m_v.size();
-			while (4 * i + 1 < n)
+			while (2 * i + 1 < n)
 			{
 				const int c = bestChild(i, n);
 				if (!worse(e, m_v[c]))
@@ -245,7 +253,7 @@ namespace VP64OpenList
 		void EndSearch(size_t nStockOpen, size_t nNewOpen);
 	};
 }
-typedef VP64OpenList::Heap4<VP64OpenList::SidePos, VP64OpenList::VerifyCheck> VP64OpenHeap;
+typedef VP64OpenList::Heap2<VP64OpenList::SidePos, VP64OpenList::VerifyCheck> VP64OpenHeap;
 #elif defined(VP64_SPEED_OPENLIST_SPOIL_EVERY)
 namespace VP64OpenList
 {
@@ -255,9 +263,9 @@ namespace VP64OpenList
 		bool SpoilPop();
 	};
 }
-typedef VP64OpenList::Heap4<VP64OpenList::NodePos, VP64OpenList::SpoilEveryCheck> VP64OpenHeap;
+typedef VP64OpenList::Heap2<VP64OpenList::NodePos, VP64OpenList::SpoilEveryCheck> VP64OpenHeap;
 #else
-typedef VP64OpenList::Heap4<VP64OpenList::NodePos, VP64OpenList::NoCheck> VP64OpenHeap;
+typedef VP64OpenList::Heap2<VP64OpenList::NodePos, VP64OpenList::NoCheck> VP64OpenHeap;
 #endif
 #endif
 #line 22
@@ -558,7 +566,7 @@ protected:
 	std::vector<CvAStarNode*> m_openNodes;
 	std::vector<CvAStarNode*> m_closedNodes;
 #if defined(VP64_SPEED_OPENLIST)
-	// the open-list package (ticket 5329): the open list as a 4-ary heap of packed keys (in the verify build beside
+	// the open-list package (ticket 5329): the open list as a binary heap of packed entries (in the verify build beside
 	// m_openNodes, which is played). Owned by the finder object; live only inside one search
 	VP64OpenHeap m_vp64Open;
 #endif
