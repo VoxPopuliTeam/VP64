@@ -13154,10 +13154,17 @@ int CvLuaPlayer::lGetRecommendedWorkerPlots(lua_State* L)
 
 	if (assignedDirective.m_eBuild != NO_BUILD)
 	{
+		CvPlot* pPlot = GC.getMap().plot(assignedDirective.m_sX, assignedDirective.m_sY);
+
+		// The directive was assigned at the start of the turn; a build finished since then (another builder, a route
+		// mission, an instant build) can make it obsolete, e.g. a road or improvement that is already there. Only
+		// recommend what the plot still allows (the plot test the builder AI used when it made the directive).
+		if (pPlot && !pPlot->canBuild(assignedDirective.m_eBuild, pkPlayer->GetID()))
+			return 0;
+
 		lua_createtable(L, 0, 0);
 		int iCount = 1;
 
-		CvPlot* pPlot = GC.getMap().plot(assignedDirective.m_sX, assignedDirective.m_sY);
 		if (pPlot)
 		{
 			lua_createtable(L, 0, 0);
