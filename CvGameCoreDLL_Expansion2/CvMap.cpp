@@ -859,12 +859,12 @@ void CvRiver::AddPlot(CvPlot* pPlot)
 
 //	--------------------------------------------------------------------------------
 #if !defined(VP64_SPEED_SMALLHEAP)
-#line 862
+#line 861
 vector<CvPlot*> CvRiver::GetPlots() const
 #else
 const vector<CvPlot*>& CvRiver::GetPlots() const // VP64 (ticket 5181): no copy per call
 #endif
-#line 863
+#line 862
 {
 	return m_vPlots;
 }
@@ -1187,7 +1187,7 @@ void CvMap::uninit()
 #if defined(VP64_SPEED_TRADE)
 	VP64Trade::GameReset(); // the trade package (ticket 4808): every new game, load and exit empties the store
 #endif
-#line 1182
+#line 1181
 	m_paiNumResource.uninit();
 	m_paiNumResourceOnLand.uninit();
 

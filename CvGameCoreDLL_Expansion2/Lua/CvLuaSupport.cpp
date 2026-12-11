@@ -588,7 +588,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 585
+#line 587
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallHook(szName, args, value);
@@ -609,7 +609,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 601
+#line 603
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallTestAll(szName, args, value);
@@ -630,7 +630,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 617
+#line 619
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallTestAny(szName, args, value);
@@ -651,7 +651,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 633
+#line 635
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallAccumulator(szName, args, value);
@@ -672,7 +672,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 649
+#line 651
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallAccumulator(szName, args, value);

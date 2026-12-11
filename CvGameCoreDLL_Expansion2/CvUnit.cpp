@@ -4946,7 +4946,7 @@ void CvUnit::VP64CanEnterTerrainBoth(const CvPlot& enterPlot, int iMoveFlags, bo
 	}
 }
 #endif
-#line 4823
+#line 4825
 bool CvUnit::CanStayInOcean() const
 {
 	//this promotion overrides the exception ...

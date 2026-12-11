@@ -542,7 +542,7 @@ public:
 	// canEnterTerrain(enterPlot, iMoveFlags | MOVEFLAG_DESTINATION) in one evaluation
 	void VP64CanEnterTerrainBoth(const CvPlot& enterPlot, int iMoveFlags, bool& bWithoutDestination, bool& bWithDestination) const;
 #endif
-#line 538
+#line 540
 	bool canMoveInto(const CvPlot& pPlot, int iMoveFlags = 0) const;
 	bool canMoveOrAttackInto(const CvPlot& pPlot, int iMoveFlags = 0) const;
 

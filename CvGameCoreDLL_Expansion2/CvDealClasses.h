@@ -208,12 +208,12 @@ public:
 
 	bool ContainsItemType(TradeableItems eItemType, PlayerTypes eFrom = NO_PLAYER, ResourceTypes eResource = NO_RESOURCE);
 #if !defined(VP64_SPEED_SMALLHEAP)
-#line 211
+#line 210
 	bool ContainsItemTypes(vector<TradeableItems> vItemTypes, PlayerTypes eFrom = NO_PLAYER);
 #else
 	bool ContainsItemTypes(const vector<TradeableItems>& vItemTypes, PlayerTypes eFrom = NO_PLAYER); // VP64 (ticket 5181)
 #endif
-#line 212
+#line 211
 
 	int GetNumResourceInDeal(PlayerTypes ePlayer, ResourceTypes eResource);
 	int GetNumCitiesInDeal(PlayerTypes ePlayer);
