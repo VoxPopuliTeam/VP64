@@ -406,6 +406,10 @@ public:
 	bool exeInLoad() const { return m_inLoad; }
 	bool exeOverrideOn() const { return m_overOn; }
 	uint32_t exeOverridePlots() const { return m_overCount; }   // plots that still take the override's state
+	// ticket 5472: the override for the server's minimap (srv_minimap.h MinimapFogOverride): per plot of the table
+	// (tableWidth() x tableHeight() once a table was read) 1 = takes exeOverrideState(); meaningful while exeOverrideOn()
+	const std::vector<uint8_t>& exeOverrideMask() const { return m_over; }
+	c5r::fow::PlotState exeOverrideState() const { return m_overState; }
 	bool maskWindowCamera() const { return m_opt.maskWindowCamera; }   // render_fow_mask_window = camera
 
 private:

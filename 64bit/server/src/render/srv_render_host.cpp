@@ -2407,7 +2407,20 @@ void TakeInputs(Host& h, SrvFeed::Batch& batch, bool prepare, int site)
 		const WaterTapReader* wr = h.scene.water().reader();
 		h.minimap.meshes(h.scene.iceMesh(), h.scene.iceGeneration(), wr ? &wr->records() : nullptr, wr ? wr->accepted : 0);
 	}
-	h.minimap.tick(h.dev, h.ctx, h.scene.header());   // ticket 5203: inputs, draw on change, publish (one test when off)
+	// ticket 5472: the fog's EXE-side whole-map override (0865) for the minimap's plots (the fog drained this batch first)
+	MinimapFogOverride mmFog;
+	const FowScene& fog = h.scene.fow();
+	const std::vector<uint8_t>& fogMask = fog.exeOverrideMask();
+	const bool fogOver = h.minimap.on() && fog.exeOverrideOn() &&
+	                     fogMask.size() == (size_t)fog.tableWidth() * fog.tableHeight() && !fogMask.empty();
+	if(fogOver)
+	{
+		mmFog.plots = fogMask.data();
+		mmFog.width = fog.tableWidth();
+		mmFog.height = fog.tableHeight();
+		mmFog.explored = fog.exeOverrideState() != c5r::fow::PlotState::Unexplored;
+	}
+	h.minimap.tick(h.dev, h.ctx, h.scene.header(), fogOver ? &mmFog : nullptr);   // ticket 5203: inputs, draw on change, publish
 	h.pollSceneMs += QpcToMs(q1 - q0);
 	h.pollMinimapMs += QpcToMs(Qpc() - q1);
 }

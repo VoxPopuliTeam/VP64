@@ -38,7 +38,9 @@ Rules ("upstream's bytes or nothing", MC ruling on 0638, #9044):
 - files outside the four VP mod folders, and the ones in LEFT_OUT, are `left` rows; a fix of the patch's own may also
   change the one game-folder file of vp_own_fixes.GAME_FILES (ticket 5158, the MC's narrow exception #28561: EUI's
   UI_bc1/GameSetup/PopulateUniques.lua; its row's mod folder is UI_bc1, the installer places it under
-  <game folder>\\Assets\\DLC);
+  <game folder>\\Assets\\DLC; ticket 5476 widens it by EUI's UI_bc1/Options/OptionsMenu.lua), or one of the My Games
+  text files of vp_own_fixes.MYGAMES_FILES (ticket 5476: 'VPUI Text/VPUI_tips_en_us.xml', mod folder 'VPUI Text', placed
+  under <My Games>\\Text; VP's .gitattributes has `*.xml eol=crlf`, so its installed form is CRLF too);
 - ticket 5295 (MC #34915, the same exception widened by one file): an upstream fix may ADD the one game-folder file of
   GAME_ADDED (#13809's and #13827's VPUI/FrontEnd/LoadMenu.lua), only for the releases it names, only where the
   release has no such file (its chain starts from no file: the first commit's parent has none either); its row's mod folder is VPUI and its
@@ -408,7 +410,9 @@ def own_split(path):
     (ticket 5158, MC #28561: EUI's UI_bc1/GameSetup/PopulateUniques.lua, which the installer places under
     <game folder>\\Assets\\DLC, not under MODS); its mod folder is the path's first part."""
     mod, rel = split(path)
-    if mod is None and path in vp_own_fixes.GAME_FILES:
+    if mod is None and (path in vp_own_fixes.GAME_FILES or path in vp_own_fixes.MYGAMES_FILES):
+        # ticket 5476: also one of the My Games text files of vp_own_fixes.MYGAMES_FILES ('VPUI Text', installed into
+        # <My Games>\Text)
         return tuple(path.split('/', 1))
     return mod, rel
 
@@ -417,9 +421,10 @@ def own_row(repo, release, fix, upstream_paths) -> str:
     """Ticket 0917: the `file` row of a fix of the patch's own (vp_own_fixes) for its release."""
     path = fix['path']
     mod, rel = own_split(path)
-    if mod is None or not path.endswith('.lua'):
+    if mod is None or not (path.endswith('.lua') or path in vp_own_fixes.MYGAMES_FILES):
         raise Refused(f"{path}: an own fix must be a .lua file in one of the four VP mod folders or one of the game "
-                      f"folder's files {', '.join(vp_own_fixes.GAME_FILES)} (MC #28561)")
+                      f"folder's files {', '.join(vp_own_fixes.GAME_FILES)} (MC #28561) or one of the My Games text "
+                      f"files {', '.join(vp_own_fixes.MYGAMES_FILES)} (ticket 5476)")
     if path in upstream_paths:
         raise Refused(f"{path}: an own fix of a file that upstream's fixes also change is not handled")
     base = rel.rsplit('/', 1)[-1]

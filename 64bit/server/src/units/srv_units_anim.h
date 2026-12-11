@@ -157,6 +157,18 @@ struct AnimCounters
 	// ticket 5222 (unit-controller.md 21): the route's work given again after the arrive of a walk whose kind 12 carried
 	// SrvFeed::kEventHeadRoute (the units totals line's route_work=)
 	uint64_t routeWorkAgain = 0;
+	// ticket 5461 F1 (civilian-work-pose.md 3): the kept work given right after a create from the table (the controller's
+	// start after a load, an overflow's resync, 4739's table follow) (the units totals line's work_restored=)
+	uint64_t workRestored = 0;
+	// ticket 5465 F2 (civilian-work-pose.md 5): the activate hold. A unit given `action activate` (kind 20, 1990) keeps its
+	// later ops (the DLL's ResetAnimationState of the same call first) until its figure 0 has played 1990 and stopped, the
+	// clip was never seen within kActivateGraceSec, or the bound kActivateBoundSec (the units totals line's activate=)
+	uint64_t activateHolds = 0;     // holds opened (kind 20 given to a held unit)
+	uint64_t activateHeldOps = 0;   // ops that waited in a hold
+	uint64_t activateEnded = 0;     // holds ended by the clip's end (1990 seen, then not)
+	uint64_t activateNoClip = 0;    // ended with no 1990 seen within the grace (the art has none, or no controller)
+	uint64_t activateBound = 0;     // ended by the bound
+	uint64_t activateByEvent = 0;   // ended by a creation of the unit or a load (the ops given first)
 	// ticket 5237 (mode exe, UnitsCore::setWalkStops): a walk's figures stop when the EXE's root stops, before its arrival
 	uint64_t stands = 0;            // arrive events given at a root's stop (the walk stays open)
 	uint64_t standsDropped = 0;     // stops not given: no open walk here, a fight or a walk back holds the unit, its move
@@ -382,6 +394,11 @@ public:
 	// The controller starts: the next close() creates every unit of the table first; events taken so far are dropped.
 	void start();
 	bool started() const { return m_started; }
+	// Ticket 5461 (civilian-work-pose.md 5, the live order): the kept work (m_workKept) handed from the AnimFeed a new
+	// database replaces to the new one. Live, the load's setup is taken before the host sees the load's database, and
+	// UnitsHost::startDatabase makes a new AnimFeed after it: without the hand-over the start restored nothing.
+	std::map<int64_t, int32_t> takeWorkKept() { return std::move(m_workKept); }
+	void keepWorkFrom(std::map<int64_t, int32_t>&& kept) { m_workKept = std::move(kept); }
 	// One drawn frame at the frame clock tMs (after UnitsCore::build). out = the frame's timeline events and step; players
 	// = the owners whose PlayerInput the controller must be given (first seen or changed) before applying it.
 	void close(const UnitsCore& core, double tMs, int64_t frameId, c5r::unitanim::TimelineFrame& out,
@@ -456,6 +473,26 @@ public:
 	// clock of its own: only the id the EXE already returned (D242).
 	void setLateEveryCopy(bool on) { m_lateEveryCopy = on; }
 	bool lateEveryCopy() const { return m_lateEveryCopy; }
+	// Ticket 5465 F2 (civilian-work-pose.md 5; user report 5461 (2)): CvUnit::DoSpreadReligion (and a prophet's kill build
+	// with spreads left) posts GameplayUnitActivate and at once GameplayUnitResetAnimationState in one DLL call, as stock's
+	// EXE plays the activate clip and resets after it. Before 5465 both reached the controller in one frame and the reset
+	// re-created the unit before a frame of 1990 was drawn. On: a kind 20 given to a held unit opens its activate hold; every
+	// later op of the unit (feed order) waits in it, but a creation of the unit and a load, which give the waiting ops first
+	// and end it; combat records (25, 28) pass. Each close, before the frame's ops, the hold asks whether figure 0 plays
+	// 1990 (Controller::playing, 4782; or the query of setPlayingQuery): seen once and then no longer, never seen within
+	// kActivateGraceSec, or kActivateBoundSec after the activate, it gives its ops back first in that close (counted
+	// activateEnded / activateNoClip / activateBound; the bound LOUD once). Off: the rule before 5465, byte for byte.
+	// Default on; a fault fix (D255: no player, host or options-file key).
+	static constexpr double kActivateGraceSec = 1.0;
+	static constexpr double kActivateBoundSec = 10.0;
+	static constexpr int32_t kActivateCode = 1990;
+	void setActivateHolds(bool on) { m_activateHolds = on; }
+	bool activateHolds() const { return m_activateHolds; }
+	// Tests: the playing query in place of the runner's controller (owner, id, figure, code)
+	void setPlayingQuery(std::function<bool(int32_t, int32_t, uint16_t, int32_t)> q) { m_playingQuery = std::move(q); }
+	size_t activatesOpen() const { return m_activates.size(); }   // ticket 5465: open holds now
+	// Ticket 5465 F2b: a kind 20 taken (not yet closed) or an open hold of the unit (the core holds its removal behind it)
+	bool activateOpen(int32_t owner, int32_t id) const;
 	size_t movesWaiting() const;   // ticket 5176: move events kept now
 	void heldWalkUnits(std::vector<int64_t>& out) const;   // ticket 5176: the units (UnitKeyOf) whose move is kept now
 	// Issue 4774: the fights run on this runner's controller (its FightPlayer, its view of held units); null: none. Without
@@ -633,6 +670,28 @@ private:
 	std::map<int64_t, int32_t> m_routeBuild;
 	std::set<int64_t> m_routeWalk;
 	void routeWorkAfterArrive(int32_t owner, int32_t id, c5r::unitanim::TimelineFrame& out);
+	// ticket 5461 F1 (civilian-work-pose.md 1.1, 3): per unit the build of its last kind 18 with a build, kept from every
+	// event take() sees, also before the controller starts (the load's setup: CvUnit::setupGraphical posts the work of a
+	// unit mid-build, and nothing else will until the build ends). Erased by the stop (-1), a fortify on, an embark, the
+	// unit's removal or creation (a new creation's own setup posts its work again); cleared by kLoadBegin. A create from
+	// the table (the start, a resync, 4739's table follow) gives it right after the create (workRestored).
+	std::map<int64_t, int32_t> m_workKept;
+	void keepWork(const SrvFeed::Event& e);
+	// ticket 5465 F2 (setActivateHolds): per unit its open activate hold (the frame time of its kind 20, whether 1990 was
+	// seen playing, the ops waiting in feed order); the units whose kind 20 was taken and not yet closed (activateOpen)
+	struct ActivateHold
+	{
+		double t0Ms = 0;
+		bool seen = false;
+		std::vector<Op> ops;
+	};
+	std::map<int64_t, ActivateHold> m_activates;
+	std::set<int64_t> m_activateTaken;
+	bool m_activateHolds = true;
+	bool m_activateBoundLoud = false;
+	std::function<bool(int32_t, int32_t, uint16_t, int32_t)> m_playingQuery;
+	bool playingNow(int32_t owner, int32_t id) const;
+	void holdBehindActivates(double tMs);   // after fightsFrame, before the frame's ops
 	std::map<int32_t, std::string> m_playerKey;   // the last PlayerInput given per player (colour|style|era)
 	bool m_started = false, m_startPending = false, m_haveFrame = false, m_resync = false;
 	bool m_posExe = false;   // issue 4755

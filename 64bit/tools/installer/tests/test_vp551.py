@@ -160,8 +160,13 @@ class VersionCheck551Tests(unittest.TestCase):
         self.assertEqual([(f['mod'], f['path'], f.get('own')) for f in vf['files']],
                          [('VPUI', 'FrontEnd/LoadMenu.lua', None),                                   # ticket 5381
                           ('(3a) VP - EUI Compatibility Files', 'LUA/UnitPanel.lua', 'unitpanel-sort+unitpanel-actions'),
-                          ('UI_bc1', 'GameSetup/PopulateUniques.lua', 'eui-traits-query')])
-        left = {(f['mod'], f['path']): f['why'] for f in vf['left']}
+                          ('UI_bc1', 'GameSetup/PopulateUniques.lua', 'eui-traits-query'),
+                          ('(1) Community Patch', 'Core Files/Overrides/TechPanel.lua', 'techpanel-hidden'),   # 5415
+                          # ticket 5476 (D411): Highlight Building Bonuses on by default, its warning gone
+                          ('(3a) VP - EUI Compatibility Files', 'LUA/CityView.lua', 'highlight-bonuses-cityview'),
+                          ('UI_bc1', 'Options/OptionsMenu.lua', 'highlight-bonuses-options'),
+                          ('VPUI Text', 'VPUI_tips_en_us.xml', 'highlight-bonuses-text')])
+        left ={(f['mod'], f['path']): f['why'] for f in vf['left']}
         self.assertEqual(sorted(left), [('(1) Community Patch', 'Core Files/Overrides/Includes/MapmakerUtilities.lua'),
                                         ('(2) Vox Populi', 'Core Files/Overrides/AssignStartingPlots.lua'),
                                         ('-', '.luacheckrc')])
@@ -176,6 +181,15 @@ class VersionCheck551Tests(unittest.TestCase):
         inc = (self.exe.parent / 'payload.iss').read_text(encoding='utf-8')
         self.assertIn('#define P64VpFixAddsFile 1', inc)
         self.assertIn('the crash of a save loaded while its mods are not active', inc)
+        self.assertIn('the research panel refreshed when it is shown, not while it is hidden', inc)   # ticket 5415
+        # ticket 5476: a text file among them: 'files', not 'Lua files', in the page and the notice
+        self.assertIn('the tooltip of Highlight Building Bonuses without its crash warning', inc)
+        self.assertIn('up to 7 files of Vox Populi 5.5.1', inc)
+        notice = (self.exe.parent / 'notice.txt').read_text(encoding='utf-8')
+        self.assertIn('other than the fixed files named below', notice)
+        self.assertNotIn('which leaves what the game shows and does as it was', notice)
+        self.assertIn("VPUI Text\\VPUI_tips_en_us.xml: Vox Populi 5.5.1's file (Release-5.5.1) changed by this patch",
+                      notice)
 
     def test_the_vpui_warning_names_load_menu(self):
         """Ticket 5381 (was 5384's test_the_vpui_warning_does_not_name_load_menu): a 5.5.1 install without Vox Populi's

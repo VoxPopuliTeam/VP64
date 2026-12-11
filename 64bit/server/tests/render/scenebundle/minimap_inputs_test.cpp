@@ -21,6 +21,7 @@
 #include "shell_shared.h"        // 5204's follow-up: VPShellCamera's grid constants
 
 #include <windows.h>
+#include <algorithm>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -369,6 +370,77 @@ static void TestServerMember()
 // EXE holds it for a W x H map (camera-and-picking.md 5 [L]: samples 64 W x 64 (H + 4), sx 1.0, sy 0.866, ox 32 W,
 // oy 32 (H + 4) x 0.866, hex-to-world y translation 128.0033); the plot centres must land on the world's (the height
 // field's sample rule, asset-pipeline.md 4.2 point 5 / city-renderer.md 5.2: y = (64 r + 128) 0.866 - 32 (H + 4) 0.866).
+// Ticket 5472 (minimap-server.md section 7): 0865's EXE-side whole-map override reaches the server's minimap fill.
+// InGame Editor+'s Glance at map (FOW_SetAll(0), fowType 2) makes every plot explored on the EXE's minimap; the server's
+// fill takes an override only when its state is explored (fowType 1 or 2): the EXE's minimap handler ignores an
+// unexplored whole-map event (observer-switch-minimap.md 6.6), so RestoreFog's FOW_SetAll(1) and a load's reset change no
+// plot. A plot released by its own per-plot event follows the DLL's table again; a mask of another size is not taken.
+static void TestFogOverride()
+{
+	const int w = 6, h = 4;
+	std::vector<SrvFeed::PlotRecord> t((size_t)w * h);
+	for(size_t i = 0; i < t.size(); ++i)
+	{
+		t[i] = SrvFeed::PlotRecord();
+		t[i].terrain = (int8_t)(i % 7);
+		t[i].fow = (uint8_t)(i < 3 ? 3 : (i < 5 ? 1 : 0));   // plots 0-2 visible, 3-4 seen, the rest unexplored
+	}
+	auto explored = [&](const mm::Inputs& in, size_t i) { return (in.plots[i].flags & mm::kExplored) != 0; };
+	auto count = [&](const mm::Inputs& in) {
+		int n = 0;
+		for(size_t i = 0; i < in.plots.size(); ++i)
+			n += explored(in, i) ? 1 : 0;
+		return n;
+	};
+	mm::Inputs none, nul;
+	srvrender::MinimapFillPlots(t, w, h, &none);
+	srvrender::MinimapFillPlots(t, w, h, &nul, nullptr);
+	CHECK(count(none) == 5 && mm::encodeInputs(none) == mm::encodeInputs(nul), "no override: %d explored (want 5)", count(none));
+
+	std::vector<uint8_t> mask((size_t)w * h, 1);
+	srvrender::MinimapFogOverride o;
+	o.plots = mask.data();
+	o.width = (uint32_t)w;
+	o.height = (uint32_t)h;
+	o.explored = true;   // the Glance: fowType 2
+	mm::Inputs glance;
+	srvrender::MinimapFillPlots(t, w, h, &glance, &o);
+	CHECK(count(glance) == w * h, "the Glance: %d of %d explored", count(glance), w * h);
+	// only the fog flag changes: terrain, owners, rivers as without the override
+	bool same = true;
+	for(size_t i = 0; i < t.size(); ++i)
+		same = same && glance.plots[i].terrainClass == none.plots[i].terrainClass && glance.plots[i].owner == none.plots[i].owner &&
+		       glance.plots[i].riverEdges == none.plots[i].riverEdges &&
+		       (glance.plots[i].flags & mm::kMountain) == (none.plots[i].flags & mm::kMountain);
+	CHECK(same, "the override changed more than the explored flag");
+
+	mask[10] = 0;   // plot 10 had its own per-plot event (unexplored in the DLL's table): it follows the table again
+	mask[11] = 0;
+	mm::Inputs released;
+	srvrender::MinimapFillPlots(t, w, h, &released, &o);
+	CHECK(count(released) == w * h - 2 && !explored(released, 10) && !explored(released, 11) && explored(released, 12),
+	      "released plots: %d explored (want %d)", count(released), w * h - 2);
+
+	std::fill(mask.begin(), mask.end(), (uint8_t)1);
+	o.explored = false;   // RestoreFog's FOW_SetAll(1) / a load's reset: fowType 0, not taken (the EXE's handler ignores it)
+	mm::Inputs cover;
+	srvrender::MinimapFillPlots(t, w, h, &cover, &o);
+	CHECK(mm::encodeInputs(cover) == mm::encodeInputs(none), "an unexplored override changed the fill (%d explored)", count(cover));
+
+	o.explored = true;   // a mask of another table size (a new map before the fog's re-read): not taken
+	o.width = (uint32_t)w + 1;
+	std::vector<uint8_t> other((size_t)(w + 1) * h, 1);
+	o.plots = other.data();
+	mm::Inputs size;
+	srvrender::MinimapFillPlots(t, w, h, &size, &o);
+	CHECK(mm::encodeInputs(size) == mm::encodeInputs(none), "a mask of another size was taken (%d explored)", count(size));
+	o.width = (uint32_t)w;
+	o.plots = nullptr;   // no mask (the fog scene off or no table)
+	mm::Inputs nomask;
+	srvrender::MinimapFillPlots(t, w, h, &nomask, &o);
+	CHECK(mm::encodeInputs(nomask) == mm::encodeInputs(none), "a null mask was taken");
+}
+
 static void TestGridFromCamera()
 {
 	auto camFor = [](int w, int h) {
@@ -630,6 +702,7 @@ int wmain(int argc, wchar_t** argv)
 	TestFileForm();
 	TestHugeBundle();
 	TestServerMember();   // ticket 5203
+	TestFogOverride();    // ticket 5472
 	TestGridFromCamera(); // 5204's follow-up
 	TestMeshes();         // ticket 5207
 	{   // ticket 5207: the drawn width from the grid's aspect where width - 2 paddingX is one too wide (6.4)

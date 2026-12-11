@@ -931,10 +931,11 @@ begin
   { ticket 5384: the LoadMenu.lua sentence only for a build whose Lua fixes add that file (5.5's; ticket 5381: and
     5.5.1's, by pull request 13827, MC 37589). No line here may start with the hash sign: ISPP reads it as a directive. }
 #if P64VpFixAddsFile
-  VpuiFix := VpuiFix + ' This installer does not change that folder, except that its Lua fixes may add one file to it, VPUI\FrontEnd\LoadMenu.lua (Vox Populi''s fix of the load menu), where there is none. The only other file of the game folder it may change is EUI''s Assets\DLC\UI_bc1\GameSetup\PopulateUniques.lua, only when it is Vox Populi''s own, as one of its Lua fixes.';
+  VpuiFix := VpuiFix + ' This installer does not change that folder, except that its Lua fixes may add one file to it, VPUI\FrontEnd\LoadMenu.lua (Vox Populi''s fix of the load menu), where there is none. The only other files of the game folder it may change are EUI''s Assets\DLC\UI_bc1\GameSetup\PopulateUniques.lua and Assets\DLC\UI_bc1\Options\OptionsMenu.lua, each only when it is Vox Populi''s own, as one of its Lua fixes.';
 #else
-  VpuiFix := VpuiFix + ' This installer does not change that folder. The only file of the game folder it may change is EUI''s Assets\DLC\UI_bc1\GameSetup\PopulateUniques.lua, only when it is Vox Populi''s own, as one of its Lua fixes.';
+  VpuiFix := VpuiFix + ' This installer does not change that folder. The only files of the game folder it may change are EUI''s Assets\DLC\UI_bc1\GameSetup\PopulateUniques.lua and Assets\DLC\UI_bc1\Options\OptionsMenu.lua, each only when it is Vox Populi''s own, as one of its Lua fixes.';
 #endif
+  { ticket 5476 (D411): OptionsMenu.lua named too (EUI's options, Highlight Building Bonuses on by default) }
   if WizardSilent then
     Report.Add('WARNING: ' + VpuiWarn + ' ' + VpuiFix + ' (Silent install: installed anyway.)')
   else

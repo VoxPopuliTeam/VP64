@@ -12,6 +12,7 @@
 // Issue 2502 (epic 2500, the real EXE): thread binding by role, the D28 layout and per-boot run folders, the off
 // switch (mode=off), the strict allow-list, per-interface counters, frames and snapshots, the Update hook of the Lua
 // channel (proxy_update.cpp). The parts that need no engine are in proxy_rt_logic.cpp (unit-tested on their own).
+#include "proxy_turnstatus.h"
 #include "proxy_rt_internal.h"
 #include "proxy_budget.h"  // ticket 4652: the turn budget (VP64_TURN_BUDGET=1; off: one bool test per hook)
 #include "proxy_ifaces.gen.h"
@@ -2710,6 +2711,12 @@ void Shutdown()
 		if (ProxyRouteS::OnUnload(line, sizeof(line))) Log("shutdown: %s", line);
 	}
 	TakeSnapshot("shutdown");
+	{
+		char ts[400];  // ticket 5455: the turn-status calls still queued for the main thread are dropped with the interface
+		ProxyTurnStatus::Clear();
+		ProxyTurnStatus::FormatStats(ts, sizeof(ts));
+		Log("shutdown: %s", ts);
+	}
 	Log("shutdown: SetDLLIFace(NULL) forwarded; sending kRt_Shutdown");
 	InterlockedExchange(&g_shutdown, 1);
 	vpipc::Channel& ch = ProxyRt::Chan();

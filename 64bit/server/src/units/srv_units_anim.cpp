@@ -50,8 +50,155 @@ float WalkOffsetDeg(int facing, float dx, float dy)
 }
 
 // ---- AnimFeed -------------------------------------------------------------------------------------------------------
+// Ticket 5461 F1 (civilian-work-pose.md 1.1, 3): the unit's kept work, from every event take() sees (before the start too)
+void AnimFeed::keepWork(const SrvFeed::Event& e)
+{
+	if(e.kind == SrvFeed::kLoadBegin)
+	{
+		m_workKept.clear();
+		return;
+	}
+	const int64_t key = UnitKeyOf(e.a[0], e.a[1]);
+	switch(e.kind)
+	{
+	case SrvFeed::kUnitWork:
+		if(e.a[2] >= 0)
+			m_workKept[key] = e.a[2];
+		else
+			m_workKept.erase(key);
+		break;
+	case SrvFeed::kUnitFortify:
+		if(e.a[2])
+			m_workKept.erase(key);   // a fortify off is setupGraphical's Fortify(false), posted before the unit's work
+		break;
+	case SrvFeed::kUnitCreated:
+	case SrvFeed::kUnitEmbark:
+	case SrvFeed::kUnitDestroyed:
+		m_workKept.erase(key);
+		break;
+	default:
+		break;
+	}
+}
+
+// Ticket 5465 F2 (civilian-work-pose.md 5): the activate hold (header: setActivateHolds)
+bool AnimFeed::activateOpen(int32_t owner, int32_t id) const
+{
+	if(!m_activateHolds)
+		return false;
+	const int64_t key = UnitKeyOf(owner, id);
+	return m_activateTaken.count(key) != 0 || m_activates.count(key) != 0;
+}
+
+// figure 0 plays 1990 (or 2990): the test's query, else the runner's controller; neither: never (the grace ends the hold)
+bool AnimFeed::playingNow(int32_t owner, int32_t id) const
+{
+	if(m_playingQuery)
+		return m_playingQuery(owner, id, 0, kActivateCode);
+	if(m_runner)
+		return m_runner->controller().playing(owner, id, 0, kActivateCode);
+	return false;
+}
+
+// The open holds first (the controller's state is the last apply's), then this close's ops in feed order: the ops a hold
+// gave back go first, then m_ops; a kind 20 of a held unit opens its hold after it passes, and the unit's later ops wait.
+void AnimFeed::holdBehindActivates(double tMs)
+{
+	m_activateTaken.clear();
+	if(!m_activateHolds)
+		return;
+	std::vector<Op> in;
+	for(auto it = m_activates.begin(); it != m_activates.end();)
+	{
+		ActivateHold& h = it->second;
+		const bool now = playingNow((int32_t)(it->first >> 32), (int32_t)(uint32_t)it->first);
+		if(now)
+			h.seen = true;
+		const double age = (tMs - h.t0Ms) / 1000.0;
+		if(h.seen && !now)
+			m_c.activateEnded++;
+		else if(!h.seen && age >= kActivateGraceSec)
+			m_c.activateNoClip++;
+		else if(age >= kActivateBoundSec)
+		{
+			m_c.activateBound++;
+			if(!m_activateBoundLoud)
+			{
+				m_activateBoundLoud = true;
+				m_loud.push_back("ticket 5465: the activate clip of unit (" + std::to_string((int32_t)(it->first >> 32)) + ", " +
+				                 std::to_string((int32_t)(uint32_t)it->first) + ") still played at the bound (" +
+				                 std::to_string((int)kActivateBoundSec) + " s): its waiting ops given now (once per launch)");
+			}
+		}
+		else
+		{
+			++it;
+			continue;
+		}
+		in.insert(in.end(), h.ops.begin(), h.ops.end());
+		it = m_activates.erase(it);
+	}
+	if(in.empty() && m_activates.empty())
+	{
+		bool any = false;
+		for(const Op& o : m_ops)
+			if(o.kind == SrvFeed::kUnitActivate)
+			{
+				any = true;
+				break;
+			}
+		if(!any)
+			return;   // nothing held, nothing to open: m_ops as they are
+	}
+	in.insert(in.end(), m_ops.begin(), m_ops.end());
+	std::vector<Op> pass;
+	pass.reserve(in.size());
+	std::set<int64_t> createdNow;
+	auto flush = [&](std::map<int64_t, ActivateHold>::iterator h) {
+		pass.insert(pass.end(), h->second.ops.begin(), h->second.ops.end());
+		m_c.activateByEvent++;
+		return m_activates.erase(h);
+	};
+	for(const Op& o : in)
+	{
+		const int64_t key = UnitKeyOf(o.owner, o.id);
+		if(o.kind == SrvFeed::kLoadBegin)
+		{
+			for(auto h = m_activates.begin(); h != m_activates.end();)
+				h = flush(h);   // the load's clear: the waiting ops first (feed order), then the load's removals
+			pass.push_back(o);
+			continue;
+		}
+		auto h = m_activates.find(key);
+		if(h != m_activates.end())
+		{
+			if(o.kind == SrvFeed::kUnitCreated)
+				flush(h);   // a creation of the unit (an era change, an embark's swap): its waiting ops first, then remove + create
+			else if(o.kind != SrvFeed::kUnitCombat && o.kind != SrvFeed::kCityCombat)
+			{
+				h->second.ops.push_back(o);
+				m_c.activateHeldOps++;
+				continue;
+			}
+		}
+		pass.push_back(o);
+		if(o.kind == SrvFeed::kUnitCreated)
+			createdNow.insert(key);
+		else if(o.kind == SrvFeed::kUnitActivate && (m_held.count(key) || createdNow.count(key)))
+		{
+			ActivateHold& nh = m_activates[key];
+			nh.t0Ms = tMs;
+			nh.seen = false;
+			nh.ops.clear();
+			m_c.activateHolds++;
+		}
+	}
+	m_ops.swap(pass);
+}
+
 void AnimFeed::take(const SrvFeed::Event& e, const SrvFeed::Batch& b)
 {
+	keepWork(e);   // ticket 5461 F1: before the start too (the load's setup comes before the first drawn units frame)
 	if(!m_started)
 		return;
 	Op o;
@@ -63,6 +210,8 @@ void AnimFeed::take(const SrvFeed::Event& e, const SrvFeed::Batch& b)
 	o.seq = e.seq;   // issue 4774
 	o.flags = e.flags;   // ticket 5222
 	m_lastTakenSeq = e.seq;
+	if(e.kind == SrvFeed::kUnitActivate && m_activateHolds)
+		m_activateTaken.insert(UnitKeyOf(e.a[0], e.a[1]));   // ticket 5465 F2b: open for the core from its take on
 	if(e.kind == SrvFeed::kUnitMoved && e.a[2] >= 0 && (size_t)e.a[2] < b.paths.size())
 	{
 		const SrvFeed::PathEntry& pe = b.paths[(size_t)e.a[2]];
@@ -293,6 +442,8 @@ void AnimFeed::start()
 	m_fightTaint.clear();
 	m_fightHeldMoves.clear();
 	m_fightHeldDest.clear();   // ticket 0987
+	m_activates.clear();       // ticket 5465: the start's creates reset every unit
+	m_activateTaken.clear();
 }
 
 // Ticket 0987: the winner's advance behind its combat, as the fights' hold keeps it (seq after the combat's)
@@ -1418,6 +1569,29 @@ void AnimFeed::close(const UnitsCore& core, double tMs, int64_t frameId, ca::Tim
 			m_flightWant[key] = true;   // ticket 5196: the create parks it (1000); still flying: the move again after it
 		return true;
 	};
+	// Ticket 5461 F1 (civilian-work-pose.md 3): a create from the table (the start after a load, a resync, 4739's table
+	// follow) gives the unit's kept work right after the create, as stock's worker keeps working over a load (the DLL's
+	// setupGraphical posted it before the controller started). The route's keeping (5222) takes the build as a kind 18 would.
+	auto createFromTable = [&](int32_t owner, int32_t id) -> bool {
+		if(!doCreate(owner, id))
+			return false;
+		const int64_t key = UnitKeyOf(owner, id);
+		auto wk = m_workKept.find(key);
+		if(wk != m_workKept.end())
+		{
+			ca::TimelineEvent ev;
+			ev.kind = ca::EventKind::Action;
+			ev.action = ca::ActionKind::Work;
+			ev.player = owner;
+			ev.id = id;
+			ev.argument = workArgument(wk->second);
+			out.events.push_back(ev);
+			m_c.events++;
+			m_c.workRestored++;
+			m_routeBuild[key] = wk->second;
+		}
+		return true;
+	};
 	auto doRemove = [&](int32_t owner, int32_t id) {
 		const int64_t key = UnitKeyOf(owner, id);
 		touched.insert(key);
@@ -1446,7 +1620,7 @@ void AnimFeed::close(const UnitsCore& core, double tMs, int64_t frameId, ca::Tim
 	{
 		m_startPending = false;
 		for(const SrvFeed::UnitRecord& r : core.table())
-			doCreate(r.owner, r.id);
+			createFromTable(r.owner, r.id);   // ticket 5461 F1: with the load's kept work
 	}
 	m_frameId = frameId;
 	if(m_posExe && !m_walks.empty())
@@ -1456,6 +1630,7 @@ void AnimFeed::close(const UnitsCore& core, double tMs, int64_t frameId, ca::Tim
 	if(m_posExe && !m_walks.empty())
 		giveHeldMoves(core, out, movedNow);   // ticket 5176: before the fights' step and the frame's ops (feed order)
 	fightsFrame(core, out);   // issue 4774: the fights step; m_ops becomes what passes the hold (released ops first)
+	holdBehindActivates(tMs);   // ticket 5465 F2: a unit's ops wait behind its activate clip (the spread's reset)
 	std::vector<Op> carry;          // issue 4755: arrives whose unit's move is in this frame wait for the next one
 	for(const Op& o : m_ops)
 	{
@@ -1770,7 +1945,7 @@ void AnimFeed::close(const UnitsCore& core, double tMs, int64_t frameId, ca::Tim
 			doRemove((int32_t)(k >> 32), (int32_t)(uint32_t)k);
 		for(const SrvFeed::UnitRecord& r : core.table())
 			if(!m_held.count(UnitKeyOf(r.owner, r.id)))
-				doCreate(r.owner, r.id);
+				createFromTable(r.owner, r.id);   // ticket 5461 F1: with the kept work (a dropped kind 18 included)
 	}
 	// issue 4739 (MC #9402): the controller follows the table for the units this frame touched and for those whose create
 	// was not formed: a unit the table lists and the controller does not hold is created again (a create refused at the
@@ -1800,7 +1975,7 @@ void AnimFeed::close(const UnitsCore& core, double tMs, int64_t frameId, ca::Tim
 				m_c.retriesWaiting++;
 				continue;
 			}
-			if(doCreate(owner, id))
+			if(createFromTable(owner, id))   // ticket 5461 F1: with the kept work
 				m_c.recreated++;
 			continue;
 		}

@@ -2153,7 +2153,11 @@ end;
 // same exception widened by one file): the row VPUI\FrontEnd\LoadMenu.lua, sha VP's "-" (Vox Populi 5.5 has no such
 // file), is ADDED to the game folder's Assets\DLC\VPUI\FrontEnd only where no file is there yet; one with the fixed
 // hash counts as already fixed, any other file there is left and named; the removal deletes it only on the fixed hash.
-// Any other VPUI row, or a "-" on any other row, is not understood or left.
+// Any other VPUI row, or a "-" on any other row, is not understood or left. Ticket 5476 (D411): the game-folder
+// exception widened by one more file, UI_bc1\Options\OptionsMenu.lua (the same rules as PopulateUniques.lua), and a new
+// kind of row, a file of the player's My Games folder: "VPUI Text\VPUI_tips_en_us.xml" goes to <My Games>\Text (where
+// Vox Populi's installer puts its VPUI Text files in both forms), replaced only on Vox Populi's hash, backed up, put
+// back by hash on removal; any other "VPUI Text" row is left and named.
 
 procedure P64VpFixLine(const S: String);
 var
@@ -2273,8 +2277,10 @@ begin
     if P64StartsText(Rel, 'UI_bc1\') then begin
       // ticket 5158: EUI's own folder in the game install (Vox Populi's installer puts it into Assets\DLC in both forms;
       // the front end runs it before any mod is active); never a modpack UI copy. The MC's narrow exception to #9044 (2)
-      // (#28561): exactly ONE game-folder file may be replaced, only on Vox Populi's hash; any other row is left.
-      if not P64SameText(Rel, 'UI_bc1\GameSetup\PopulateUniques.lua') then begin
+      // (#28561): exactly these game-folder files may be replaced, only on Vox Populi's hash; any other row is left.
+      // Ticket 5476 (D411): OptionsMenu.lua, EUI's options (Highlight Building Bonuses on by default).
+      if not P64SameText(Rel, 'UI_bc1\GameSetup\PopulateUniques.lua') and
+         not P64SameText(Rel, 'UI_bc1\Options\OptionsMenu.lua') then begin
         Left := Left + 1;
         if LeftNames <> '' then LeftNames := LeftNames + '; ';
         LeftNames := LeftNames + Rel;
@@ -2287,6 +2293,18 @@ begin
         continue;
       end;
       P := AddBackslash(P64VpFixGameDir) + 'Assets\DLC\' + Rel;
+      HasU := False;
+    end else if P64StartsText(Rel, 'VPUI Text\') then begin
+      // ticket 5476 (D411): a text file of Vox Populi's interface in the player's My Games\Text (VP's installer puts
+      // its VPUI Text files there in both forms). Exactly ONE such file, VPUI_tips_en_us.xml, on Vox Populi's hash.
+      if not P64SameText(Rel, 'VPUI Text\VPUI_tips_en_us.xml') then begin
+        Left := Left + 1;
+        if LeftNames <> '' then LeftNames := LeftNames + '; ';
+        LeftNames := LeftNames + Rel;
+        P64VpFixLine('vpfix left (a file of the My Games folder that the installer does not change): ' + Rel);
+        continue;
+      end;
+      P := AddBackslash(P64Head.MyGames) + 'Text\' + Copy(Rel, Length('VPUI Text\') + 1, Length(Rel));
       HasU := False;
     end else begin
       P := AddBackslash(ModsRoot) + Rel;

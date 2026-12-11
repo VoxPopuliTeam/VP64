@@ -879,6 +879,20 @@ public:
 			const size_t used5 = strlen(out);
 			if(used5 < n)
 				snprintf(out + used5, n - used5, " route_work=%llu", (unsigned long long)m_animFeed.counters().routeWorkAgain);
+			// ticket 5461 F1: the kept work given after a create from the table (the start after a load, a resync)
+			const size_t used5b = strlen(out);
+			if(used5b < n)
+				snprintf(out + used5b, n - used5b, " work_restored=%llu", (unsigned long long)m_animFeed.counters().workRestored);
+			// ticket 5465 F2: the activate holds: opened / ops held / ended by the clip's end / no clip / the bound / by an event
+			const size_t used5c = strlen(out);
+			if(used5c < n)
+			{
+				const AnimCounters& a5465 = m_animFeed.counters();
+				snprintf(out + used5c, n - used5c, " activate=%llu/%llu/%llu/%llu/%llu/%llu", (unsigned long long)a5465.activateHolds,
+				         (unsigned long long)a5465.activateHeldOps, (unsigned long long)a5465.activateEnded,
+				         (unsigned long long)a5465.activateNoClip, (unsigned long long)a5465.activateBound,
+				         (unsigned long long)a5465.activateByEvent);
+			}
 			// ticket 5237: the figures' stops with the EXE's root (only while on: off, the line as before)
 			const size_t used6 = strlen(out);
 			if(m_core.walkStops() && m_opt.positionsExe && used6 < n)
@@ -1566,7 +1580,13 @@ void UnitsHost::startDatabase(const std::wstring& db, uint32_t gen)
 	m_unitTypes = l.units;   // ticket 0704
 	// issue 4456: the controller on this database (a new generation, a load: it starts again at the next drawn frame)
 	m_anim.reset();
-	m_animFeed = AnimFeed();
+	{
+		// ticket 5461 (civilian-work-pose.md 5): the load's setup (its kept work) was taken before this database was seen
+		// (live: setup drained at 44.94 s, this call at 45.04 s); the new feed keeps it. kLoadBegin still clears it.
+		std::map<int64_t, int32_t> kept = m_animFeed.takeWorkKept();
+		m_animFeed = AnimFeed();
+		m_animFeed.keepWorkFrom(std::move(kept));
+	}
 	m_animFeed.setPositionsExe(m_opt.positionsExe);   // issue 4755: the new feed takes the position source again
 	m_animFeed.setOrdersAfterWalk(m_opt.ordersAfterWalk);   // ticket 5065 (rule A)
 	m_animFeed.setFightAfterWalk(m_opt.fightAfterWalk);     // ticket 5066 (rule A; (a) holds combats only with a fight player)
