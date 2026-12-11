@@ -83,6 +83,15 @@ namespace UIDSystem {
 		return (rec && (*rec)==uid) ? rec->obj : NULL ;
 	}
 	
+	void markLuaSeen(uid_t uid) {
+		UID_RECORD* rec = const_cast<UID_RECORD*>(getRecordFromIndex((index_t)(uid&INDEX_BITMASK)));
+		if (!rec || rec->lua_seen || !((*rec)==uid)) return;
+		// A full barrier: syncReleaseUID reads the flag under the game core lock on another thread. A mark that loses
+		// the race with the release lands on a released record (its UID already fails validObject, so Lua cannot use
+		// it); one that lands after the record was taken again costs that object one extra raise.
+		InterlockedExchange(&rec->lua_seen, 1);
+	}
+
 	void UIDObjectBase::syncRegisterType(ttag_t* tag, const char* name)
 	{
 		DLLLOCK_BEGIN();
@@ -128,6 +137,7 @@ namespace UIDSystem {
 		record.setIndex(index);
 		record.setTypeTag(type_tag);
 		record.setSerial(++serial_number);
+		record.lua_seen = 0;
 		
 		DLLLOCK_END();
 	}
@@ -136,6 +146,7 @@ namespace UIDSystem {
 	{
 		if (!rec || !(*rec)) return;
 		if (page_table.deleted) {*rec = NULL; return;}
+		bool bLuaSeen = false; // VP64: read in the locked section below
 		
 		DLLLOCK_BEGIN();
 		
@@ -144,11 +155,17 @@ namespace UIDSystem {
 		index_t index = unused_chain_start_index;
 		unused_chain_start_index = record.index();
 		record.invalidate(index);
+		bLuaSeen = InterlockedExchange(&record.lua_seen, 0) != 0;
 		
 		DLLLOCK_END();
 		
 		// Static objects are destroyed after DllMain has cleared gDLL (the support positions of the tactical AI hold plots).
 		if (!gDLL) return;
+
+		// VP64: only a record whose UID reached Lua raises. The hook exists so that Lua in flight finishes before the
+		// object is freed; Lua can only reach an object through a pushed UID, and most records are never pushed (a Large
+		// game with 21 majors released about 7,000 records a turn, 99.5 % of them temporary CvDeal copies).
+		if (!bLuaSeen) return;
 		
 		ICvEngineScriptSystem1* pkScriptSystem = gDLL->GetScriptSystem();
 		if(pkScriptSystem)
@@ -485,6 +502,11 @@ namespace
 	{
 		if (s_iDeferredHookDepth <= 0 || GetCurrentThreadId() != s_uiDeferredHookThread)
 			return false;
+		// VP64: never queue #13776's sync. It must run before its object is freed (a queued one would run after); it
+		// carries no arguments and VP's own Lua has no listener for it, so running it at once shows no listener a
+		// half-built city.
+		if (strcmp(szName, "INVALIDATE_OBJECT_SYNC") == 0)
+			return false;
 		DeferredHook kHook;
 		kHook.strName = szName;
 		const unsigned int uiCount = args ? args->Count() : 0;
@@ -588,7 +610,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 587
+#line 609
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallHook(szName, args, value);
@@ -609,7 +631,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 603
+#line 625
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallTestAll(szName, args, value);
@@ -630,7 +652,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 619
+#line 641
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallTestAny(szName, args, value);
@@ -651,7 +673,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 635
+#line 657
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallAccumulator(szName, args, value);
@@ -672,7 +694,7 @@ void DeferredHookScope::Flush()
 		if(bHadLock)
 			VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
 #endif
-#line 651
+#line 673
 		if(bHadLock)
 			gDLL->ReleaseGameCoreLock();
 		bool bResult = pkScriptSystem->CallAccumulator(szName, args, value);

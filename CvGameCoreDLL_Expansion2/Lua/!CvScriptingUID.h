@@ -33,7 +33,7 @@ namespace UIDSystem {
 	template<class T> struct TYPES;
 
 	struct UID_RECORD {
-		UID_RECORD() : obj(NULL), uid(0) {}
+		UID_RECORD() : obj(NULL), lua_seen(0), uid(0) {}
 		bool operator==(const uid_t& uid_cmp) const { return uid_cmp==uid; }
 		
 		void setIndex(uid_t index) { (uid&=INDEX_BITMASK_INV)|=(index&INDEX_BITMASK); }
@@ -53,6 +53,10 @@ namespace UIDSystem {
 		void invalidate(index_t index) { uid = 0; setIndex(index); }
 		
 		void* obj;
+		// VP64: nonzero once this record's UID was handed to a Lua state (markLuaSeen). Only such a record raises
+		// INVALIDATE_OBJECT_SYNC when it is released: no Lua can hold a UID that was never pushed, and most records
+		// (temporary CvDeal copies above all) never are. Cleared when the record is taken and when it is released.
+		volatile long lua_seen;
 	private:
 		uid_t uid;
 	};
@@ -60,6 +64,9 @@ namespace UIDSystem {
 	bool isShutdown();
 	void* validObject(uid_t);
 	const UID_RECORD* getRecordFromIndex(index_t);
+	// VP64: marks the live record of this UID as handed to Lua (see UID_RECORD::lua_seen). Lock-free; a UID whose record
+	// was released or taken again meanwhile is ignored.
+	void markLuaSeen(uid_t);
 
 	struct UIDObjectBase {
 		void releaseScriptingUID() { syncReleaseUID(&uid_record_ptr); }
@@ -103,6 +110,7 @@ namespace UIDSystem {
 		bool matchesExternalTag(ttag_t tag) const { const UID_RECORD* rec = record(); return rec && (rec->typeTag()==tag); }
 		
 		index_t index() const { return uid&INDEX_BITMASK; }
+		uid_t raw() const { return uid; }
 		
 		UID(const UIDObjectBase* obj) : uid((!obj || !obj->uid_record_ptr || isShutdown()) ? 0 : obj->uid_record_ptr->raw()) {}
 		UID& operator=(const UIDObjectBase* obj) { uid = (!obj || !obj->uid_record_ptr || isShutdown()) ? 0 : obj->uid_record_ptr->raw(); return *this; }

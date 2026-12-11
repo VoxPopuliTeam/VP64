@@ -51,6 +51,7 @@ public:
 		const UIDSystem::UID uid(p);
 		const uid_index_t index = uid.index();
 		if( !index ) { lua_pushnil(L); return; }
+		UIDSystem::markLuaSeen(uid.raw()); // VP64: from now on its release raises INVALIDATE_OBJECT_SYNC
 		if( void* ud = luaVp_tryPushUIDObject(L,index) )
 		{
 			if( lua_objlen(L,-1) == sizeof(ScriptingUID) && LuaUID::isValidUD(ud) ) { return; }
