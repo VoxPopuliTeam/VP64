@@ -2697,6 +2697,9 @@ int CvLuaUnit::lGetSquadMovementPreview(lua_State* L)
     std::vector<CvPlot*> pPlotList;
     pkUnit->GetSquadMovementPreview(pPlotList, pkDestPlot);
 
+    // One return value per plot: Lua guarantees a C function only LUA_MINSTACK free slots
+    luaL_checkstack(L, (int)pPlotList.size() + LUA_MINSTACK, "GetSquadMovementPreview");
+
     int iReturnValues = 0;
 
 	for (std::vector<CvPlot*>::iterator it = pPlotList.begin(); it != pPlotList.end(); ++it)
