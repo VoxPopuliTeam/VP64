@@ -31,6 +31,7 @@
 #include "../CvGrandStrategyAI.h"
 #include "../CvEconomicAI.h"
 #include "../CvMilitaryAI.h"
+#include "../CvTextBound.h"
 #include "../CvCitySpecializationAI.h"
 #include "ICvDLLUserInterface.h"
 #include "CvDllInterfaces.h"
@@ -13063,7 +13064,9 @@ int CvLuaPlayer::lGetNotificationStr(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	int iIndex = lua_tointeger(L, 2);
 
-	lua_pushstring(L, pkPlayer->GetNotifications()->GetNotificationStr(iIndex));
+	CvString strText = pkPlayer->GetNotifications()->GetNotificationStr(iIndex);
+	BoundNotificationText(strText); // also a text in a save made before the bound (CvTextBound.h)
+	lua_pushstring(L, strText.c_str());
 	return 1;
 }
 //------------------------------------------------------------------------------
@@ -13072,7 +13075,9 @@ int CvLuaPlayer::lGetNotificationSummaryStr(lua_State* L)
 	CvPlayerAI* pkPlayer = GetInstance(L);
 	int iIndex = lua_tointeger(L, 2);
 
-	lua_pushstring(L, pkPlayer->GetNotifications()->GetNotificationSummary(iIndex));
+	CvString strText = pkPlayer->GetNotifications()->GetNotificationSummary(iIndex);
+	BoundNotificationText(strText); // also a text in a save made before the bound (CvTextBound.h)
+	lua_pushstring(L, strText.c_str());
 	return 1;
 }
 //------------------------------------------------------------------------------
