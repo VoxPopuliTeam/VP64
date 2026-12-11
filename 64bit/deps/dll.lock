@@ -1,0 +1,33 @@
+# The DLL fork commit the VP 5.4.8 builds of this repository take (one-off 9087, decision D286, 2026-11-27): read instead
+# of deps/dll.lock when C5_VP_RELEASE=5.4.8 (tools/x64-dll/vp_release.py; research/06-tooling-and-workflows/release-builds.md
+# section 8). Main's own pins (VP 5.5) stay in deps/dll.lock. Started at beta 4's x64 pin x64-0.1b 1b87dd185 (main's
+# deps/dll.lock at the beta 4 cut dc259f0b1, ticket 0551's pin batch 5 plus the 0.1b packages). Re-pinned 2026-11-27 by
+# the same one-off to x64-548-backport e11d5b9ef = 1b87dd185 + 7 upstream crash fixes of Release-5.5 picked with -x
+# (research/03-dll-engine-boundary/vp548-backports.md).
+# Re-pinned 2026-12-08 (ticket 5381, beta 8's VP 5.4.8 installer, D355 with D396; impl-5381d) to x64-548-beta8 23df95f36 =
+# f865de9de (the DLL commit of beta 7's 5.4.8 installer, x64-548-beta7c below its export commit 25a472c8f) + 8 upstream
+# crash fixes from the 5.5 pins of 0.1b7 -> beta 8 + the observer-team fix of upstream issue #13822 (MC #37173): the list
+# with every why-not is tools/release/evidence/5381/vp548/backports.tsv and vp548-backports.md section 12. Pushed as a
+# new branch on the MC's word (#37080, #37173), 2026-12-08 about 18:59 EST. Compile [L]: fast 0 errors, narrowing 794 / 0 new.
+# Replaced: x64-548-backport e11d5b9ef, Release-5.4.8-87-ge11d5b9ef, fingerprint v1 ef45a7cf...410c 479 files (9087's;
+# still here on 2026-12-08, although beta 7's 5.4.8 installer was built from f865de9de). Earlier: x64-0.1b 1b87dd185,
+# Release-5.4.8-80-g1b87dd185, fingerprint v1 996b97a5...412f 479 files.
+# Moved 2026-12-08 (ticket 5381 second run, impl-5381d) to 40f92d7b6 = 23df95f36 + one commit that gives the observer-team
+# fix's `#line` the number of this branch's CvTeam.cpp: the pick had kept VP 5.5's 3080, this file's next line is 2983
+# (every later __LINE__ in the file was 97 too high). Fast-forward pushed on the MC's word #37242, 2026-12-08 about 20:00 EST.
+# Compile [L]: fast 0 errors, narrowing 794 / baseline 809 / 0 new. Fingerprint (--git and --dir, equal).
+# (Replaced: 23df95f36, Release-5.4.8-107-g23df95f368, fingerprint v1 8c9e136e...7bc9 480 files.)
+# Moved 2026-12-11 (ticket 5480, hotfix 0.1b8h1 for VP 5.4.8, D410, MC #40090) to fd3c5c9c0 = 40f92d7b6 + the 5.4.8
+# fix branches' commits picked in order (authors kept, no cherry-pick line, committer the public handle): 5466
+# fab3b44fe 0235d7be7 (K72 fix A, fork #77), 5475 70ec23751 (K73), 5478 fd3c5c9c0 (upstream #13833, JohnsterID).
+# No 5477 on this line. Fork branch x64-548-0.1b8h1 (pushed). Fingerprint (--git).
+# (Replaced: 40f92d7b6, Release-5.4.8-108-g40f92d7b64, fingerprint v1 611f0907...6230 480 files, branch x64-548-beta8.)
+repository  = https://github.com/artemigkh/Community-Patch-DLL.git
+branch      = x64-548-0.1b8h1
+commit      = fd3c5c9c08bf5f3fd8ac43b314fa15f1b14fa642
+describe    = Release-5.4.8-112-gfd3c5c9c08
+base        = Release-5.4.8 (7307aefdf)
+fingerprint = v1 03431ca04c78883cf92681eceb68a71ea1684aa13fe96ce7af74b84873faba23 481 files
+source      = either: git -C <fork clone> worktree add --detach <dir> fd3c5c9c0
+              or:     git -C <fork clone> archive -o <tmp>\src.tar fd3c5c9c0  then  tar -x -f <tmp>\src.tar -C <dir>
+build       = C5_VP_RELEASE=5.4.8 python tools/x64-dll/build_all.py --src <dir> --out <out> [--config debug|release]
