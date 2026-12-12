@@ -5068,6 +5068,8 @@ bool CaseWalkHeadingHost()
 #include "test_scene_units_walkopen.inc" // ticket 5066: the walk home when the attacker's walk is open (walkopen_* cases)
 #include "test_scene_units_afterwalk.inc"   // ticket 5065: the hold behind an open walk (the afterwalk_* cases)
 #include "test_scene_units_routework.inc"   // ticket 5222: a worker on Route To keeps its work (the routework_* cases)
+#include "test_scene_units_restorework.inc" // ticket 5461 F1: a worker mid-build keeps its work over a load (restorework_*)
+#include "test_scene_units_activate.inc"    // ticket 5465 F2: the spread's activate plays before its reset (activate_*)
 #include "test_scene_units_moveend.inc"     // ticket 5165: a plain move whose arrive is dropped (the moveend_* cases)
 #include "test_scene_units_fogattack.inc"   // ticket 5129: an attack out of the fog (the fogattack_* cases)
 #include "test_scene_units_fightend.inc"    // ticket 5117: the fights' end lines, a queued fight, dead entries (fightend_*)
@@ -5500,6 +5502,11 @@ const Case kCases[] = {
     {"afterwalk_worker_host", CaseAfterWalkWorkerHost, true},   // ticket 5065: the worker runs, then digs (product path)
     {"routework_feed", CaseRouteWorkFeed, false},               // ticket 5222: the route's work again after each arrive
     {"routework_host", CaseRouteWorkHost, true},                // ticket 5222: the route worker digs after each walk
+    {"restorework_feed", CaseRestoreWorkFeed, false},           // ticket 5461 F1: the load's work given at the start, resync
+    {"restorework_host", CaseRestoreWorkHost, true},            // ticket 5461 F1: the worker digs from the first frame
+    {"restorework_host_live_order", CaseRestoreWorkHostLiveOrder, true},   // ticket 5461: setup before the database (live)
+    {"activate_feed", CaseActivateFeed, false},                 // ticket 5465 F2: the reset waits for the activate's clip
+    {"activate_host", CaseActivateHost, true},                  // ticket 5465 F2: the missionary's figure plays 1990
     // ticket 5165 (fork #34's update): a plain move's arrive dropped for a held unit with no facing still ends its run
     {"moveend_arrive_no_facing", CaseMoveEndArriveNoFacing, false},
     {"moveend_arrive_no_facing_off", CaseMoveEndArriveNoFacingOff, false},   // setMoveEndStands(false): main's rule

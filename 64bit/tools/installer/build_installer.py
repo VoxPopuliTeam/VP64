@@ -483,13 +483,15 @@ def own_fixes_shipped() -> bool:
     return bool(own_fixes_mod().SHIPPED)
 
 
-def vpfix_texts(vp_version: str, count: int, prs, own_whats):
+def vpfix_texts(vp_version: str, count: int, prs, own_whats, lua_only: bool = True):
     """Ticket 0917: the installer's words about the Vox Populi files it can replace, as Pascal string text (quotes
     doubled) for payload.iss: report, caption, text, memo_on (3 lines), memo_off (head), finished (head). Upstream's
     fixes alone (0638's build for 5.4.8) give 0638's words unchanged. Ticket 5113: the upstream part is named by
     vp_lua_fixes.fix_words ('fixes for three crashes and slow map generation'); 0638's words while only its three
-    crash fixes are in."""
+    crash fixes are in. Ticket 5476: lua_only False (a text file, VPUI_tips_en_us.xml, among the files) says 'files'
+    for 'Lua files'."""
     v = vp_version
+    kind = 'Lua ' if lua_only else ''
     vlf = vp_lua_fixes_mod()
     pr = f" (pull request{'s' if len(prs) != 1 else ''} {pr_words(prs)})" if prs else ''
     words = vlf.fix_words(prs) if prs else ''
@@ -506,7 +508,7 @@ def vpfix_texts(vp_version: str, count: int, prs, own_whats):
              'memo_off': f"Vox Populi's own {words}:",
              'finished': "Vox Populi's own crash fixes" if vlf.only_crash_fixes(prs) else "Vox Populi's own fixes"}
     else:
-        files = f"{count} Lua file{'s' if count != 1 else ''}"
+        files = f"{count} {kind}file{'s' if count != 1 else ''}"
         what = '; '.join(own_whats)
         up = ("crash fixes" if vlf.only_crash_fixes(prs) else words) if prs else ''
         short = ("The patch's own change" + ('s' if len(own_whats) > 1 else '') + " to Vox Populi's interface"
@@ -914,7 +916,8 @@ def build(a):
                          'crash_only': vlf.only_crash_fixes(fix_prs),
                          'authors': {p: a for p, a in vlf.PR_AUTHORS.items() if p in fix_prs},
                          'open': sorted(p for p in vlf.OPEN_PRS if p in fix_prs)}
-        fix_texts = vpfix_texts(vp_version, len(fix_files), fix_prs, [f['label'] for f in fix_own])
+        fix_texts = vpfix_texts(vp_version, len(fix_files), fix_prs, [f['label'] for f in fix_own],
+                                lua_only=all(f['path'].endswith('.lua') for f in fix_files))   # ticket 5476
     fork43 = works['m43'].build.get('x64_commit') if 'm43' in works else None
     source = source_of(a)    # D261 (ticket 0767): the public source the notice names; a release refuses without it
     notice_bytes = notices.notice(source=source,release_name=release, vp_version=vp_version,

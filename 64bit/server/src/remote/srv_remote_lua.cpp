@@ -24,7 +24,9 @@
 //     any other C closure with upvalues, a Lua function or a full userdata -> kLSRef (luaL_ref in that state's
 //     registry; the id carries the channel: ((channel + 1) << 24) | ref); an engine-value stub -> its kLERef;
 //   * a table nested deeper than kLuaMaxDepth, a cycle, a value over kLuaMaxBytes, a thread or a light userdata
-//     -> kLUnsupported (nil on arrival; logged once per kind, counted).
+//     -> kLUnsupported (nil on arrival; logged once per kind, counted). Ticket 5469: the results of kRt_LuaCall and
+//     kRt_LuaSweep are bounded by SrvLuaResult::kMaxResultBytes (32 MiB) instead, and a result table over that bound
+//     makes the reply a Lua error naming the function, never a nil (srv_lua_result.h; a LOUD line, counted).
 //   * issue 0314: upstream master's instance form (userdata of the registry's vpdllinternals types): a static (Game,
 //     Map) -> kLInstance(type, 1), a live instance the DLL's cache confirms -> kLInstance(type, object) (EncodeMaster);
 //     decoded back to the DLL's own userdata (DecodeMaster), found again by its identity on another channel's state.
@@ -35,6 +37,7 @@
 #include "srv_remote.h"
 #include "srv_lua_stale.h"	// ticket 0576
 #include "srv_lua_sweep.h"	// ticket 5242: kRt_LuaSweep
+#include "srv_lua_result.h"	// ticket 5469: the reply body of a call
 #include "srv_options.h"	// ticket 4804: [Performance] GameEventsOneCrossing
 #include "vp_ids.gen.h"
 #include "server_hooks.gen.h"
@@ -147,6 +150,8 @@ namespace
 	CRITICAL_SECTION s_csLog;
 	std::vector<std::string> s_errors;					// first 50 scratch Lua errors
 	std::map<std::string, long> s_unsupportedKinds;
+	volatile long s_lResultsRefused = 0;				// ticket 5469: results over SrvLuaResult::ResultBound()
+	std::map<std::string, long> s_refusedFuncs;			// ticket 5469: by callee name, under s_csLog
 	struct InitCs
 	{
 		InitCs() { InitializeCriticalSection(&s_csLog); }
@@ -1517,6 +1522,45 @@ namespace
 			memcpy(d, tmp.data(), tmp.size());
 	}
 
+	std::string StaleCalleeName(uint32_t fid, const char* szFallback);	// below (ticket 0576)
+
+	// Ticket 5469: the codec as the reply of a call needs it (srv_lua_result.h). fid: the callee's function id (0 for a
+	// server-side closure, kLSRef); its name is looked up only when a result is refused.
+	struct ResultEnc : SrvLuaResult::Encoder
+	{
+		LuaCtx* ctx;
+		uint32_t fid;
+		std::string name;
+		ResultEnc(LuaCtx* c, uint32_t f) : ctx(c), fid(f) {}
+		void Value(lua_State* L, int idx, vpipc::Writer& w)
+		{
+			Enc e;
+			e.ctx = ctx;
+			EncodeValue(L, idx, w, e, 0);
+		}
+		void Unsupported(vpipc::Writer& w, const char* szKind) { WriteUnsupported(w, szKind); }
+		std::string Name(const char* szCallee)
+		{
+			name = StaleCalleeName(fid, szCallee);
+			return name;
+		}
+	};
+
+	// Ticket 5469: a result over SrvLuaResult::ResultBound() was refused (the script got a Lua error naming it). One LOUD
+	// line per function and run (the error reports quote server.log's last LOUD line), every refusal counted.
+	void CountResultRefused(const char* szSite, const std::string& name, const SrvLuaResult::Refusal& r)
+	{
+		const long n = InterlockedIncrement(&s_lResultsRefused);
+		EnterCriticalSection(&s_csLog);
+		const bool bFirst = ++s_refusedFuncs[name] == 1;
+		LeaveCriticalSection(&s_csLog);
+		if(bFirst)
+			SrvLog("remote: LOUD: Lua result over the bound (ticket 5469): %s (%s) returned a table of %s%u bytes as "
+			       "result %d, over SrvLuaResult::kMaxResultBytes = %u; the script gets a Lua error instead of the value "
+			       "(refusal %ld of this run; later ones of this function are counted in server-report.txt only)",
+			       name.c_str(), szSite, r.overflowed ? "more than " : "", r.bytes, r.index, SrvLuaResult::ResultBound(), n);
+	}
+
 	// ---- decoding: pushes exactly one value ----
 	void PushInstance(lua_State* L, LuaCtx* ctx, const std::string& name, void* p)
 	{
@@ -2668,6 +2712,7 @@ namespace
 		vpipc::Writer* pRet;
 		LuaCtx* pCtx;
 		uint32_t uStat, uPhase, uBytesIn;
+		uint32_t uFid;	// ticket 5469: the callee's function id (for a refusal's name)
 		LARGE_INTEGER qLast;
 		void Reply(uint32_t, lua_State* S, int base, int rc)
 		{
@@ -2684,11 +2729,10 @@ namespace
 			}
 			else
 			{
-				const int nres = lua_gettop(S) - base;
-				w.u32(0);
-				w.u32((uint32_t)nres);
-				for(int i = 1; i <= nres; ++i)
-					EncodeTop(S, base + i, w, pCtx);
+				ResultEnc enc(pCtx, uFid);
+				SrvLuaResult::Refusal refusal;
+				if(!SrvLuaResult::Write(S, base + 1, lua_gettop(S) - base, w, enc, SrvLuaResult::ResultBound(), NULL, &refusal))
+					CountResultRefused("kRt_LuaSweep", enc.name, refusal);
 			}
 			pRet->bytes(w.data(), w.size());
 			LARGE_INTEGER q1;
@@ -2824,6 +2868,11 @@ void LuaReport(FILE* f)
 	EnterCriticalSection(&s_csLog);
 	fprintf(f, "Lua: %ld kRt_LuaCall, %ld scratch Lua errors, %ld values that could not cross, %ld bad references, "
 	           "%ld unknown scratch threads\n", s_lLuaCalls, s_lErrors, s_lUnsupported, s_lBadRefs, s_lUnknownThreads);
+	fprintf(f, "Lua: %ld results over the result bound of %u bytes (ticket 5469; the script got a Lua error), from %u "
+	           "functions", s_lResultsRefused, SrvLuaResult::ResultBound(), (unsigned)s_refusedFuncs.size());
+	for(std::map<std::string, long>::const_iterator it = s_refusedFuncs.begin(); it != s_refusedFuncs.end(); ++it)
+		fprintf(f, "%s %s x%ld", it == s_refusedFuncs.begin() ? ":" : ",", it->first.c_str(), it->second);
+	fprintf(f, "\n");
 	fprintf(f, "Lua: %ld kRt_LuaSweep (ticket 5242: one crossing for one function over the values of one argument), %ld "
 	           "calls of the DLL function in them, %ld answered nil for a stale argument\n", s_lLuaSweeps, s_lLuaSweepValues,
 	        s_lLuaSweepStale);
@@ -3301,11 +3350,11 @@ bool HandleLuaRt(uint32_t method, vpipc::Reader& args, vpipc::Writer& ret, vpipc
 		}
 		else
 		{
-			const int nres = lua_gettop(L) - top;
-			ret.u32(0);
-			ret.u32((uint32_t)nres);
-			for(int i = 1; i <= nres; ++i)
-				EncodeTop(L, top + i, ret, ctx);
+			// Ticket 5469: a result table over the result bound answers a named Lua error, never a nil.
+			ResultEnc enc(ctx, calleeFid);
+			SrvLuaResult::Refusal refusal;
+			if(!SrvLuaResult::Write(L, top + 1, lua_gettop(L) - top, ret, enc, SrvLuaResult::ResultBound(), NULL, &refusal))
+				CountResultRefused("kRt_LuaCall", enc.name, refusal);
 		}
 		lua_settop(L, top);
 		LARGE_INTEGER q1;
@@ -3387,6 +3436,7 @@ bool HandleLuaRt(uint32_t method, vpipc::Reader& args, vpipc::Writer& ret, vpipc
 		sink.pRet = &ret;
 		sink.pCtx = ctx;
 		sink.uStat = statId;
+		sink.uFid = calleeFid;
 		sink.uPhase = phase;
 		sink.uBytesIn = bytesIn / m;
 		sink.qLast = q0;

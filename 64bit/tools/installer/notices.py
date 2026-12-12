@@ -136,12 +136,18 @@ each one up first; removing the patch puts them back. They are Vox Populi's file
 GNU General Public License version 3, Vox Populi's License.rtf), taken unchanged from {src}
 {chr(10).join(rows)}
 """
+    # ticket 5476 (D411): an own change may be a text file (VPUI_tips_en_us.xml) and may change what the game shows (an
+    # option's default, a tooltip): then the notice says 'files' and no longer that the game shows and does as it was
+    own_files = [f for f in vp_fixes['files'] if f.get('own')]
+    own_kind = 'Lua ' if all(f['path'].endswith('.lua') for f in own_files) else ''
+    own_shows = any(((vp_fixes.get('own') or {}).get(f['own']) or {}).get('changes_game') for f in own_files)
+    own_same = '' if own_shows else ', which leaves what the game shows and does as it was'
     own_txt = '' if not own_rows else f"""
-Unless you untick the box for it, the installer replaces your copies of the following {len(own_rows)} Lua
-file{'s' if len(own_rows) != 1 else ''} of Vox Populi with a version changed by this patch, each only where your file is
+Unless you untick the box for it, the installer replaces your copies of the following
+{len(own_rows)} {own_kind}file{'s' if len(own_rows) != 1 else ''} of Vox Populi with a version changed by this patch, each only where your file is
 exactly Vox Populi {vp_version}'s, and backs each one up first; removing the patch puts them back. Each is Vox
 Populi's file (the Community Patch Project, GNU General Public License version 3, Vox Populi's License.rtf) with the
-change described, which leaves what the game shows and does as it was; the change is in this patch's source
+change described{own_same}; the change is in this patch's source
 (tools/installer/vp_own_fixes.py), under the same licence:
 {chr(10).join(own_rows)}
 """
@@ -181,8 +187,11 @@ def notice(*, release_name, vp_version, tools_commit, fork_commit, fork_commit_4
     source (D261): see source_text."""
     lua_txt, zlib_txt = licence_texts(deps_dir)
     fixes_txt = vp_fixes_text(vp_version, vp_fixes)
-    not_included = ('no file of Civilization V or of its EXE, and no file of Vox Populi other than the fixed Lua files '
-                    'named below' if vp_fixes else 'no file of Civilization V or of its EXE, and no file of Vox Populi')
+    # ticket 5476: 'fixed files' once a text file (VPUI_tips_en_us.xml) is among them
+    lua_only = not vp_fixes or all(f['path'].endswith('.lua') for f in vp_fixes['files'])
+    not_included = (f"no file of Civilization V or of its EXE, and no file of Vox Populi other than the fixed "
+                    f"{'Lua ' if lua_only else ''}files named below" if vp_fixes
+                    else 'no file of Civilization V or of its EXE, and no file of Vox Populi')
     mh = ''
     if shell_config in COMPOSITE_CONFIGS:
         mh =('\nMinHook (linked into shell_composite.dll, the compositor of this configuration):\n\n'

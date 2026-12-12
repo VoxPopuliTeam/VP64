@@ -34,6 +34,7 @@
 //     VPSHELL_MINIMAP_PROBE) not 0, the bridge's minimap listener and the hook that writes each
 //     MinimapTextureBroadcastEvent into the main section's VPShellMinimap block (shell_shared.h) for the composite's
 //     probe (shell/composite/minimap_copy.cpp); 0 (the product) installs nothing of it.
+#include "proxy_turnstatus.h"
 #include "proxy_rt_internal.h"
 #include "proxy_rt_logic.h"
 #include "proxy_report.h"
@@ -424,8 +425,27 @@ void RouteFrame()
 
 // The frame hook chain: ticket 0727's hook (and everything it chains) first, then a pending broadcast (probe or ticket
 // 5203), then route (a) (ticket 5203). Without either, one flag test.
+// Ticket 5455: the turn-status calls queued off the main thread (proxy_turnstatus.h), first in every frame; their
+// counters at most once a minute when they changed (a harness stop never reaches the shutdown line).
+void TurnStatusFrame()
+{
+	static DWORD lastLog = 0;
+	static uint32_t lastServed = 0;
+	const DWORD now = GetTickCount();
+	ProxyTurnStatus::Flush(now);
+	if (now - lastLog < 60000) return;
+	const ProxyTurnStatus::Stats st = ProxyTurnStatus::GetStats();
+	if (st.served == lastServed) return;
+	lastLog = now;
+	lastServed = st.served;
+	char line[400];
+	ProxyTurnStatus::FormatStats(line, sizeof(line));
+	ProxyRtInt::Log("%s", line);
+}
+
 void MinimapFrameHook()
 {
+	TurnStatusFrame();
 	ProxyMinimapFog::FrameHook();
 	if (!g_mmProbe && !g_mmServer) return;
 	if (g_mmPending && (++g_mmFrames % 60) == 0) MinimapTryWrite();

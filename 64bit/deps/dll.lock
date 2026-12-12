@@ -256,14 +256,26 @@
 # reports the pin difference (pgo.lock is for 077dc9808), which the release record names; retrain at the next pin move.
 # Evidence: tools/release/evidence/5381/vp548/acceptance.txt (beta 8 pin move).
 # (Replaced: 077dc9808, Release-5.5-137-g077dc98088, fingerprint 52454c3f...d635 506 files, branch x64-0.1b8-pins-h1.)
+# Re-pinned by ticket 5480, 2026-12-11 (hotfix 0.1b8h1 for VP 5.5.1, D410, MC #40090): x64 0364c5b38 = 22a12e2bc
+# (above) + the fix branches' commits picked in order with plain `git cherry-pick` (authors kept, no cherry-pick line,
+# committer the public handle, D329): 5466 a5e46625f 5ae197425 (K72 fix A: notification texts bounded below the 16 KB
+# label limit, fork #77), 5475 ca0287b6a (K73: luaL_checkstack before the per-plot Lua returns, the City Screen hover
+# crash), 5478 7f9718bf3 (upstream #13833, JohnsterID: no use of a unit after it is killed for lack of a valid plot),
+# 5477 0364c5b38 (fork #76: the worker advisor drops a build the plot no longer allows). The fix branches sit on the
+# 0.1b9 pin 623567bc1; its five open-list commits are NOT in this pin. Fork branch x64-0.1b8h1-pins (pushed, MC #40090).
+# The 43-civ build is this pin with the define (D146). Fingerprint (src_fingerprint.py --git <fork clone> --commit
+# 0364c5b38). deps/i0.lock moves with it (i0-0.1b8h1 5f113f9cb = f8326e6d8 + the same five). PGO: the profile lines below
+# stay those of 077dc9808 (beta 8's override carried: the take's descriptor key pgo_commit_override names 0364c5b38).
+# Evidence: server/evidence/5480/, research/06-tooling-and-workflows/release-builds.md (the 0.1b8h1 section).
+# (Replaced: 22a12e2bc, Release-5.5-138-g22a12e2bca, fingerprint 3482d52e...7ae3 506 files, branch x64-0.1b8-pins-h2.)
 repository  = https://github.com/artemigkh/Community-Patch-DLL.git
-branch      = x64-0.1b8-pins-h2
-commit      = 22a12e2bcae1d4839cc668ba287ef1f750a5a73e
-describe    = Release-5.5-138-g22a12e2bca
+branch      = x64-0.1b8h1-pins
+commit      = 0364c5b38b393797b3b1fdd755d4faf5e5b0fa1d
+describe    = Release-5.5-143-g0364c5b38b
 base        = Release-5.5 (b0bce8c2f)
-fingerprint = v1 3482d52e2d3b4a500f2c608dc535c5b91687ea5c0d2c14cd1b5880e1b64f7ae3 506 files
-source      = either: git -C <fork clone> worktree add --detach <dir> 22a12e2bc
-              or:     git -C <fork clone> archive -o <tmp>\src.tar 22a12e2bc  then  tar -x -f <tmp>\src.tar -C <dir>
+fingerprint = v1 a29bc75ba31849b11b3ecef9ed35c40f147a4732d235c756d408443fc6e3fa86 507 files
+source      = either: git -C <fork clone> worktree add --detach <dir> 0364c5b38
+              or:     git -C <fork clone> archive -o <tmp>\src.tar 0364c5b38  then  tar -x -f <tmp>\src.tar -C <dir>
 build       = python tools/x64-dll/build_all.py --src <dir> --out <out> [--config debug|release]
               (its steps are listed by name in <out>/build_all.json and in tools/x64-dll/README.md; not repeated here)
 # The PGO profile of the configuration release-pgo (ticket 0513, decision D184): a build input like the source.
