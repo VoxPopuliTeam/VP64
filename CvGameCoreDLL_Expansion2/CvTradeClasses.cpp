@@ -90,7 +90,7 @@ void CvGameTrade::DoTurn (void)
 int CvGameTrade::GetLongestPotentialTradeRoute(int iCityIndex, DomainTypes eDomain)
 {
 	//we have two sets of caches ...
-	const std::map<int, std::map<DomainTypes, int>>& longestRoutes = gDLL->IsGameCoreThread() ? m_aiLongestPotentialTradeRoute : m_aiLongestPotentialTradeRouteUi;
+	const std::map<int, std::map<DomainTypes, int>>& longestRoutes = CvGame::IsGameCoreUpdate() ? m_aiLongestPotentialTradeRoute : m_aiLongestPotentialTradeRouteUi;
 
 	std::map<int, std::map<DomainTypes, int>>::const_iterator cityIt = longestRoutes.find(iCityIndex);
 	if (cityIt == longestRoutes.end())
@@ -106,13 +106,13 @@ int CvGameTrade::GetLongestPotentialTradeRoute(int iCityIndex, DomainTypes eDoma
 void CvGameTrade::SetLongestPotentialTradeRoute(int iValue, int iCityIndex, DomainTypes eDomain)
 {
 	//we have two sets of caches ...
-	std::map<int, std::map<DomainTypes, int>>& longestRoutes = gDLL->IsGameCoreThread() ? m_aiLongestPotentialTradeRoute : m_aiLongestPotentialTradeRouteUi;
+	std::map<int, std::map<DomainTypes, int>>& longestRoutes = CvGame::IsGameCoreUpdate() ? m_aiLongestPotentialTradeRoute : m_aiLongestPotentialTradeRouteUi;
 	longestRoutes[iCityIndex].insert(std::make_pair(eDomain, iValue));
 }
 
 TradePathLookup& CvGameTrade::GetTradePathsCache(bool bWater)
 {
-	if (gDLL->IsGameCoreThread())
+	if (CvGame::IsGameCoreUpdate())
 	{
 		if (bWater)
 			return m_aPotentialTradePathsWater;
@@ -129,13 +129,13 @@ TradePathLookup& CvGameTrade::GetTradePathsCache(bool bWater)
 int CvGameTrade::GetTradePathsCacheUpdateCounter(PlayerTypes ePlayer)
 {
 	//we have two sets of caches ...
-	return gDLL->IsGameCoreThread() ? m_lastTradePathUpdate[ePlayer] : m_lastTradePathUpdateUi[ePlayer];
+	return CvGame::IsGameCoreUpdate() ? m_lastTradePathUpdate[ePlayer] : m_lastTradePathUpdateUi[ePlayer];
 }
 
 void CvGameTrade::SetTradePathsCacheUpdateCounter(PlayerTypes ePlayer, int iValue)
 {
 	//we have two sets of caches ...
-	if (gDLL->IsGameCoreThread())
+	if (CvGame::IsGameCoreUpdate())
 		m_lastTradePathUpdate[ePlayer] = iValue;
 	else
 		m_lastTradePathUpdateUi[ePlayer] = iValue;
@@ -4677,7 +4677,7 @@ const TradeConnection* CvPlayerTrade::GetTradeConnection(CvCity* pOriginCity, Cv
 
 CvPlayerTrade::SPlayerTradeStats& CvPlayerTrade::UpdateTradeStats()
 {
-	bool bGameCoreThread = gDLL->IsGameCoreThread();
+	bool bGameCoreThread = CvGame::IsGameCoreUpdate();
 	SPlayerTradeStats& stats = bGameCoreThread ? m_tradeStats : m_tradeStatsUi;
 	if (stats.iTurnSliceBuilt == GC.getGame().getTurnSlice())
 		return stats;
