@@ -107,7 +107,7 @@ void CvGameTrade::SetLongestPotentialTradeRoute(int iValue, int iCityIndex, Doma
 {
 	//we have two sets of caches ...
 	std::map<int, std::map<DomainTypes, int>>& longestRoutes = CvGame::IsGameCoreUpdate() ? m_aiLongestPotentialTradeRoute : m_aiLongestPotentialTradeRouteUi;
-	longestRoutes[iCityIndex].insert(std::make_pair(eDomain, iValue));
+	longestRoutes[iCityIndex][eDomain] = iValue;
 }
 
 TradePathLookup& CvGameTrade::GetTradePathsCache(bool bWater)
