@@ -6832,6 +6832,7 @@ void CvCityBuildings::ChangeGreatWorksTourismModifier(int iChange)
 	{
 		m_iGreatWorksTourismModifier = (m_iGreatWorksTourismModifier + iChange);
 		ASSERT(m_iGreatWorksTourismModifier >= 0);
+		m_pCity->ResetGreatWorkYieldCache();
 	}
 }
 
