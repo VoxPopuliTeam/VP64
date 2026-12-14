@@ -2693,14 +2693,15 @@ void CvUnit::kill(bool bDelay, PlayerTypes ePlayer /*= NO_PLAYER*/)
 			for (int i = 0; i < RING_PLOTS[GetBlockadeRange()]; i++)
 			{
 				CvPlot* pNeighbor = iterateRingPlots(pPlot, i);
-				if (pNeighbor && pNeighbor->getLandmass()==pPlot->getLandmass() && pNeighbor->getOwner() != NO_PLAYER && pNeighbor->isBlockaded(pNeighbor->getOwner()))
-					affectedCities.push_back( pPlot->getEffectiveOwningCity() );
+				CvCity* pAffectedCity = pNeighbor ? pNeighbor->getEffectiveOwningCity() : NULL;
+				if (pAffectedCity && pAffectedCity->GetCityCitizens()->IsBlockaded(pNeighbor) && std::find(affectedCities.begin(), affectedCities.end(), pAffectedCity) == affectedCities.end())
+					affectedCities.push_back(pAffectedCity);
 			}
 
 			for (vector<CvCity*>::iterator it = affectedCities.begin(); it != affectedCities.end(); ++it)
 			{
 				//we assume blockades are lifted ... so find better plot assignments
-				if ((*it) && (*it)->GetCityCitizens()->DoVerifyWorkingPlots())
+				if ((*it)->GetCityCitizens()->DoVerifyWorkingPlots())
 					(*it)->GetCityCitizens()->OptimizeWorkedPlots(false);
 			}
 		}
