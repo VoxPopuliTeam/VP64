@@ -13,6 +13,11 @@
 #include "CvDiplomacyAI.h"
 #include "CvMilitaryAI.h"
 #include "CvMinorCivAI.h"
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7bC.h): G17, a danger rebuild ends the open mission shortlist
+#include "VP64MtAiC7bC.h"
+#endif
+#line 16
 
 // must be included after all other headers
 #include "LintFree.h"
@@ -130,6 +135,10 @@ bool CvDangerPlots::UpdateDangerSingleUnit(const CvUnit* pLoopUnit, bool bIgnore
 /// Updates the danger plots values to reflect threats across the map
 void CvDangerPlots::UpdateDanger()
 {
+#if defined(VP64_MT_AI_C7B)
+	VP64MtAiC7bC::ShortlistInterrupt(); // C7b G17 (VP64MtAiC7bC.h): an open mission shortlist keeps nothing more
+#endif
+#line 133
 	//we call this function in three situations
 	// * save game loaded (need to reconstruct m_DangerPlots). do not change m_knownUnits / m_vanishedUnits --> called from ui thread!
 	// * new turn (enemy units moved). update both both m_knownUnits / m_vanishedUnits

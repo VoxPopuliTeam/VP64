@@ -37,6 +37,11 @@
 #include "CvEnumMap.h"
 
 #include "CvDistanceMap.h"
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7bC.h): G17, the mission shortlist
+#include "VP64MtAiC7bC.h"
+#endif
+#line 40
 
 // Include this after all other headers.
 #include "LintFree.h"
@@ -1461,6 +1466,12 @@ static CvPlot* FindBestReachableMissionPlot(CvUnit* pUnit, const std::vector<CvP
 	CvPlot* pBestPlot = NULL;
 	int iBestTurns = INT_MAX;
 
+#if defined(VP64_MT_AI_C7B)
+	// C7b G17 (VP64MtAiC7bC.h): with [Performance] AiMissionShortlist in single player, the searches below share their
+	// path node fills (each plot's fill is computed once for the unit)
+	VP64MtAiC7bC::Shortlist kVP64Shortlist(pUnit, (int)iNumChecks);
+#endif
+#line 1464
 	// Try the closest candidates using exact pathfinding.
 	for (size_t iI = 0; iI < iNumChecks; iI++)
 	{
@@ -1478,6 +1489,10 @@ static CvPlot* FindBestReachableMissionPlot(CvUnit* pUnit, const std::vector<CvP
 			pBestPlot = pPlot;
 		}
 	}
+#if defined(VP64_MT_AI_C7B)
+	kVP64Shortlist.Close(); // C7b G17: the shortlist ends with the exact searches
+#endif
+#line 1481
 
 	if (pBestPlot)
 	{

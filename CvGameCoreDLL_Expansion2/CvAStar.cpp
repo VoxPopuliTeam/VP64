@@ -25,6 +25,11 @@
 #include "cvStopWatch.h"
 #include "CvUnitMovement.h"
 #include <numeric>
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7bC.h): G17 mission shortlist and empty-plot early out, G20 city connections
+#include "VP64MtAiC7bC.h"
+#endif
+#line 28
 #include "LintFree.h"
 #if defined(VP64_SPEED_TRADE)
 // the trade package (ticket 4808): see VP64SpeedTrade.inl, included at the end of this file
@@ -1679,6 +1684,11 @@ void UnitPathInitialize(const SPathFinderUserData& data, CvAStar* finder)
 	}
 #endif
 #line 1079
+#if defined(VP64_MT_AI_C7B)
+	// C7b G17 (VP64MtAiC7bC.h): a search of an open mission shortlist is bound to it, any other search ends it
+	VP64MtAiC7bC::ShortlistBegin(finder, pUnit);
+#endif
+#line 1079
 }
 
 //	--------------------------------------------------------------------------------
@@ -1698,6 +1708,14 @@ void UpdateNodeCacheData(CvAStarNode* node, const CvUnit* pUnit, const CvAStar* 
 	CvPathNodeCacheData& kToNodeCacheData = node->m_kCostCacheData;
 	if (kToNodeCacheData.iGenerationID==finder->GetCurrentGenerationID())
 		return;
+#if defined(VP64_MT_AI_C7B)
+	// C7b G17 (VP64MtAiC7bC.h): in a search of an open mission shortlist, a plot an earlier search of it filled gets that
+	// fill back (nothing the fill reads can have changed in between); otherwise the fill below runs and is kept
+	VP64MtAiC7bC::Shortlist* pVP64Shortlist = VP64MtAiC7bC::ShortlistBound(finder);
+	if (pVP64Shortlist && pVP64Shortlist->Restore(node, finder->GetCurrentGenerationID()))
+		return;
+#endif
+#line 1098
 
 	//a new search may have a different unit, so forget the end turn danger
 	kToNodeCacheData.bEndTurnDangerKnown = false;
@@ -1747,6 +1765,21 @@ void UpdateNodeCacheData(CvAStarNode* node, const CvUnit* pUnit, const CvAStar* 
 			bPlotOccupancyOverride = ( std::find(ignorePlots.begin(),ignorePlots.end(),pPlot->GetPlotIndex()) != ignorePlots.end());
 		}
 
+#if defined(VP64_MT_AI_C7B)
+		// C7b G17 (VP64MtAiC7bC.h): on a plot with no unit the three queries are false and the stacking test is the
+		// plot's limit alone (EmptyPlotFill sets it); otherwise stock's queries
+		if (!VP64MtAiC7bC::EmptyPlotFill(pPlot, pUnit, bPlotOccupancyOverride, kToNodeCacheData))
+		{
+			if (!bPlotOccupancyOverride)
+			{
+				kToNodeCacheData.bIsVisibleEnemyUnit = pPlot->isVisibleEnemyUnit(pUnit);
+				kToNodeCacheData.bIsVisibleEnemyCombatUnit = pPlot->isVisibleEnemyDefender(pUnit);
+			}
+			kToNodeCacheData.bIsVisibleNeutralCombatUnit = pPlot->isNeutralUnit(pUnit->getOwner(), true, true);
+			kToNodeCacheData.bUnitStackingLimitReached = !pUnit->CanStackUnitAtPlot(pPlot);
+		}
+#else
+#line 1147
 		if (!bPlotOccupancyOverride)
 		{
 			kToNodeCacheData.bIsVisibleEnemyUnit = pPlot->isVisibleEnemyUnit(pUnit);
@@ -1755,6 +1788,8 @@ void UpdateNodeCacheData(CvAStarNode* node, const CvUnit* pUnit, const CvAStar* 
 
 		kToNodeCacheData.bIsVisibleNeutralCombatUnit = pPlot->isNeutralUnit(pUnit->getOwner(), true, true);
 		kToNodeCacheData.bUnitStackingLimitReached = !pUnit->CanStackUnitAtPlot(pPlot);
+#endif
+#line 1155
 	}
 
 
@@ -1830,6 +1865,12 @@ void UpdateNodeCacheData(CvAStarNode* node, const CvUnit* pUnit, const CvAStar* 
 
 	//done!
 	kToNodeCacheData.iGenerationID = finder->GetCurrentGenerationID();
+#if defined(VP64_MT_AI_C7B)
+	// C7b G17 (VP64MtAiC7bC.h): the open mission shortlist keeps this fill for its later searches
+	if (pVP64Shortlist)
+		pVP64Shortlist->Record(node);
+#endif
+#line 1208
 }
 
 //	--------------------------------------------------------------------------------
@@ -6164,5 +6205,10 @@ bool VP64OpenList::SpoilEveryCheck::SpoilPop()
 {
 	return VP64_OL_SPOIL("OL.pop");
 }
+#endif
+#line 4692
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port: G17 mission shortlist and empty-plot early out, G20 city connections
+#include "VP64MtAiC7bC.inl"
 #endif
 #line 4692
