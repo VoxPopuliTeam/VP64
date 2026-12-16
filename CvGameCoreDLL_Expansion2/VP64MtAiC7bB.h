@@ -42,7 +42,8 @@
 //     canConstruct); for a unit the count vector the two-argument overload builds is never read.
 // Verify (VP64_MT_AI_C7B_VERIFY = 1, tests only): every site computes stock's answer, uses it, and counts compared and
 // mismatches (G14: a skipped plot that stock scores into the list or reads with another value; G15: an unlisted class
-// whose count is below its need, a city the probe would leave that holds the work, a purchase answer that differs).
+// whose count is below its need, a city the probe would leave that holds the work). The purchase site runs stock only
+// in verify mode: a second IsCanPurchase would raise the CityCanTrain Lua hook twice and so change the game.
 #pragma once
 #if defined(VP64_MT_AI_C7B)
 

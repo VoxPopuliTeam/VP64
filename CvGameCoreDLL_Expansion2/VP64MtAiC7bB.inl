@@ -98,15 +98,10 @@ namespace VP64MtAiC7bB
 
 		// no building is asked about, so IsCanPurchase never reads the counts: an empty list stands in for them
 		static const std::vector<int> s_vNoCounts;
+		// verify mode: stock only. A second IsCanPurchase would raise the CityCanTrain Lua hook (CvCity::canTrain) twice, so
+		// a comparison would itself change the game; the proof is structural (the counts are read only for a building).
 		if (VP64MtAiC7b::Verify())
-		{
-			const bool bStock = pCity->IsCanPurchase(true, true, eUnit, NO_BUILDING, NO_PROJECT, eYield);
-			const bool bShort = pCity->IsCanPurchase(s_vNoCounts, true, true, eUnit, NO_BUILDING, NO_PROJECT, eYield);
-			VP64MtAiC7b::Count(VP64MtAiC7b::SITE_BUILDING_PURCHASE, VP64MtAiC7b::STAT_COMPARED);
-			if (bStock != bShort)
-				VP64MtAiC7b::Count(VP64MtAiC7b::SITE_BUILDING_PURCHASE, VP64MtAiC7b::STAT_MISMATCHES);
-			return bStock;
-		}
+			return pCity->IsCanPurchase(true, true, eUnit, NO_BUILDING, NO_PROJECT, eYield);
 		VP64MtAiC7b::Count(VP64MtAiC7b::SITE_BUILDING_PURCHASE, VP64MtAiC7b::STAT_TAKEN);
 		return pCity->IsCanPurchase(s_vNoCounts, true, true, eUnit, NO_BUILDING, NO_PROJECT, eYield);
 	}
