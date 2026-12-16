@@ -622,6 +622,11 @@ public:
 	int GetResourceCultureChange(int i) const;
 	int GetResourceFaithChange(int i) const;
 	int GetPrereqNumOfBuildingClass(int i) const;
+#if defined(VP64_MT_AI_C7B)
+	// C7b (VP64MtAiC7bB.h): G15, the classes this building's prerequisite counts name, derived on first use
+	VP64MtAiC7bB::PrereqClasses& VP64PrereqClasses() const { return m_kVP64PrereqClasses; }
+#endif
+#line 620
 	int GetFlavorValue(int i) const;
 	uint GetLocalResourceAndSize() const;
 	int GetLocalResourceAnd(uint ui) const;
@@ -1178,6 +1183,10 @@ private:
 	CvThemingBonusInfo* m_paThemingBonusInfo;
 	int m_iNumThemingBonuses;
 	vector<UnitTypes> m_vUnitTypesUnlocked; //not serialized
+#if defined(VP64_MT_AI_C7B)
+	mutable VP64MtAiC7bB::PrereqClasses m_kVP64PrereqClasses; // C7b G15: derived from the loaded data, not serialized
+#endif
+#line 1176
 };
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -1289,6 +1298,11 @@ public:
 	void SetBuildingGreatWork(BuildingClassTypes eBuildingClass, int iSlot, int iGreatWorkIndex);
 	bool IsHoldingGreatWork(BuildingClassTypes eBuildingClass) const;
 	int GetNumGreatWorksInBuilding(BuildingClassTypes eBuildingClass) const;
+#if defined(VP64_MT_AI_C7B)
+	// C7b (VP64MtAiC7bB.h): G15, false when no stored great-work slot of this city holds iGreatWorkIndex (>= 0)
+	bool VP64MayHoldGreatWork(int iGreatWorkIndex) const;
+#endif
+#line 1287
   
 	bool HasAnyAvailableGreatWorkSlot() const;
 	bool HasAvailableGreatWorkSlot(GreatWorkSlotType eSlotType) const;

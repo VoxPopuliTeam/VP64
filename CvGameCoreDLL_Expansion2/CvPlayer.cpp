@@ -14851,8 +14851,21 @@ bool CvPlayer::canConstruct(BuildingTypes eBuilding, const std::vector<int>& vPr
 		const CvCivilizationInfo& civilizationInfo = getCivilizationInfo();
 		int numBuildingClassInfos = GC.getNumBuildingClassInfos();
 
+#if defined(VP64_MT_AI_C7B)
+		// C7b (VP64MtAiC7bB.h): G15, only the classes this building's prerequisite counts name (the body does nothing
+		// for another class while every class count is >= 0); in verify mode every class, the others checked
+		const bool bVP64Prereq = VP64MtAiC7b::On(VP64MtAiC7b::SITE_BUILDING_PREREQ);
+		VP64MtAiC7bB::ClassWalk kVP64Walk0(bVP64Prereq, pBuildingInfo, numBuildingClassInfos, m_paiBuildingClassCount, numBuildingClassInfos);
+		for (int iVP64Pos = 0; kVP64Walk0.Next(iVP64Pos, iI); iVP64Pos++)
+		{
+			if (kVP64Walk0.Unlisted())
+				kVP64Walk0.Check(getBuildingClassCount((BuildingClassTypes)iI) < getBuildingClassPrereqBuilding(eBuilding, (BuildingClassTypes)iI, 0));
+#else
+#line 14854
 		for(iI = 0; iI < numBuildingClassInfos; iI++)
 		{
+#endif
+#line 14856
 			CvBuildingClassInfo* pkBuildingClassInfo = GC.getBuildingClassInfo((BuildingClassTypes)iI);
 			if(!pkBuildingClassInfo)
 			{
@@ -15073,8 +15086,23 @@ bool CvPlayer::canConstruct(BuildingTypes eBuilding, const std::vector<int>& vPr
 
 		BuildingTypes ePrereqBuilding;
 		int iNumNeeded = 0;
+#if defined(VP64_MT_AI_C7B)
+		// C7b (VP64MtAiC7bB.h): G15, as above; the counts the body compares with are vPreExistingBuildings
+		VP64MtAiC7bB::ClassWalk kVP64Walk1(bVP64Prereq, pBuildingInfo, numBuildingClassInfos, vPreExistingBuildings, GC.getNumBuildingInfos());
+		for (int iVP64Pos = 0; kVP64Walk1.Next(iVP64Pos, iI); iVP64Pos++)
+		{
+			if (kVP64Walk1.Unlisted())
+			{
+				const BuildingTypes eVP64Prereq = (BuildingTypes)civilizationInfo.getCivilizationBuildings(iI);
+				if (eVP64Prereq != NO_BUILDING && GC.getBuildingInfo(eVP64Prereq))
+					kVP64Walk1.Check(vPreExistingBuildings[eVP64Prereq] < getBuildingClassPrereqBuilding(eBuilding, (BuildingClassTypes)iI, bContinue));
+			}
+#else
+#line 15076
 		for(iI = 0; iI < numBuildingClassInfos; iI++)
 		{
+#endif
+#line 15078
 			iNumNeeded = getBuildingClassPrereqBuilding(eBuilding, ((BuildingClassTypes)iI), bContinue);
 			//int iNumHave = getBuildingClassCount((BuildingClassTypes)iI);
 			ePrereqBuilding = (BuildingTypes) civilizationInfo.getCivilizationBuildings(iI);

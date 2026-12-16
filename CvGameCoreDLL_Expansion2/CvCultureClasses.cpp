@@ -395,6 +395,12 @@ PlayerTypes CvGameCulture::GetGreatWorkController(int iIndex) const
 	//     for each slot
 	//       check to see if it holds this work
 
+#if defined(VP64_MT_AI_C7B)
+	// C7b (VP64MtAiC7bB.h): G15, a city none of whose stored great-work slots holds the work is left after class 0
+	// (whose look-up runs the city's lazy class map refresh, as in stock)
+	const bool bVP64Probe = iIndex >= 0 && VP64MtAiC7b::On(VP64MtAiC7b::SITE_BUILDING_GREAT_WORK);
+#endif
+#line 398
 	for (uint uiPlayer = 0; uiPlayer < MAX_MAJOR_CIVS; uiPlayer++)
 	{
 		PlayerTypes ePlayer = (PlayerTypes)uiPlayer;
@@ -402,8 +408,25 @@ PlayerTypes CvGameCulture::GetGreatWorkController(int iIndex) const
 		int iCityLoop = 0;
 		for (CvCity* pCity = GET_PLAYER(ePlayer).firstCity(&iCityLoop); pCity != NULL; pCity = GET_PLAYER(ePlayer).nextCity(&iCityLoop))
 		{
+#if defined(VP64_MT_AI_C7B)
+			bool bVP64Absent = false; // verify mode: the probe would have left this city
+#endif
+#line 405
 			for (int iBuildingClassLoop = 0; iBuildingClassLoop < GC.getNumBuildingClassInfos(); iBuildingClassLoop++)
 			{
+#if defined(VP64_MT_AI_C7B)
+				if (bVP64Probe && iBuildingClassLoop == 1 && !pCity->GetCityBuildings()->VP64MayHoldGreatWork(iIndex))
+				{
+					if (!VP64MtAiC7b::Verify())
+					{
+						VP64MtAiC7b::Count(VP64MtAiC7b::SITE_BUILDING_GREAT_WORK, VP64MtAiC7b::STAT_TAKEN);
+						break;
+					}
+					bVP64Absent = true;
+					VP64MtAiC7b::Count(VP64MtAiC7b::SITE_BUILDING_GREAT_WORK, VP64MtAiC7b::STAT_COMPARED);
+				}
+#endif
+#line 407
 				const BuildingClassTypes eBuildingClass = static_cast<BuildingClassTypes>(iBuildingClassLoop);
 				BuildingTypes eBuilding = pCity->GetBuildingTypeFromClass(eBuildingClass);
 				if (eBuilding == NO_BUILDING)
@@ -421,6 +444,11 @@ PlayerTypes CvGameCulture::GetGreatWorkController(int iIndex) const
 						int iGreatWorkIndex = pCity->GetCityBuildings()->GetBuildingGreatWork(eBuildingClass, iI);
 						if (iGreatWorkIndex == iIndex)
 						{
+#if defined(VP64_MT_AI_C7B)
+							if (bVP64Absent)
+								VP64MtAiC7b::Count(VP64MtAiC7b::SITE_BUILDING_GREAT_WORK, VP64MtAiC7b::STAT_MISMATCHES);
+#endif
+#line 424
 							return ePlayer;
 					}
 				}

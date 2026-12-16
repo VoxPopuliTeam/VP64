@@ -1267,7 +1267,14 @@ CvCityBuildable CvCityStrategyAI::ChooseHurry(bool bUnitOnly, bool bFaithPurchas
 			if (!bOoS)
 			{
 				// Make sure this unit can be built now
+#if defined(VP64_MT_AI_C7B)
+				// C7b (VP64MtAiC7bB.h): G15, without counting the player's buildings first (a unit's purchase never reads them)
+				if (VP64MtAiC7bB::CanPurchaseUnit(m_pCity, (UnitTypes)iUnitLoop, ePurchaseYield))
+#else
+#line 1270
 				if (m_pCity->IsCanPurchase(true, true, (UnitTypes)iUnitLoop, NO_BUILDING, NO_PROJECT, ePurchaseYield))
+#endif
+#line 1271
 				{
 					buildable.m_eBuildableType = CITY_BUILDABLE_UNIT;
 					buildable.m_iIndex = iUnitLoop;

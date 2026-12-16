@@ -579,6 +579,10 @@ CvBuildingEntry::~CvBuildingEntry(void)
 /// Read from XML file
 bool CvBuildingEntry::CacheResults(Database::Results& kResults, CvDatabaseUtility& kUtility)
 {
+#if defined(VP64_MT_AI_C7B)
+	m_kVP64PrereqClasses.Reset(); // C7b G15: derived again from the data loaded now
+#endif
+#line 582
 	if(!CvBaseInfo::CacheResults(kResults, kUtility))
 		return false;
 
@@ -7325,3 +7329,8 @@ void BuildingArrayHelpers::Write(FDataStream& kStream, int* paiBuildingArray, in
 		}
 	}
 }
+#if defined(VP64_MT_AI_C7B)
+// C7b (ticket 5639, VP64MtAiC7bB.h): G14 and G15
+#include "VP64MtAiC7bB.inl"
+#endif
+#line 7328
