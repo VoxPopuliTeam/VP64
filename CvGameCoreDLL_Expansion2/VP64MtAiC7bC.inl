@@ -236,4 +236,233 @@ namespace VP64MtAiC7bC
 		VP64MtAiC7b::Count(VP64MtAiC7b::SITE_MISSION_EXTRA, VP64MtAiC7b::STAT_TAKEN);
 		return true;
 	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// G20: the city connection flood
+
+	// the step finder's searches open now (FindPathWithCurrentConfiguration, on any thread)
+	static volatile LONG s_iStepDepth = 0;
+
+	StepDepth::StepDepth(const CvAStar* pFinder) : m_bStep(pFinder == static_cast<const CvAStar*>(&GC.GetStepFinder()))
+	{
+		if (m_bStep)
+			InterlockedIncrement(&s_iStepDepth);
+	}
+
+	StepDepth::~StepDepth()
+	{
+		if (m_bStep)
+			InterlockedDecrement(&s_iStepDepth);
+	}
+
+	static bool SamePlots(const ReachablePlots& a, const ReachablePlots& b)
+	{
+		if (a.size() != b.size())
+			return false;
+		ReachablePlots::const_iterator itB = b.begin();
+		for (ReachablePlots::const_iterator itA = a.begin(); itA != a.end(); ++itA, ++itB)
+			if (itA->iPlotIndex != itB->iPlotIndex || itA->iPathLength != itB->iPathLength || itA->iMovesLeft != itB->iMovesLeft ||
+				itA->iNormalizedDistanceRaw != itB->iNormalizedDistanceRaw)
+				return false;
+		return true;
+	}
+
+	ReachablePlots DirectPlots(int iX, int iY, const SPathFinderUserData& data)
+	{
+		CvStepFinder& kFinder = GC.GetStepFinder();
+		if (!VP64MtAiC7b::On(VP64MtAiC7b::SITE_DIRECT_CONNECTIONS))
+			return kFinder.GetPlotsInReach(iX, iY, data);
+		const bool bVerify = VP64MtAiC7b::Verify();
+		ReachablePlots kFlood;
+		if (!kFinder.VP64DirectFlood(iX, iY, data, bVerify, kFlood))
+			return kFinder.GetPlotsInReach(iX, iY, data);
+		if (!bVerify)
+		{
+			VP64MtAiC7b::Count(VP64MtAiC7b::SITE_DIRECT_CONNECTIONS, VP64MtAiC7b::STAT_TAKEN);
+			return kFlood;
+		}
+		// verify mode: the flood left the finder as it was (but for the configuration, which stock's call sets again)
+		ReachablePlots kStock = kFinder.GetPlotsInReach(iX, iY, data);
+		VP64MtAiC7b::Count(VP64MtAiC7b::SITE_DIRECT_CONNECTIONS, VP64MtAiC7b::STAT_COMPARED);
+		if (!SamePlots(kFlood, kStock))
+			VP64MtAiC7b::Count(VP64MtAiC7b::SITE_DIRECT_CONNECTIONS, VP64MtAiC7b::STAT_MISMATCHES);
+		return kStock;
+	}
+}
+
+// G20: the breadth-first flood of a city connection search, the plots in the order of stock's closed list. False when the
+// search does not qualify; then nothing has changed but the configuration (Configure), which stock's call sets again.
+bool CvStepFinder::VP64DirectFlood(int iX, int iY, const SPathFinderUserData& data, bool bVerify, ReachablePlots& kOut)
+{
+	kOut.clear();
+	const bool bWater = data.ePath == PT_CITY_CONNECTION_WATER && data.eRoute == NO_ROUTE;
+	const bool bRoad = data.ePath == PT_CITY_CONNECTION_LAND && data.eRoute == ROUTE_ROAD;
+	const bool bRail = data.ePath == PT_CITY_CONNECTION_LAND && data.eRoute == ROUTE_RAILROAD;
+	// UpdateRouteInfo's searches only: no flags, no unit, no turn, distance or move limit
+	if (!(bWater || bRoad || bRail) || !data.bUseRivers || data.iFlags != 0 || data.ePlayer == NO_PLAYER || data.iUnitID != 0 ||
+		data.eEnemy != NO_PLAYER || data.eBuild != NO_BUILD || data.eRoutePurpose != NO_ROUTE_PURPOSE ||
+		!data.plotsToIgnoreForZOC.empty() || data.iMaxTurns != INT_MAX || data.iMaxNormalizedDistance != INT_MAX ||
+		data.iMinMovesLeft != 0 || data.iStartMoves != 0)
+		return false;
+
+	// as stock's GetPlotsInReach: the game core lock for the whole search
+	struct Lock
+	{
+		const bool bTaken;
+		Lock() : bTaken(!gDLL->HasGameCoreLock()) { if (bTaken) gDLL->GetGameCoreLock(); }
+		~Lock() { if (bTaken) gDLL->ReleaseGameCoreLock(); }
+	} kLock;
+
+	// a step finder search is open (this is a lazy city connection update inside its callbacks): stock's search runs, as
+	// it changes the open search's nodes
+	if (VP64MtAiC7bC::s_iStepDepth != 0)
+		return false;
+	CvMap& kMap = GC.getMap();
+	if (MOD_CORE_DEBUGGING || this != &GC.GetStepFinder() || giKnownCostWeight != 1 || !IsInitialized(iX, iY, -1, -1) ||
+		!isValid(iX, iY) || m_iColumns != kMap.getGridWidth() || m_iRows != kMap.getGridHeight())
+		return false;
+	// stock's first step (GetPlotsInReach)
+	if (!Configure(data))
+		return false;
+	// no cost function (each step costs PATH_BASE_COST), no destination test, no hooks around the search, the validity
+	// function of the path type, the river edges of a road search
+	if (udCost != NULL || udDestValid != NULL || udInitializeFunc != NULL || udUninitializeFunc != NULL ||
+		udValid != (bWater ? CityConnectionWaterValid : CityConnectionLandValid) ||
+		udGetExtraChildrenFunc != (bWater ? NULL : CityConnectionLandGetExtraChildren) || m_iBasicPlotCost != PATH_BASE_COST)
+		return false;
+
+	const int iOrigin = kMap.plotNum(iX, iY);
+	try
+	{
+		// a plot is tested once: its validity depends on it alone (the parent only matters for the start, which is
+		// admitted unconditionally) and nothing changes during the flood (the validity functions only read)
+		std::vector<unsigned char> vTouched((size_t)kMap.numPlots(), 0);
+		std::vector<int> vOrder;
+		vOrder.reserve(bWater ? (size_t)kMap.numPlots() : 256);
+		vTouched[(size_t)iOrigin] = 1;
+		vOrder.push_back(iOrigin);
+		// the river edges (AddCityConnectionRiverConnections): only for roads, with MOD_BALANCE_RIVER_CITY_CONNECTIONS
+		const bool bRivers = bRoad && MOD_BALANCE_RIVER_CITY_CONNECTIONS;
+		// per river id: its plots not yet tested that an earlier source plot was too close to (the build's lists)
+		std::map<int, std::vector<CvPlot*> > mapPending;
+		int iDepth = 0;
+		for (size_t iBegin = 0; iBegin < vOrder.size(); ++iDepth)
+		{
+			const size_t iEnd = vOrder.size();
+			// stock's open list: cost = depth * PATH_BASE_COST, heuristic 0 (no destination), ties by y then x
+			// (PrNodeIsBetter), so one level comes in ascending plot index (y * width + x)
+			std::sort(vOrder.begin() + iBegin, vOrder.end());
+			// stock's GetPlotsInReach entry of a node of this level (CvStepFinder::NodeAddedToPath: turns = steps, moves 0)
+			const long iKnownCost = (long)(iDepth * PATH_BASE_COST);
+			const int iNormalizedDistanceRaw = (iKnownCost * SPath::getNormalizedDistanceBase()) / m_iBasicPlotCost + 1;
+			const unsigned short iTurns = (unsigned short)iDepth;
+			for (size_t i = iBegin; i < iEnd; ++i)
+			{
+				const int iIndex = vOrder[i];
+				kOut.insertNoIndex(SMovePlot(iIndex, iTurns, 0, iNormalizedDistanceRaw));
+
+				const CvAStarNode* pNode = GetNode(iIndex % m_iColumns, iIndex / m_iColumns);
+				// direct neighbors (CreateChildren)
+				for (int iDir = 0; iDir < NUM_DIRECTION_TYPES; ++iDir)
+				{
+					const CvAStarNode* pNext = pNode->m_apNeighbors[iDir];
+					if (!pNext)
+						continue;
+					const int iNext = kMap.plotNum(pNext->m_iX, pNext->m_iY);
+					if (vTouched[(size_t)iNext])
+						continue;
+					vTouched[(size_t)iNext] = 1;
+					if (udFunc(udValid, pNode, pNext, m_sData))
+						vOrder.push_back(iNext);
+				}
+				if (!bRivers)
+					continue;
+
+				// extra children (CityConnectionLandGetExtraChildren -> AddCityConnectionRiverConnections, road search)
+				CvPlot* pFrom = kMap.plotByIndexUnchecked(iIndex);
+				if (!pFrom->isFreshWater())
+					continue;
+				if ((pFrom->getRouteType() == NO_ROUTE || pFrom->IsRoutePillaged()) &&
+					!GET_PLAYER(m_sData.ePlayer).GetSameRouteBenefitFromTrait(pFrom, m_sData.eRoute))
+					continue;
+				for (int iDir = 0; iDir < NUM_DIRECTION_TYPES; ++iDir)
+				{
+					const int iRiverID = pFrom->GetRiverID((DirectionTypes)iDir);
+					if (iRiverID == -1)
+						continue;
+					std::map<int, std::vector<CvPlot*> >::iterator itPending = mapPending.find(iRiverID);
+					if (itPending == mapPending.end())
+					{
+						CvRiver* pRiver = kMap.GetRiverById(iRiverID);
+						if (!pRiver)
+							continue;
+						// the first source on this river: stock's children are its plots at distance 2 or more; the
+						// others wait for a later source
+						std::vector<CvPlot*>& vWait = mapPending[iRiverID];
+						const std::vector<CvPlot*>& vRiverPlots = pRiver->GetPlots();
+						for (size_t j = 0; j < vRiverPlots.size(); ++j)
+						{
+							CvPlot* pTo = vRiverPlots[j];
+							const int iTo = pTo->GetPlotIndex();
+							if (vTouched[(size_t)iTo])
+								continue;
+							if (pTo != pFrom && plotDistance(*pFrom, *pTo) >= 2)
+							{
+								vTouched[(size_t)iTo] = 1;
+								if (udFunc(udValid, pNode, GetNode(pTo->getX(), pTo->getY()), m_sData))
+									vOrder.push_back(iTo);
+							}
+							else
+								vWait.push_back(pTo);
+						}
+					}
+					else
+					{
+						// a later source: the plots the earlier sources did not test (the others are tested already, so
+						// stock's repeat of them changes nothing)
+						std::vector<CvPlot*>& vWait = itPending->second;
+						size_t iKept = 0;
+						for (size_t j = 0; j < vWait.size(); ++j)
+						{
+							CvPlot* pTo = vWait[j];
+							const int iTo = pTo->GetPlotIndex();
+							if (vTouched[(size_t)iTo])
+								continue;
+							if (pTo != pFrom && plotDistance(*pFrom, *pTo) >= 2)
+							{
+								vTouched[(size_t)iTo] = 1;
+								if (udFunc(udValid, pNode, GetNode(pTo->getX(), pTo->getY()), m_sData))
+									vOrder.push_back(iTo);
+							}
+							else
+								vWait[iKept++] = pTo;
+						}
+						vWait.resize(iKept);
+					}
+				}
+			}
+			iBegin = iEnd;
+		}
+	}
+	catch (const std::bad_alloc&)
+	{
+		kOut.clear();
+		return false;
+	}
+
+	if (bVerify)
+		return true; // stock's search runs next and leaves the finder as it always does
+
+	// the finder as the next search finds it after stock's: one generation used (FindPathWithCurrentConfiguration), the
+	// start and no destination, the node lists reset (stock's next search resets the nodes stock's search left; here no
+	// node was touched, so the last search's nodes are reset now)
+	m_iCurrentGenerationID++;
+	if (m_iCurrentGenerationID == 0)
+		m_iCurrentGenerationID = 1;
+	m_iXstart = iX;
+	m_iYstart = iY;
+	m_iXdest = -1;
+	m_iYdest = -1;
+	Reset();
+	return true;
 }

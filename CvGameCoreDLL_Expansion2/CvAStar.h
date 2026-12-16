@@ -637,6 +637,13 @@ class CvStepFinder : public CvPathFinder
 protected:
 	virtual bool Configure(const SPathFinderUserData& config);
 	virtual void SanitizeFlags() {} //no-op
+#if defined(VP64_MT_AI_C7B)
+public:
+	// C7b G20 (VP64MtAiC7bC.h, defined in VP64MtAiC7bC.inl): the plots a city connection search of UpdateRouteInfo
+	// reaches, as GetPlotsInReach lists them (without its lookup index); false when the search does not qualify
+	bool VP64DirectFlood(int iX, int iY, const SPathFinderUserData& data, bool bVerify, ReachablePlots& kOut);
+#endif
+#line 332
 };
 
 //-------------------------------------------------------------------------------------------------

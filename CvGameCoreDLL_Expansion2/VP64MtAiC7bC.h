@@ -1,14 +1,15 @@
-// VP64MtAiC7bC.h: item G17 (and later G20) of child C7b of the port of the "VP64 Multithreaded AI" build (c5-64bit-patch epic
+// VP64MtAiC7bC.h: items G17 and G20 of child C7b of the port of the "VP64 Multithreaded AI" build (c5-64bit-patch epic
 // 5628, ticket 5639), each behind its own key, off by default. x64 fork only. Seen only inside
 // `#if defined(VP64_MT_AI_C7B)`; the definitions are in VP64MtAiC7bC.inl, included at the end of CvAStar.cpp.
 //
 // Origin: adapted from OberjarlMagnus's build "VP64 Multithreaded AI" v0.1.0-beta
 // (github.com/OberjarlMagnus/Experimental-Build-VP64-5.5.1-, source zip of gameplay revision 676ffbfeb; files
 // LabMessenger.h, LabMessenger.inl, CvPlayerAI.cpp (FindBestReachableMissionPlot), CvAStar.cpp (UnitPathInitialize,
-// UpdateNodeCacheData, LabSameMessengerFill), CvDangerPlots.cpp (UpdateDanger)), itself a derivative of the Vox Populi DLL
-// and under its licence (License.rtf). Reworked for this fork: the keys and the guard come from C7b's
-// frame (VP64MtAiC7b::On) instead of the build's environment switches (VP64_MT_MESSENGER); no trace
-// files (VP64_MT_MESSENGER_TRACE); the build's "verify" modes are C7b's test switch
+// UpdateNodeCacheData, LabSameMessengerFill), CvDangerPlots.cpp (UpdateDanger), LabDirect.inl, CvAStar.cpp/.h
+// (CvStepFinder::LabDirectPlots, LabDirect::StepScope), CvCityConnections.cpp (UpdateRouteInfo)), itself a derivative of
+// the Vox Populi DLL and under its licence (License.rtf). Reworked for this fork: the keys and the guard come from C7b's
+// frame (VP64MtAiC7b::On) instead of the build's environment switches (VP64_MT_MESSENGER, VP64_MT_DIRECT); no trace
+// files (VP64_MT_MESSENGER_TRACE, VP64_MT_DIRECT_TRACE); the build's "verify" modes are C7b's test switch
 // (VP64_MT_AI_C7B_VERIFY). The analysis (each stock function an item skips and its side effects) is in c5-64bit-patch
 // research/08-performance/mt-ai-c7b.md.
 //
@@ -31,6 +32,16 @@
 //      0 < getUnitLimit() (CountStackingUnitsAtPlot walks the empty unit list or returns 0 earlier), so the fill sets
 //      bUnitStackingLimitReached = getUnitLimit() <= 0 and leaves the three flags at their false defaults. Skipped are
 //      only reads.
+// G20, key AiDirectConnections (VP64MtAi::ITEM_DIRECT_CONNECTIONS), site direct_connections:
+//   CvCityConnections::UpdateRouteInfo asks the step finder for the plots a city reaches by road, railroad and water
+//   (GetPlotsInReach with PT_CITY_CONNECTION_LAND or _WATER, no destination). Those searches have no cost function (each
+//   step costs PATH_BASE_COST), no heuristic (no destination), and validity functions that depend on the entered plot only;
+//   the open list then pops by cost, ties by row and column, so stock's result is a breadth-first flood listed level by
+//   level in ascending plot index. DirectPlots computes that list with the same validity functions and the same river
+//   edges (AddCityConnectionRiverConnections), with the same path length and normalized distance per plot, and leaves the
+//   step finder as the next search would find it after stock's (configuration, one generation used, start and no
+//   destination, the node lists reset). Stock's search runs instead while another step finder search is open (a lazy
+//   city connection update inside its callbacks: stock's nested search changes the outer search's nodes).
 #pragma once
 #if defined(VP64_MT_AI_C7B)
 
@@ -90,6 +101,20 @@ namespace VP64MtAiC7bC
 	// then the fill's unit flags are set here (the three visibility flags stay false) and stock's queries are skipped
 	bool EmptyPlotFill(const CvPlot* pPlot, const CvUnit* pUnit, bool bPlotOccupancyOverride, CvPathNodeCacheData& kData);
 
+	// G20: CvAStar::FindPathWithCurrentConfiguration counts the step finder's open searches
+	struct StepDepth
+	{
+		explicit StepDepth(const CvAStar* pFinder);
+		~StepDepth();
+		const bool m_bStep;
+	private:
+		StepDepth(const StepDepth&);
+		StepDepth& operator=(const StepDepth&);
+	};
+
+	// G20: GC.GetStepFinder().GetPlotsInReach(iX, iY, data) for UpdateRouteInfo; the flood when the key and the guard are
+	// on and the search qualifies (the result has no lookup index: UpdateRouteInfo only iterates it)
+	ReachablePlots DirectPlots(int iX, int iY, const SPathFinderUserData& data);
 }
 
 #endif

@@ -12,6 +12,11 @@
 #include "CvMinorCivAI.h"
 #include "CvDiplomacyAI.h"
 #include "FStlContainerSerialization.h"
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7bC.h): G20, the city connection flood
+#include "VP64MtAiC7bC.h"
+#endif
+#line 15
 
 // must be included after all other headers
 #include "LintFree.h"
@@ -331,9 +336,18 @@ void CvCityConnections::UpdateRouteInfo(void)
 		SPathFinderUserData data(m_pPlayer->GetID(),PT_CITY_CONNECTION_LAND,NO_BUILD,ROUTE_ROAD,NO_ROUTE_PURPOSE,true);
 		if (!pStartCity->IsBlockaded(DOMAIN_LAND))
 		{
+#if defined(VP64_MT_AI_C7B)
+			// C7b G20 (VP64MtAiC7bC.h): with [Performance] AiDirectConnections in single player, stock's plots by a flood
+			roadPlots = VP64MtAiC7bC::DirectPlots(pStartCity->getX(), pStartCity->getY(), data);
+			data.eRoute = ROUTE_RAILROAD;
+			railroadPlots = VP64MtAiC7bC::DirectPlots(pStartCity->getX(), pStartCity->getY(), data);
+#else
+#line 334
 			roadPlots= GC.GetStepFinder().GetPlotsInReach( pStartCity->getX(),pStartCity->getY(), data);
 			data.eRoute = ROUTE_RAILROAD;
 			railroadPlots = GC.GetStepFinder().GetPlotsInReach( pStartCity->getX(),pStartCity->getY(), data);
+#endif
+#line 337
 		}
 
 		// See if we have a harbor / lighthouse, whatever
@@ -362,7 +376,13 @@ void CvCityConnections::UpdateRouteInfo(void)
 		{
 			data.eRoute = NO_ROUTE;
 			data.ePath = PT_CITY_CONNECTION_WATER;
+#if defined(VP64_MT_AI_C7B)
+			waterPlots = VP64MtAiC7bC::DirectPlots(pStartCity->getX(), pStartCity->getY(), data); // C7b G20
+#else
+#line 365
 			waterPlots = GC.GetStepFinder().GetPlotsInReach( pStartCity->getX(),pStartCity->getY(), data);
+#endif
+#line 366
 		}
 
 		// See if we have an airport or similar

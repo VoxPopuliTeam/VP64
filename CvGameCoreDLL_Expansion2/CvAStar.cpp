@@ -538,6 +538,12 @@ void InvalidateRouteSearchMemo()
 // private method - not threadsafe!
 bool CvAStar::FindPathWithCurrentConfiguration(int iXstart, int iYstart, int iXdest, int iYdest)
 {
+#if defined(VP64_MT_AI_C7B)
+	// C7b G20 (VP64MtAiC7bC.h): a step finder search is open while this runs (a city connection update from its
+	// callbacks then runs stock's search, as it changes this search's nodes)
+	const VP64MtAiC7bC::StepDepth kVP64StepDepth(this);
+#endif
+#line 428
 	if (!IsInitialized(iXstart, iYstart, iXdest, iYdest))
 		return false;
 
