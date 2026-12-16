@@ -75,6 +75,11 @@ extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(GUID* pguid);
 
 //updated by pre-build hook
 #include "../commit_id.inc"
+#if defined(VP64_MT_AI_C1)
+// C1 of the multithreaded AI port (VP64MtAi.h): the executor and the keys of every item
+#include "VP64MtAi.h"
+#endif
+#line 78
 
 // Public Functions...
 // must be included after all other headers
@@ -1149,6 +1154,12 @@ void CvGame::DoGameStarted()
 //	--------------------------------------------------------------------------------
 void CvGame::uninit()
 {
+#if defined(VP64_MT_AI_C1)
+	// C1 of the multithreaded AI port (VP64MtAi.h): drain and close the executor before game state goes. A stop that
+	// cannot run is refused and shuts the executor; the game goes on (the build aborted the process here).
+	VP64MtAi::Stop();
+#endif
+#line 1152
 #if defined(VP64_HIDDEN_EMBARK)
 	VP64HiddenEmbark::Clear();
 #endif
@@ -15205,3 +15216,8 @@ CvString CvGame::GetModFromIdAndVersion(const string& refcstrModsRootDirectory, 
 	pLog->Msg(CvString::format("Modinfo not found for %s (v %s). This folder will not copy!", modName.c_str(), version.c_str()));
 	return CvString();
 }
+#if defined(VP64_MT_AI_C1)
+// C1 of the multithreaded AI port: the executor and the key accessor (one definition)
+#include "VP64MtAi.inl"
+#endif
+#line 15208
