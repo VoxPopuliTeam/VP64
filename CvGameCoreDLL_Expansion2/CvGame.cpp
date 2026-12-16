@@ -80,6 +80,11 @@ extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(GUID* pguid);
 #include "VP64MtAi.h"
 #endif
 #line 78
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7b.h): the single-threaded shortcuts in the AI's choices
+#include "VP64MtAiC7b.h"
+#endif
+#line 78
 
 // Public Functions...
 // must be included after all other headers
@@ -1160,6 +1165,10 @@ void CvGame::uninit()
 	VP64MtAi::Stop();
 #endif
 #line 1152
+#if defined(VP64_MT_AI_C7B)
+	VP64MtAiC7b::Flush(); // C7b: the test counters (only with VP64_MT_AI_C7B_DIR)
+#endif
+#line 1152
 #if defined(VP64_HIDDEN_EMBARK)
 	VP64HiddenEmbark::Clear();
 #endif
@@ -1708,6 +1717,10 @@ bool CvGame::IsGameCoreUpdate()
 void CvGame::update()
 {
 	const UpdateThreadScope kUpdateThread;
+#if defined(VP64_MT_AI_C7B)
+	VP64MtAiC7b::MaybeFlush(); // C7b: the test counters (only with VP64_MT_AI_C7B_DIR), at most once a second
+#endif
+#line 1700
 	g_ulTContainerCacheThread = GetCurrentThreadId(); // see TContainer::Get
 	m_iCacheStamp++; // bug 0116: see GetCacheStamp
 	UpdateDeferredLayout();
@@ -15219,5 +15232,10 @@ CvString CvGame::GetModFromIdAndVersion(const string& refcstrModsRootDirectory, 
 #if defined(VP64_MT_AI_C1)
 // C1 of the multithreaded AI port: the executor and the key accessor (one definition)
 #include "VP64MtAi.inl"
+#endif
+#line 15208
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port: the sites' item table, the verify switch and the test counters
+#include "VP64MtAiC7b.inl"
 #endif
 #line 15208
