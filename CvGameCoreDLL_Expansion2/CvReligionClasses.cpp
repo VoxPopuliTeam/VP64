@@ -20,6 +20,11 @@
 #include "CvTacticalAnalysisMap.h"
 #include "CvInternalGameCoreUtils.h"
 #include "SqliteLoggerRegistrations.h"
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7bReligion.h): G16, passive religion spread
+#include "VP64MtAiC7bReligion.h"
+#endif
+#line 23
 
 #include "LintFree.h"
 
@@ -374,6 +379,12 @@ void CvGameReligions::SpreadReligion()
 /// Spread religious pressure to one city
 void CvGameReligions::SpreadReligionToOneCity(CvCity* pCity)
 {
+#if defined(VP64_MT_AI_C7B)
+	// C7b G16 (VP64MtAiC7bReligion.h): with [Performance] AiReligionPassiveSkip in single player (VP only), no pressure
+	// is computed for a religion that is not the source city's majority where stock's calls have nothing left to do
+	const bool bVP64Passive = VP64MtAiC7bReligion::On();
+#endif
+#line 377
 	// Used to calculate how many trade routes are applying pressure to this city. This resets the value so we get a true count every turn.
 	pCity->GetCityReligions()->ResetNumTradeRoutePressure();
 
@@ -407,6 +418,12 @@ void CvGameReligions::SpreadReligionToOneCity(CvCity* pCity)
 
 				if (pLoopCity->GetCityReligions()->GetNumFollowers(eReligion) > 0)
 				{
+#if defined(VP64_MT_AI_C7B)
+					// C7b G16: stock's two calls below would give no pressure and change nothing (VP64MtAiC7bReligion.h)
+					if (bVP64Passive && VP64MtAiC7bReligion::PassiveSkip(*this, eReligion, pLoopCity, pCity))
+						continue;
+#endif
+#line 410
 					bool bConnectedWithTrade = false;
 					int iRelativeDistancePercent = 0;
 					if (!IsCityConnectedToCity(eReligion, pLoopCity, pCity, bConnectedWithTrade, iRelativeDistancePercent))
@@ -13172,3 +13189,8 @@ bool CvReligionAIHelpers::PassesTeammateReligionCheck(ReligionTypes eReligion, P
 
 	return GET_PLAYER(eController).getTeam() != GET_PLAYER(ePlayer).getTeam();
 }
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port: G16, passive religion spread (and CvGameTrade's two members of it)
+#include "VP64MtAiC7bReligion.inl"
+#endif
+#line 13099

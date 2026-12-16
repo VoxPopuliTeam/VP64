@@ -242,6 +242,13 @@ public:
 	void InvalidateTradePathCache();
 	void InvalidateTradePathCache(PlayerTypes ePlayer);
 	void InvalidateTradePathTeamCache(TeamTypes eTeam);
+#if defined(VP64_MT_AI_C7B)
+	// C7b G16 (VP64MtAiC7bReligion.h, defined in its .inl): would UpdateTradePathCache of either player change anything now?
+	bool VP64MtAiC7bPassivePending(PlayerTypes eFirst, PlayerTypes eSecond);
+	// C7b G16, verify mode: the state UpdateTradePathCache of the two players changes
+	void VP64MtAiC7bPassiveStamp(PlayerTypes eFirst, PlayerTypes eSecond, int aiStamp[3]);
+#endif
+#line 245
 
 	void SetLongestPotentialTradeRoute(int iValue, int iCityIndex, DomainTypes eDomain);
 	int GetLongestPotentialTradeRoute(int iCityIndex, DomainTypes eDomain);
