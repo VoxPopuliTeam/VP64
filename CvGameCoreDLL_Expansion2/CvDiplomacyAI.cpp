@@ -21,6 +21,11 @@
 #include "CvMinorCivAI.h"
 #include "CvNotifications.h"
 #include "SqliteLoggerRegistrations.h"
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7bDiplo.h): G13, war allies and the approach ranking
+#include "VP64MtAiC7bDiplo.h"
+#endif
+#line 24
 
 // must be included after all other headers
 #include "LintFree.h"
@@ -1311,6 +1316,28 @@ vector<PlayerTypes> CvDiplomacyAI::GetDefensiveWarAllies(PlayerTypes eOtherPlaye
 /// See the two helper functions above for usage notes.
 vector<PlayerTypes> CvDiplomacyAI::GetWarAllies(PlayerTypes eOtherPlayer, bool bDefensive, bool bIncludeMinors, bool bReverseMode, bool bNewWarsOnly) const
 {
+#if defined(VP64_MT_AI_C7B)
+	// C7b G13 (VP64MtAiC7bDiplo.h): with [Performance] AiDiploShortcuts in single player, the coop-war scan of every ally
+	// reads one list of targets per call (bCompact); the answer is stock's. Stock's body follows as CalculateWarAllies.
+	if (!VP64MtAiC7b::On(VP64MtAiC7b::SITE_DIPLO_WAR_ALLIES))
+		return CalculateWarAllies(eOtherPlayer, bDefensive, bIncludeMinors, bReverseMode, bNewWarsOnly, false);
+
+	vector<PlayerTypes> vVP64Compact = CalculateWarAllies(eOtherPlayer, bDefensive, bIncludeMinors, bReverseMode, bNewWarsOnly, true);
+	if (VP64MtAiC7b::Verify())
+	{
+		vector<PlayerTypes> vVP64Stock = CalculateWarAllies(eOtherPlayer, bDefensive, bIncludeMinors, bReverseMode, bNewWarsOnly, false);
+		VP64MtAiC7b::Count(VP64MtAiC7b::SITE_DIPLO_WAR_ALLIES, VP64MtAiC7b::STAT_COMPARED);
+		if (vVP64Stock != vVP64Compact)
+			VP64MtAiC7b::Count(VP64MtAiC7b::SITE_DIPLO_WAR_ALLIES, VP64MtAiC7b::STAT_MISMATCHES);
+		return vVP64Stock;
+	}
+	return vVP64Compact;
+}
+
+vector<PlayerTypes> CvDiplomacyAI::CalculateWarAllies(PlayerTypes eOtherPlayer, bool bDefensive, bool bIncludeMinors, bool bReverseMode, bool bNewWarsOnly, bool bCompact) const
+{
+#endif
+#line 1314
 	vector<PlayerTypes> result;
 	vector<PlayerTypes> vMinorsToCheck;
 	vector<PlayerTypes> vCheckVassals;
@@ -1339,6 +1366,11 @@ vector<PlayerTypes> CvDiplomacyAI::GetWarAllies(PlayerTypes eOtherPlayer, bool b
 #endif
 #line 1333
 
+#if defined(VP64_MT_AI_C7B)
+	// C7b G13: the targets of the coop-war scans below, collected on first use (only with bCompact)
+	VP64MtAiC7bDiplo::CoopWarTargets kVP64Targets(*this, bReverseMode ? GetTeam() : GET_PLAYER(eOtherPlayer).getTeam(), bDefensive, bReverseMode);
+#endif
+#line 1334
 	if (!bReverseMode)
 	{
 		for (int iPlayerLoop = 0; iPlayerLoop < iLoopUntil; iPlayerLoop++)
@@ -1463,6 +1495,21 @@ vector<PlayerTypes> CvDiplomacyAI::GetWarAllies(PlayerTypes eOtherPlayer, bool b
 					if (bBreak)
 						break;
 
+#if defined(VP64_MT_AI_C7B)
+					// C7b G13: the loop below through the call's list of targets (VP64MtAiC7bDiplo.h)
+					if (bCompact)
+					{
+						if (kVP64Targets.AnyMatch(*pTeamDiplo, vLoopTeam[j]))
+						{
+							result.push_back(eLoopPlayer);
+							vCheckVassals.push_back(eLoopPlayer);
+							bBreak = true;
+							break;
+						}
+						continue;
+					}
+#endif
+#line 1452
 					// Coop wars against a DP of theirs, master of theirs, or DP of their master also count (if defensive, the latter two only if ongoing)
 					for (int iPlayerLoopTwo = 0; iPlayerLoopTwo < MAX_MAJOR_CIVS; iPlayerLoopTwo++)
 					{
@@ -1724,6 +1771,21 @@ vector<PlayerTypes> CvDiplomacyAI::GetWarAllies(PlayerTypes eOtherPlayer, bool b
 					if (bBreak)
 						break;
 
+#if defined(VP64_MT_AI_C7B)
+					// C7b G13: the loop below through the call's list of targets (VP64MtAiC7bDiplo.h)
+					if (bCompact)
+					{
+						if (kVP64Targets.AnyMatch(*pTeamDiplo, vLoopTeam[j]))
+						{
+							result.push_back(eLoopPlayer);
+							vCheckVassals.push_back(eLoopPlayer);
+							bBreak = true;
+							break;
+						}
+						continue;
+					}
+#endif
+#line 1707
 					// Coop wars against a DP of ours, master of ours, or DP of our master also count...
 					for (int iPlayerLoopTwo = 0; iPlayerLoopTwo < MAX_MAJOR_CIVS; iPlayerLoopTwo++)
 					{
@@ -20283,10 +20345,23 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 	// Only do this on the second pass of the function, as we've already recorded the most recent values for this turn
 	if (!bStrategic && vValidPlayers.size() > 1)
 	{
+#if defined(VP64_MT_AI_C7B)
+		// C7b G13 (VP64MtAiC7bDiplo.h): with [Performance] AiDiploShortcuts in single player, the ranking is counted
+		const bool bVP64Rank = VP64MtAiC7b::On(VP64MtAiC7b::SITE_DIPLO_RANK);
+#endif
+#line 20248
 		for (int iApproachLoop = 0; iApproachLoop < NUM_CIV_APPROACHES; iApproachLoop++)
 		{
 			CivApproachTypes eLoopApproach = (CivApproachTypes) iApproachLoop;
 
+#if defined(VP64_MT_AI_C7B)
+			// C7b G13: the player's place in stock's stable-sorted vector (VP64MtAiC7bDiplo.h), -1 if not in the list.
+			// Every path of the body ends in a break, so it runs once for a place >= 0 and not at all for -1.
+			for (int iPlayerRanking = VP64MtAiC7bDiplo::ApproachRanking(*this, vValidPlayers, ePlayer, eLoopApproach, bVP64Rank); iPlayerRanking >= 0; iPlayerRanking = -1)
+			{
+				{
+#else
+#line 20252
 			// Create a vector to store and rank the approach weights of each player from the first pass
 			CvWeightedVector<PlayerTypes> vePlayerApproachValues;
 
@@ -20306,6 +20381,8 @@ void CvDiplomacyAI::SelectBestApproachTowardsMajorCiv(PlayerTypes ePlayer, bool 
 				
 				if (eLoopPlayer == ePlayer)
 				{
+#endif
+#line 20271
 					// If this is the highest rated player for this approach, we do nothing.
 					if (iPlayerRanking == 0)
 						break;
@@ -58504,3 +58581,8 @@ MoveTroopsResponseTypes CvDiplomacyAI::GetMoveTroopsRequestResponse(PlayerTypes 
 	return eResponse;
 }
 //--------------------------------------------------
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port: G13, war allies and the approach ranking
+#include "VP64MtAiC7bDiplo.inl"
+#endif
+#line 58461

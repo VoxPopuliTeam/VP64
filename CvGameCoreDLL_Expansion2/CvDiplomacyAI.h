@@ -1811,6 +1811,11 @@ public:
 	unsigned char m_iMinorCivFriendlyBias;
 
 private:
+#if defined(VP64_MT_AI_C7B)
+	// C7b G13 (VP64MtAiC7bDiplo.h): GetWarAllies' stock body; bCompact = the coop-war scans through one list per call
+	vector<PlayerTypes> CalculateWarAllies(PlayerTypes eOtherPlayer, bool bDefensive, bool bIncludeMinors, bool bReverseMode, bool bNewWarsOnly, bool bCompact) const;
+#endif
+#line 1814
 	/// Helper functions to return the Player and Team IDs more conveniently
 	inline PlayerTypes GetID() const { return (PlayerTypes)m_eID; }
 	inline TeamTypes GetTeam() const { return (TeamTypes)m_eTeam; }
