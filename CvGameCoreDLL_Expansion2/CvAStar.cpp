@@ -533,6 +533,13 @@ void InvalidateRouteSearchMemo()
 // private method - not threadsafe!
 bool CvAStar::FindPathWithCurrentConfiguration(int iXstart, int iYstart, int iXdest, int iYdest)
 {
+#if defined(VP64_MT_AI_C5)
+	// C5's G8 (VP64MtAiC5.h): the flood request of the reach call that starts this search, taken before anything of
+	// this search can start another
+	const bool bVP64Flood = VP64MtAiC5::TakeFloodRequest(static_cast<const CvAStar*>(this));
+	(void)bVP64Flood;
+#endif
+#line 428
 	if (!IsInitialized(iXstart, iYstart, iXdest, iYdest))
 		return false;
 
@@ -581,6 +588,16 @@ bool CvAStar::FindPathWithCurrentConfiguration(int iXstart, int iYstart, int iXd
 
 	//here the magic happens
 	bool bSuccess = false;
+#if defined(VP64_MT_AI_C5) && defined(VP64_SPEED_P5) && !defined(VP64_SPEED_P5_VERIFY) && !defined(VP64_SPEED_P5_SPOIL) && !defined(VP64_SPEED_P5_SPOIL_EVERY)
+	// C5's G8 (VP64MtAiC5.inl): the mixed flood stands for the loop below when its guard holds
+	const bool bVP64FloodRuns = bVP64Flood && VP64MtAiFloodGuard();
+	if (bVP64Flood)
+		VP64MtAiC5::CountFlood(bVP64FloodRuns);
+	if (bVP64FloodRuns)
+		VP64MtAiMixedFlood();
+	else
+#endif
+#line 476
 	while(true)
 	{
 		m_iRounds++;
@@ -6164,5 +6181,10 @@ bool VP64OpenList::SpoilEveryCheck::SpoilPop()
 {
 	return VP64_OL_SPOIL("OL.pop");
 }
+#endif
+#line 4692
+#if defined(VP64_MT_AI_C5)
+// C5 (ticket 5636, VP64MtAiC5.h): the keys, the reach call for walking callers and the mixed flood
+#include "VP64MtAiC5.inl"
 #endif
 #line 4692

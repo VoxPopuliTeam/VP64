@@ -324,7 +324,13 @@ CvPlot* CvHomelandAI::GetBestExploreTarget(const CvUnit* pUnit, int iMaxTurns, c
 	if (pUnit)
 	{
 		SPathFinderUserData data(pUnit, CvUnit::MOVEFLAG_NO_ENEMY_TERRITORY | CvUnit::MOVEFLAG_MAXIMIZE_EXPLORE, iMaxTurns);
+#if defined(VP64_MT_AI_C5)
+		reachablePlots = GC.GetPathFinder().VP64GetPlotsInReachForWalk(iRefX, iRefY, data, VP64MtAiC5::SITE_EXPLORER);
+#else
+#line 322
 		reachablePlots = GC.GetPathFinder().GetPlotsInReach(iRefX, iRefY, data);
+#endif
+#line 323
 	}
 
 	if (reachablePlots.empty())

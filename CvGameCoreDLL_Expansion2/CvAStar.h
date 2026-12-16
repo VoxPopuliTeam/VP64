@@ -29,6 +29,11 @@
 #include "VP64SpeedP6.h"
 #endif
 #line 22
+#if defined(VP64_MT_AI_C5)
+// child C5 of the multithreaded AI port (ticket 5636, c5-64bit-patch)
+#include "VP64MtAiC5.h"
+#endif
+#line 22
 #if defined(VP64_SPEED_OPENLIST)
 // The open-list package (ticket 5329, c5-64bit-patch): the path finder's open list as a binary heap of entries that
 // carry PrNodeIsBetter's whole order as packed copies of the node's fields, so no compare reads a node.
@@ -505,6 +510,12 @@ public:
 	mutable VP64P6::FinderData m_kVP64P6;
 #endif
 #line 206
+#if defined(VP64_MT_AI_C5) && defined(VP64_SPEED_P5) && !defined(VP64_SPEED_P5_VERIFY) && !defined(VP64_SPEED_P5_SPOIL) && !defined(VP64_SPEED_P5_SPOIL_EVERY)
+	// C5's G8 (VP64MtAiC5.h, ticket 5636): the mixed flood of the tactical AI's army reach searches, and its guard
+	bool VP64MtAiFloodGuard() const;
+	void VP64MtAiMixedFlood();
+#endif
+#line 206
 
 	//--------------------------------------- PROTECTED FUNCTIONS -------------------------------------------
 protected:
@@ -620,6 +631,12 @@ public:
 	virtual int GetPathLengthInTurns(const CvPlot* pStartPlot, const CvPlot* pEndPlot, const SPathFinderUserData& data);
 	virtual ReachablePlots GetPlotsInReach(int iXstart, int iYstart, const SPathFinderUserData& data);
 	virtual ReachablePlots GetPlotsInReach(const CvPlot* pStartPlot, const SPathFinderUserData& data);
+#if defined(VP64_MT_AI_C5)
+	// C5 (VP64MtAiC5.h, ticket 5636): GetPlotsInReach for the callers that only walk the result (G7, G8)
+	ReachablePlots VP64GetPlotsInReachForWalk(int iXstart, int iYstart, const SPathFinderUserData& data, int iSite);
+	ReachablePlots VP64GetPlotsInReachForWalk(const CvPlot* pStartPlot, const SPathFinderUserData& data, int iSite);
+#endif
+#line 315
 	virtual map<int,SPath> GetMultiplePaths(const CvPlot* pStartPlot, vector<CvPlot*> vDestPlots, const SPathFinderUserData& data);
 	virtual bool DestinationReached(int iToX, int iToY) const;
 };

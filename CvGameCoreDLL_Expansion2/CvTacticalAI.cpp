@@ -2000,7 +2000,13 @@ void CvTacticalAI::PlotReinforcementMoves(CvTacticalDominanceZone* pTargetZone)
 	SPathFinderUserData data(NO_PLAYER, PT_ARMY_MIXED, NO_PLAYER, GetRecruitRange());
 	CvPlot* pTargetPlot = pZoneCity->plot();
 
+#if defined(VP64_MT_AI_C5)
+	ReachablePlots relevantPlots = GC.GetStepFinder().VP64GetPlotsInReachForWalk(pTargetPlot, data, VP64MtAiC5::SITE_TACTICAL_RECRUIT);
+#else
+#line 2003
 	ReachablePlots relevantPlots = GC.GetStepFinder().GetPlotsInReach(pTargetPlot, data);
+#endif
+#line 2004
 
 	int iMoveUnitsAlreadyInZone = 0;
 	for (ReachablePlots::const_iterator it = relevantPlots.begin(); it != relevantPlots.end(); ++it)
@@ -5001,7 +5007,13 @@ bool CvTacticalAI::FindUnitsForHarassing(CvPlot* pTarget, int iNumTurnsAway, int
 #line 4911
 	//need to convert turns to max path length here, zero turns away is also valid!
 	SPathFinderUserData data(m_pPlayer->GetID(), PT_ARMY_MIXED, NO_PLAYER, (iNumTurnsAway+1)*(eDomain==DOMAIN_LAND ? 3 : 5));
+#if defined(VP64_MT_AI_C5)
+	ReachablePlots relevantPlots = GC.GetStepFinder().VP64GetPlotsInReachForWalk(pTarget, data, VP64MtAiC5::SITE_TACTICAL_HARASS);
+#else
+#line 4913
 	ReachablePlots relevantPlots = GC.GetStepFinder().GetPlotsInReach(pTarget, data);
+#endif
+#line 4914
 
 	vector<SHarassCandidate> candidates;
 	for (ReachablePlots::const_iterator it = relevantPlots.begin(); it != relevantPlots.end(); ++it)
@@ -5844,6 +5856,27 @@ ReachablePlots TacticalAIHelpers::GetAllPlotsInReachThisTurn(const CvUnit* pUnit
 
 	return GC.GetPathFinder().GetPlotsInReach(pStartPlot->getX(), pStartPlot->getY(), data);
 }
+#if defined(VP64_MT_AI_C5)
+// C5's G7 (VP64MtAiC5.h): GetAllPlotsInReachThisTurn above for the two callers of the tactical simulation, which only
+// walk the result: the same search data, the reach call of VP64MtAiC5
+static ReachablePlots VP64MtAiReachThisTurnForWalk(const CvUnit* pUnit, const CvPlot* pStartPlot, int iFlags, int iMinMovesLeft, int iStartMoves, const PlotIndexContainer& plotsToIgnoreForZOC, VP64MtAiC5::Site eSite)
+{
+	if (!pStartPlot)
+		return ReachablePlots();
+
+	if (!plotsToIgnoreForZOC.empty())
+		iFlags |= CvUnit::MOVEFLAG_SELECTIVE_ZOC;
+
+	SPathFinderUserData data(pUnit, iFlags, 1);
+	data.iMinMovesLeft = iMinMovesLeft;
+	if (iStartMoves>-1) //overwrite this only if we have a sane value
+		data.iStartMoves = iStartMoves;
+	data.plotsToIgnoreForZOC = plotsToIgnoreForZOC;
+
+	return GC.GetPathFinder().VP64GetPlotsInReachForWalk(pStartPlot, data, eSite);
+}
+#endif
+#line 5687
 
 vector<int> TacticalAIHelpers::GetPlotsUnderRangedAttackFrom(const CvUnit* pUnit, const CvPlot* pBasePlot, bool bOnlyWithEnemy, bool bIgnoreVisibility)
 {
@@ -11215,7 +11248,13 @@ void CvTacticalPosition::updateMoveAndAttackPlotsForUnit(SUnitStats unit)
 
 		//note: we allow (intermediate) embarkation here but filter out the non-native plots later (useful for denmark and lategame)
 		int iMoveFlags = CvUnit::MOVEFLAG_IGNORE_STACKING_SELF | CvUnit::MOVEFLAG_IGNORE_DANGER;
+#if defined(VP64_MT_AI_C5)
+		ReachablePlots reachablePlots = VP64MtAiReachThisTurnForWalk(pUnit, pStartPlot, iMoveFlags, 0, unit.iMovesLeft, freedPlots_r, VP64MtAiC5::SITE_SIM_MOVES);
+#else
+#line 10425
 		ReachablePlots reachablePlots = TacticalAIHelpers::GetAllPlotsInReachThisTurn(pUnit, pStartPlot, iMoveFlags, 0, unit.iMovesLeft, freedPlots_r);
+#endif
+#line 10426
 
 		//need to know this if we're doing defensive positioning
 		bool bTargetIsEnemy = pTargetPlot->isEnemyUnit(ePlayer, true, true) || pTargetPlot->isEnemyCity(*pUnit);
@@ -12793,7 +12832,13 @@ void CvSupportPosition::updateMovePlotsForUnit(SUnitStats unit)
 
 		//note: we allow (intermediate) embarkation here but filter out the non-native plots later (useful for denmark and lategame)
 		int iMoveFlags = CvUnit::MOVEFLAG_IGNORE_STACKING_SELF | CvUnit::MOVEFLAG_IGNORE_DANGER;
+#if defined(VP64_MT_AI_C5)
+		ReachablePlots reachablePlots = VP64MtAiReachThisTurnForWalk(pUnit, pStartPlot, iMoveFlags, 0, unit.iMovesLeft, freedPlots_r, VP64MtAiC5::SITE_SIM_SUPPORT);
+#else
+#line 11993
 		ReachablePlots reachablePlots = TacticalAIHelpers::GetAllPlotsInReachThisTurn(pUnit, pStartPlot, iMoveFlags, 0, unit.iMovesLeft, freedPlots_r);
+#endif
+#line 11994
 
 		//try to save some memory here
 		ReachablePlots reachablePlotsPruned;
