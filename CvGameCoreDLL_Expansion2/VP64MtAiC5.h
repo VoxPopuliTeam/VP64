@@ -30,8 +30,8 @@
 // The keys: [Performance] AiReachNoIndex and AiMixedFlood of VP64Options.ini (ticket 5632 points the reader there).
 // Until then each key reads an environment variable once per process: VP64_AI_REACH_NO_INDEX, VP64_AI_MIXED_FLOOD
 // (1 or on = on; unset or anything else = off).
-// Tests: VP64_MT_AI_C5_DIR = a folder; when the DLL unloads it writes VP64MtAiC5-<pid>.txt there (the keys and how
-// often each site ran the stock code or a shortcut).
+// Tests: VP64_MT_AI_C5_DIR = a folder; the DLL writes VP64MtAiC5-<pid>.txt there (the keys and how often each site ran
+// the stock code or a shortcut), at most once a second while the counts change and at unload.
 #pragma once
 #if defined(VP64_MT_AI_C5)
 

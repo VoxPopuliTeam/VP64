@@ -54,6 +54,62 @@ namespace VP64MtAiC5
 	static long long s_aiReach[NUM_SITES][3] = {};
 	static long long s_aiFlood[2] = {};
 
+	// VP64_MT_AI_C5_DIR (tests only): the counters go to <dir>/VP64MtAiC5-<pid>.txt, rewritten at most once a second while
+	// they change and at unload. The server ends with TerminateProcess, which runs no static destructor of the DLL, so
+	// the unload write alone never happens there.
+	struct ReportDir
+	{
+		char szPath[MAX_PATH + 64];
+		ReportDir()
+		{
+			szPath[0] = 0;
+			char szDir[MAX_PATH] = {};
+			const DWORD n = GetEnvironmentVariableA("VP64_MT_AI_C5_DIR", szDir, sizeof(szDir));
+			if (n == 0 || n >= sizeof(szDir))
+				return;
+			_snprintf_s(szPath, sizeof(szPath), _TRUNCATE, "%s\\VP64MtAiC5-%lu.txt", szDir, (unsigned long)GetCurrentProcessId());
+		}
+	};
+
+	static const char* ReportPath()
+	{
+		static const ReportDir s_kDir;
+		return s_kDir.szPath[0] ? s_kDir.szPath : NULL;
+	}
+
+	static void WriteReport()
+	{
+		const char* szPath = ReportPath();
+		if (!szPath)
+			return;
+		FILE* pFile = NULL;
+		if (fopen_s(&pFile, szPath, "w") != 0 || pFile == NULL)
+			return;
+		static const char* const aszSite[NUM_SITES] = { "tactical_reinforcement", "tactical_harass", "sim_moves", "sim_support", "explorer" };
+		fprintf(pFile, "key AiReachNoIndex %d\nkey AiMixedFlood %d\n", KeyOn(KEY_REACH_NO_INDEX) ? 1 : 0, KeyOn(KEY_MIXED_FLOOD) ? 1 : 0);
+#if defined(VP64_SPEED_P5) && !defined(VP64_SPEED_P5_VERIFY) && !defined(VP64_SPEED_P5_SPOIL) && !defined(VP64_SPEED_P5_SPOIL_EVERY)
+		fprintf(pFile, "flood compiled 1\n");
+#else
+		fprintf(pFile, "flood compiled 0\n");
+#endif
+		for (int i = 0; i < NUM_SITES; i++)
+			fprintf(pFile, "site %s stock %lld no_index %lld flood_asked %lld\n", aszSite[i], s_aiReach[i][0], s_aiReach[i][1], s_aiReach[i][2]);
+		fprintf(pFile, "flood ran %lld refused %lld\n", s_aiFlood[0], s_aiFlood[1]);
+		fclose(pFile);
+	}
+
+	static void MaybeWriteReport()
+	{
+		if (!ReportPath())
+			return;
+		static ULONGLONG s_uLast = 0;
+		const ULONGLONG uNow = GetTickCount64();
+		if (s_uLast != 0 && uNow - s_uLast < 1000)
+			return;
+		s_uLast = uNow;
+		WriteReport();
+	}
+
 	void CountReach(Site eSite, bool bNoIndex, bool bFloodAsked)
 	{
 		if (!bNoIndex && !bFloodAsked)
@@ -62,38 +118,20 @@ namespace VP64MtAiC5
 			s_aiReach[eSite][1]++;
 		if (bFloodAsked)
 			s_aiReach[eSite][2]++;
+		MaybeWriteReport();
 	}
 
 	void CountFlood(bool bRan)
 	{
 		s_aiFlood[bRan ? 0 : 1]++;
+		MaybeWriteReport();
 	}
 
-	// VP64_MT_AI_C5_DIR: the counters at unload (tests only)
 	struct Report
 	{
 		~Report()
 		{
-			char szDir[MAX_PATH] = {};
-			const DWORD n = GetEnvironmentVariableA("VP64_MT_AI_C5_DIR", szDir, sizeof(szDir));
-			if (n == 0 || n >= sizeof(szDir))
-				return;
-			char szPath[MAX_PATH + 64] = {};
-			_snprintf_s(szPath, sizeof(szPath), _TRUNCATE, "%s\\VP64MtAiC5-%lu.txt", szDir, (unsigned long)GetCurrentProcessId());
-			FILE* pFile = NULL;
-			if (fopen_s(&pFile, szPath, "w") != 0 || pFile == NULL)
-				return;
-			static const char* const aszSite[NUM_SITES] = { "tactical_reinforcement", "tactical_harass", "sim_moves", "sim_support", "explorer" };
-			fprintf(pFile, "key AiReachNoIndex %d\nkey AiMixedFlood %d\n", KeyOn(KEY_REACH_NO_INDEX) ? 1 : 0, KeyOn(KEY_MIXED_FLOOD) ? 1 : 0);
-#if defined(VP64_SPEED_P5) && !defined(VP64_SPEED_P5_VERIFY) && !defined(VP64_SPEED_P5_SPOIL) && !defined(VP64_SPEED_P5_SPOIL_EVERY)
-			fprintf(pFile, "flood compiled 1\n");
-#else
-			fprintf(pFile, "flood compiled 0\n");
-#endif
-			for (int i = 0; i < NUM_SITES; i++)
-				fprintf(pFile, "site %s stock %lld no_index %lld flood_asked %lld\n", aszSite[i], s_aiReach[i][0], s_aiReach[i][1], s_aiReach[i][2]);
-			fprintf(pFile, "flood ran %lld refused %lld\n", s_aiFlood[0], s_aiFlood[1]);
-			fclose(pFile);
+			WriteReport();
 		}
 	};
 	static Report s_kReport;
