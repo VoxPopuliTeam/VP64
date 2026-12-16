@@ -20,6 +20,11 @@
 #include "CvDiplomacyAI.h"
 #include "CvBarbarians.h"
 #include "CvUnitMovement.h"
+#if defined(VP64_MT_AI_C10)
+// C10 of the multithreaded AI port (VP64MtAiC10.h): G21, the zero-sleep tactical yield
+#include "VP64MtAiC10.h"
+#endif
+#line 23
 
 #include <iomanip>
 #include <sstream>
@@ -13494,8 +13499,20 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 			VP64P3Ta11::Reset(); // TA11: no kept answer across a hand-over (the ui thread may change the real game)
 #endif
 #line 12676
+#if defined(VP64_MT_AI_C10)
+			// C10 (VP64MtAiC10.h): G21, 0 ms with [Performance] TacticalYieldZero in single player, else the stock 1 ms;
+			// decided while the lock is still held
+			const DWORD dwVP64YieldMs = VP64MtAiC10::YieldMs(VP64MtAiC10::SITE_ASSIGNMENTS);
+#endif
+#line 12676
 			gDLL->ReleaseGameCoreLock();
+#if defined(VP64_MT_AI_C10)
+			Sleep(dwVP64YieldMs);
+#else
+#line 12677
 			Sleep(1);
+#endif
+#line 12678
 			gDLL->GetGameCoreLock();
 		}
 
@@ -13943,8 +13960,20 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 			VP64P3Ta11::Reset(); // TA11: no kept answer across a hand-over (the ui thread may change the real game)
 #endif
 #line 13108
+#if defined(VP64_MT_AI_C10)
+			// C10 (VP64MtAiC10.h): G21, 0 ms with [Performance] TacticalYieldZero in single player, else the stock 1 ms;
+			// decided while the lock is still held
+			const DWORD dwVP64YieldMs = VP64MtAiC10::YieldMs(VP64MtAiC10::SITE_SUPPORT);
+#endif
+#line 13108
 			gDLL->ReleaseGameCoreLock();
+#if defined(VP64_MT_AI_C10)
+			Sleep(dwVP64YieldMs);
+#else
+#line 13109
 			Sleep(1);
+#endif
+#line 13110
 			gDLL->GetGameCoreLock();
 		}
 	}
@@ -14274,3 +14303,8 @@ const char* assignmentTypeNames[] =
 	"WAIT"
 };
 
+#if defined(VP64_MT_AI_C10)
+// C10 (ticket 5642, VP64MtAiC10.h): the key, the guard and the counters of G21
+#include "VP64MtAiC10.inl"
+#endif
+#line 13299
