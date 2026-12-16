@@ -810,6 +810,11 @@ public:
 	bool VP64IsClosestCityPlotsMapDirty() const { return m_cityDistancePlots.IsDirty(); }
 #endif
 #line 808
+#if defined(VP64_MT_AI_C7B) && !defined(VP64_SPEED_P3)
+	// C7b (VP64MtAiC7bB.h): G14 reads it too (VP64_SPEED_P3 declares it above otherwise)
+	bool VP64IsClosestCityPlotsMapDirty() const { return m_cityDistancePlots.IsDirty(); }
+#endif
+#line 808
 
 	PlayerTypes GetClosestCityOwnerByPlots(  const CvPlot* pPlot, bool bMajorsOnly=false );
 

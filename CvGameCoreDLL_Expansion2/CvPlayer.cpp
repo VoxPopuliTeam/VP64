@@ -48362,6 +48362,13 @@ CvPlot* CvPlayer::GetBestSettlePlot(CvUnit* pUnit, CvAIOperation* pOpToIgnore, b
 
 	CvMap& kMap = GC.getMap();
 	int iNumPlots = kMap.numPlots();
+#if defined(VP64_MT_AI_C7B)
+	// C7b (VP64MtAiC7bB.h): G14, without a unit and without logging a plot whose cached found value already fails the
+	// final test below is not scored again (only while that value is the one getFoundValue would read)
+	const bool bVP64Settle = !pUnit && !bLogging && VP64MtAiC7b::On(VP64MtAiC7b::SITE_SETTLE_SKIP);
+	const bool bVP64SettleVerify = bVP64Settle && VP64MtAiC7b::Verify();
+#endif
+#line 48365
 	for(int iPlotLoop = 0; iPlotLoop < iNumPlots; iPlotLoop++)
 	{
 		CvPlot* pPlot = kMap.plotByIndexUnchecked(iPlotLoop);
@@ -48422,6 +48429,29 @@ CvPlot* CvPlayer::GetBestSettlePlot(CvUnit* pUnit, CvAIOperation* pOpToIgnore, b
 			continue;
 		}
 
+#if defined(VP64_MT_AI_C7B)
+		int iVP64Cached = 0;
+		bool bVP64Rejected = false;
+		if (bVP64Settle)
+		{
+			// the cache filled this turn for every plot (getFoundValue would not refresh it) and the closest-city map clean
+			// (GetCityDistanceInPlots would not rebuild it): then every call below up to getFoundValue only reads
+			const bool bVP64Current = m_iPlotFoundValuesUpdateTurn == GC.getGame().getGameTurn() && m_viPlotFoundValues.size() == (size_t)iNumPlots;
+			const bool bVP64Dirty = GC.getGame().VP64IsClosestCityPlotsMapDirty();
+			iVP64Cached = (bVP64Current && !bVP64Dirty) ? getPlotFoundValueNoUpdate(pPlot->getX(), pPlot->getY()) : 0;
+			bVP64Rejected = VP64MtAiC7bB::SettleReject(bVP64Current, bVP64Dirty, getNumCities(), iVP64Cached);
+			if (bVP64Rejected)
+			{
+				if (!bVP64SettleVerify)
+				{
+					VP64MtAiC7b::Count(VP64MtAiC7b::SITE_SETTLE_SKIP, VP64MtAiC7b::STAT_TAKEN);
+					continue;
+				}
+				VP64MtAiC7b::Count(VP64MtAiC7b::SITE_SETTLE_SKIP, VP64MtAiC7b::STAT_COMPARED);
+			}
+		}
+#endif
+#line 48425
 		if (IsPlotTargetedForCity(pPlot,pOpToIgnore))
 		{
 			//--------------
@@ -48476,6 +48506,12 @@ CvPlot* CvPlayer::GetBestSettlePlot(CvUnit* pUnit, CvAIOperation* pOpToIgnore, b
 		//finally no more obstacles
 		//with caching - is set to -1 if not possible / not good enough
 		int iValue = pPlot->getFoundValue(eOwner);
+#if defined(VP64_MT_AI_C7B)
+		// verify mode: a plot the item skips must read the cached value here and fail the test below
+		if (bVP64Rejected && (iValue != iVP64Cached || !((getNumCities() == 0 && iValue < 0) || (getNumCities() > 0 && iValue <= 0))))
+			VP64MtAiC7b::Count(VP64MtAiC7b::SITE_SETTLE_SKIP, VP64MtAiC7b::STAT_MISMATCHES);
+#endif
+#line 48479
 		//--------------
 		if (bLogging)
 			dump << pPlot << ",1," << iDanger << "," << iFertility << "," << iScale << "," << iValue << ",cached" << std::endl;

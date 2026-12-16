@@ -11,6 +11,11 @@
 #define CIV5_BUILDING_CLASSES_H
 
 #include "CvDatabaseUtility.h"
+#if defined(VP64_MT_AI_C7B)
+// C7b of the multithreaded AI port (VP64MtAiC7bB.h): G14 settle plot, G15 building prerequisites
+#include "VP64MtAiC7bB.h"
+#endif
+#line 14
 
 #define MAX_THEMING_BONUSES 12
 
