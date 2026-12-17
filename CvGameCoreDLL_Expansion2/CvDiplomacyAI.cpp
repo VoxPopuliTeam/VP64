@@ -21,6 +21,11 @@
 #include "CvMinorCivAI.h"
 #include "CvNotifications.h"
 #include "SqliteLoggerRegistrations.h"
+#if defined(VP64_MT_AI_C7A)
+// C7a of the multithreaded AI port (VP64MtAiC7aThreat.h): G11, the threat rosters
+#include "VP64MtAiC7aThreat.h"
+#endif
+#line 24
 
 // must be included after all other headers
 #include "LintFree.h"
@@ -12052,9 +12057,37 @@ int CvDiplomacyAI::GetNumberOfThreatenedCities(PlayerTypes ePlayer)
 	int iCityLoop = 0;
 	vector<PlayerTypes> vTheirWarAllies = GetOffensiveWarAllies(ePlayer, /*bIncludeMinors*/ true, /*bReverseMode*/ true);
 	vTheirWarAllies.push_back(ePlayer);
+#if defined(VP64_MT_AI_C7A)
+	// C7a G11 (VP64MtAiC7aThreat.h): with [Performance] AiThreatRosters in single player, the enemies are indexed once
+	// for all cities and each city adds into a fixed roster; the answer is stock's IsInDangerFromPlayers'.
+	VP64MtAiC7aThreat::Roster kVP64Roster;
+	const bool bVP64Roster = VP64MtAiC7a::On(VP64MtAiC7a::SITE_THREAT_ROSTER) && kVP64Roster.Admit(vTheirWarAllies);
+#endif
+#line 12017
 	for (const CvCity* pFriendlyCity = GetPlayer()->firstCity(&iCityLoop); pFriendlyCity != NULL; pFriendlyCity = GetPlayer()->nextCity(&iCityLoop))
 	{
+#if defined(VP64_MT_AI_C7A)
+		bool bVP64Danger = false;
+		if (!bVP64Roster)
+			bVP64Danger = pFriendlyCity->IsInDangerFromPlayers(vTheirWarAllies);
+		else
+		{
+			bVP64Danger = VP64MtAiC7aThreat::InDanger(*pFriendlyCity, vTheirWarAllies, kVP64Roster);
+			if (VP64MtAiC7a::Verify())
+			{
+				const bool bVP64Stock = pFriendlyCity->IsInDangerFromPlayers(vTheirWarAllies);
+				VP64MtAiC7a::Count(VP64MtAiC7a::SITE_THREAT_ROSTER, VP64MtAiC7a::STAT_COMPARED);
+				if (bVP64Stock != bVP64Danger)
+					VP64MtAiC7a::Count(VP64MtAiC7a::SITE_THREAT_ROSTER, VP64MtAiC7a::STAT_MISMATCHES);
+				bVP64Danger = bVP64Stock;
+			}
+		}
+		if (bVP64Danger)
+#else
+#line 12019
 		if (pFriendlyCity->IsInDangerFromPlayers(vTheirWarAllies))
+#endif
+#line 12020
 			iCountCitiesInDanger++;
 	}
 
@@ -58504,3 +58537,8 @@ MoveTroopsResponseTypes CvDiplomacyAI::GetMoveTroopsRequestResponse(PlayerTypes 
 	return eResponse;
 }
 //--------------------------------------------------
+#if defined(VP64_MT_AI_C7A)
+// C7a of the multithreaded AI port: G11, the threat rosters (one definition)
+#include "VP64MtAiC7aThreat.inl"
+#endif
+#line 58461
