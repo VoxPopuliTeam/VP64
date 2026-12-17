@@ -682,6 +682,10 @@ namespace
 
 void PlotEvent(const CvPlot* pPlot)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12: the first reach's stamp, before the test for the state
+#endif
+#line 685
 	State* p = Get();
 	if (!p || !pPlot)
 		return;
@@ -691,6 +695,10 @@ void PlotEvent(const CvPlot* pPlot)
 
 void PlotAndAdjacentEvent(const CvPlot* pPlot)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 694
 	State* p = Get();
 	if (!p || !pPlot)
 		return;
@@ -706,6 +714,10 @@ void PlotAndAdjacentEvent(const CvPlot* pPlot)
 
 void TeamPlotEvent(const CvPlot* pPlot, int eTeam)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 709
 	State* p = Get();
 	if (!p || !pPlot)
 		return;
@@ -715,6 +727,10 @@ void TeamPlotEvent(const CvPlot* pPlot, int eTeam)
 
 void UnitEvent(const CvUnit* pUnit)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 718
 	State* p = Get();
 	if (!p || !pUnit)
 		return;
@@ -726,6 +742,10 @@ void UnitEvent(const CvUnit* pUnit)
 
 void UnitMove(const CvPlot* pOld, const CvPlot* pNew)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 729
 	State* p = Get();
 	if (!p)
 		return;
@@ -738,6 +758,10 @@ void UnitMove(const CvPlot* pOld, const CvPlot* pNew)
 
 void TeamEvent(int eTeam)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 741
 	State* p = Get();
 	if (!p)
 		return;
@@ -747,6 +771,10 @@ void TeamEvent(int eTeam)
 
 void PlayerEvent(int ePlayer)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 750
 	State* p = Get();
 	if (!p)
 		return;
@@ -756,6 +784,10 @@ void PlayerEvent(int ePlayer)
 
 void PlayerPlotsEvent(int ePlayer)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 759
 	State* p = Get();
 	if (!p || ePlayer < 0 || ePlayer >= MAX_PLAYERS)
 		return;
@@ -769,6 +801,10 @@ void PlayerPlotsEvent(int ePlayer)
 
 void TeamPlotsEvent(int eTeam)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 772
 	State* p = Get();
 	if (!p || eTeam < 0 || eTeam >= MAX_TEAMS)
 		return;
@@ -782,6 +818,10 @@ void TeamPlotsEvent(int eTeam)
 
 PlotScope::PlotScope(const CvPlot* pPlot) : m_iPlot(pPlot ? pPlot->GetPlotIndex() : -1)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstEnterPlot(); // C7a G12: a setter mid-change, nothing kept or used until its end
+#endif
+#line 785
 	State* p = Get();
 	if (p)
 		BumpPlotIndex(p, m_iPlot);
@@ -789,6 +829,10 @@ PlotScope::PlotScope(const CvPlot* pPlot) : m_iPlot(pPlot ? pPlot->GetPlotIndex(
 
 PlotScope::~PlotScope()
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstExitPlot(); // C7a G12
+#endif
+#line 792
 	State* p = Get();
 	if (p)
 		BumpPlotIndex(p, m_iPlot);
@@ -816,6 +860,10 @@ TeamScope::~TeamScope()
 
 void TurnStart(int iTurn)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12: the first reach's window ends here (and the turn changed)
+#endif
+#line 819
 	State* p = Get();
 	if (!p)
 	{
@@ -872,6 +920,10 @@ void TurnStart(int iTurn)
 
 void GameReset()
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12: the map goes
+#endif
+#line 875
 	State* p = Get();
 	if (!p)
 		return;
@@ -892,6 +944,13 @@ void GameReset()
 ReachablePlots Reach(const CvUnit* pUnit, int iFlags, const PlotIndexContainer& zoc)
 {
 	State* p = Get();
+#if defined(VP64_MT_AI_C7A) && !VP64_DANGER_STATS_ON
+	// C7a G12 (VP64MtAiC7aDanger.h): while the package keeps nothing, with [Performance] AiDangerFirstReach in single
+	// player, an enemy unit's reach kept for one game core update
+	if ((!p || p->bPartial) && pUnit && pUnit->plot() && VP64MtAiC7aDanger::FirstOpen())
+		return VP64MtAiC7aDanger::FirstReach(pUnit, iFlags, zoc);
+#endif
+#line 895
 	if (!pUnit || !pUnit->plot())
 		return TacticalAIHelpers::GetAllPlotsInReachThisTurn(pUnit, pUnit ? pUnit->plot() : NULL, iFlags, 0, pUnit ? pUnit->maxMoves() : -1, zoc);
 	// entries belong to the game-core thread and its path finder (two-thread rule): any other thread searches as stock
@@ -1258,6 +1317,10 @@ namespace
 
 void LandmassEvent()
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstInvalidate(); // C7a G12
+#endif
+#line 1261
 	State* p = Get();
 	if (!p)
 		return;

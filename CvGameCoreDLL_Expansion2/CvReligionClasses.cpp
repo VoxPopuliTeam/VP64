@@ -20,6 +20,11 @@
 #include "CvTacticalAnalysisMap.h"
 #include "CvInternalGameCoreUtils.h"
 #include "SqliteLoggerRegistrations.h"
+#if defined(VP64_MT_AI_C7A)
+// C7a of the multithreaded AI port (VP64MtAiC7aDanger.h): G12, the missionary loop is a request on the core path finder
+#include "VP64MtAiC7aDanger.h"
+#endif
+#line 23
 
 #include "LintFree.h"
 
@@ -6766,6 +6771,12 @@ CvCity* CvReligionAI::ChooseMissionaryTargetCity(CvUnit* pUnit, const vector<pai
 			continue;
 		}
 		unsigned int uVP64Generation = GC.GetPathFinder().GetCurrentGenerationID();
+#endif
+#line 6700
+#if defined(VP64_MT_AI_C7A)
+		// C7a G12: the search and the generation test after it are one request on the core path finder (a kept first reach
+		// inside would change which search the test sees)
+		const VP64MtAiC7aDanger::FirstOuter kVP64C7aMission(VP64MtAiC7aDanger::FirstOuterWanted());
 #endif
 #line 6700
 		if (pUnit->GeneratePath(it->pPlot,iFlags,INT_MAX,piTurns) )

@@ -113,13 +113,17 @@ namespace VP64MtAiC7a
 		Flush();
 	}
 
-	// the items' per-update calls go here (none yet)
+	// the items' per-update calls go here
 	UpdateScope::UpdateScope()
 	{
 		MaybeFlush();
+		void DangerFirstBegin(); // G12 (VP64MtAiC7aDanger.h, defined with CvDangerPlots.cpp): the first reach's frame
+		DangerFirstBegin();
 	}
 
 	UpdateScope::~UpdateScope()
 	{
+		void DangerFirstEnd(); // G12: the first reach's kept reaches go
+		DangerFirstEnd();
 	}
 }

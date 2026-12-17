@@ -33,6 +33,11 @@ static int VP64TradeLookup(const CvPlot* pStart, const SPathFinderUserData& d, c
 static void VP64TradeStore(int iState, const map<int, SPath>& result, const SPathFinderUserData& cur);
 #endif
 #line 29
+#if defined(VP64_MT_AI_C7A)
+// C7a of the multithreaded AI port (VP64MtAiC7aDanger.h): G12, the requests on the core path finder for the first reach
+#include "VP64MtAiC7aDanger.h"
+#endif
+#line 29
 #if defined(VP64_SPEED_P5)
 #if defined(VP64_SPEED_P5_VERIFY) || defined(VP64_SPEED_P5_SPOIL) || defined(VP64_SPEED_P5_SPOIL_EVERY)
 #include "VP64SpeedVerify.h"
@@ -4592,6 +4597,11 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 ///	atomic call, should be threadsafe
 SPath CvPathFinder::GetPath(int iXstart, int iYstart, int iXdest, int iYdest, const SPathFinderUserData& data, TurnCountMode eMode)
 {
+#if defined(VP64_MT_AI_C7A)
+	// C7a G12: a request on the core path finder is open (no first reach is used inside it)
+	const VP64MtAiC7aDanger::FirstOuter kVP64C7aRequest(VP64MtAiC7aDanger::FirstOuterWanted() && this == &GC.GetPathFinder());
+#endif
+#line 3555
 	//make sure we don't call this from dll and lua at the same time
 	bool bHadLock = gDLL->HasGameCoreLock();
 	if(!bHadLock)
@@ -4673,6 +4683,11 @@ int CvPathFinder::GetPathLengthInTurns(const CvPlot * pStartPlot, const CvPlot *
 /// get all plots which can be reached in a certain amount of turns
 ReachablePlots CvPathFinder::GetPlotsInReach(int iXstart, int iYstart, const SPathFinderUserData& data)
 {
+#if defined(VP64_MT_AI_C7A)
+	// C7a G12: a request on the core path finder is open (no first reach is used inside it)
+	const VP64MtAiC7aDanger::FirstOuter kVP64C7aRequest(VP64MtAiC7aDanger::FirstOuterWanted() && this == &GC.GetPathFinder());
+#endif
+#line 3636
 	//make sure we don't call this from dll and lua at the same time
 	bool bHadLock = gDLL->HasGameCoreLock();
 	if(!bHadLock)
@@ -4730,6 +4745,11 @@ ReachablePlots CvPathFinder::GetPlotsInReach(const CvPlot * pStartPlot, const SP
 
 map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<CvPlot*> vDestPlots, const SPathFinderUserData& data)
 {
+#if defined(VP64_MT_AI_C7A)
+	// C7a G12: a request on the core path finder is open (no first reach is used inside it)
+	const VP64MtAiC7aDanger::FirstOuter kVP64C7aRequest(VP64MtAiC7aDanger::FirstOuterWanted() && this == &GC.GetPathFinder());
+#endif
+#line 3693
 	//make sure we don't call this from dll and lua at the same time
 	bool bHadLock = gDLL->HasGameCoreLock();
 	if(!bHadLock)
