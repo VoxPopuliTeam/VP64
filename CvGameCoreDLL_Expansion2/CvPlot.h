@@ -665,6 +665,11 @@ public:
 	bool IsKnownVisibleToTeam(TeamTypes eTeam) const;
 	void IncreaseKnownVisibilityCount(TeamTypes eTeam, TeamTypes eTeam2=NO_TEAM);
 	void ResetKnownVisibility();
+#if defined(VP64_MT_AI_C7A)
+	// C7a G18 verify mode (VP64MtAiC7aSight.h): the raw known visibility counts (MAX_TEAMS entries)
+	const uint8* VP64MtAiC7aKnownCounts() const { return m_aiKnownVisibilityCount; }
+#endif
+#line 668
 	bool IsTeamImpassable(TeamTypes eTeam) const;
 	void SetTeamImpassable(TeamTypes eTeam, bool bValue);
 

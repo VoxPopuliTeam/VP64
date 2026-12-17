@@ -20,7 +20,7 @@ namespace VP64MtAiC7a
 		{ "danger_extra",		VP64MtAi::ITEM_DANGER_FIRST_REACH },
 		{ "sight_pass",			VP64MtAi::ITEM_SIGHT_FAST_PASS },
 		{ "sight_apply",		VP64MtAi::ITEM_SIGHT_FAST_PASS },
-		{ "sight_extra",		VP64MtAi::ITEM_SIGHT_FAST_PASS },
+		{ "sight_fallback",		VP64MtAi::ITEM_SIGHT_FAST_PASS },
 	};
 
 	// written on the game core's thread only (the sight pass's jobs count nothing)

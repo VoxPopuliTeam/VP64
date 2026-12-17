@@ -51,7 +51,8 @@ namespace VP64MtAiC7a
 		SITE_DANGER_EXTRA,		// G12 spare
 		SITE_SIGHT_PASS,		// G18 CvTacticalAI::UpdateVisibility: one captured and computed border pass
 		SITE_SIGHT_APPLY,		// G18 a border plot's sight applied from the pass
-		SITE_SIGHT_EXTRA,		// G18 spare
+		SITE_SIGHT_EXTRA,		// G18 stock's fallback: calls = a pass given up at a live call that did not match its next
+								// captured source; taken = a pass that ended with captured sources left unused
 		NUM_SITES
 	};
 

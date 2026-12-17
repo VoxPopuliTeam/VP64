@@ -24,6 +24,11 @@
 #include <iomanip>
 #include <sstream>
 #include <cmath>
+#if defined(VP64_MT_AI_C7A)
+// C7a of the multithreaded AI port (VP64MtAiC7aSight.h): G18, the sight border pass
+#include "VP64MtAiC7aSight.h"
+#endif
+#line 27
 #include "LintFree.h"
 
 //for easier debugging
@@ -337,6 +342,12 @@ bool CvTacticalAI::IsInFocusArea(const CvPlot* pPlot) const
 void CvTacticalAI::UpdateVisibility()
 {
 	const TeamTypes eTeam = m_pPlayer->getTeam();
+#if defined(VP64_MT_AI_C7A)
+	// C7a G18 (VP64MtAiC7aSight.h): with [Performance] AiSightFastPass and AiWorkerThreads in single player (VP only),
+	// the range-1 sight of interior border plots is computed in one pass and applied in stock's order
+	VP64MtAiC7aSight::Pass kVP64SightPass(this);
+#endif
+#line 340
 
 
 	for (int iI = 0; iI < GC.getMap().numPlots(); iI++)
@@ -344,6 +355,10 @@ void CvTacticalAI::UpdateVisibility()
 		CvPlot* pLoopPlot = GC.getMap().plotByIndexUnchecked(iI);
 		pLoopPlot->ResetKnownVisibility();
 	}
+#if defined(VP64_MT_AI_C7A)
+	kVP64SightPass.Prepare(eTeam, m_pPlayer->GetID());
+#endif
+#line 347
 
 	for (int iI = 0; iI < GC.getMap().numPlots(); iI++)
 	{
@@ -421,7 +436,15 @@ void CvTacticalAI::UpdateVisibilityFromBorders(CvPlot* pPlot)
 
 	if (ePlotTeam != NO_TEAM && ePlotTeam != ePlayerTeam)
 	{
+#if defined(VP64_MT_AI_C7A)
+		// C7a G18: the pass of this UpdateVisibility answers an interior plot that matches its next captured source
+		if (!VP64MtAiC7aSight::Border(this, pPlot, ePlotTeam, eMinorCivAllyTeam, GD_INT_GET(PLOT_VISIBILITY_RANGE)))
+			pPlot->ChangeKnownAdjacentSight(ePlotTeam, eMinorCivAllyTeam, GD_INT_GET(PLOT_VISIBILITY_RANGE), NO_DIRECTION);
+#else
+#line 424
 		pPlot->ChangeKnownAdjacentSight(ePlotTeam, eMinorCivAllyTeam, GD_INT_GET(PLOT_VISIBILITY_RANGE), NO_DIRECTION);
+#endif
+#line 425
 	}
 }
 
@@ -14273,4 +14296,9 @@ const char* assignmentTypeNames[] =
 	"HEAL",
 	"WAIT"
 };
+#if defined(VP64_MT_AI_C7A)
+// C7a of the multithreaded AI port: G18, the sight border pass
+#include "VP64MtAiC7aSight.inl"
+#endif
+#line 13298
 
