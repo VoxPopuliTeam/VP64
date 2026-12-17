@@ -32,7 +32,9 @@
 // plot, a range other than 1 or a failed batch gives stock's call for that plot (and for the rest of the pass after a
 // mismatch). The analysis: c5-64bit-patch research/08-performance/mt-ai-c7a.md.
 // Only in a game of Vox Populi (MOD_BALANCE_VP), as the build, and only with at least 1024 owned plots, 1024 plots
-// revealed to the team and 1024 interior border sources (the build's thresholds).
+// revealed to the team and 1024 interior border sources (the build's thresholds). Tests only:
+// VP64_MT_AI_C7A_SIGHT_MIN = n sets the three thresholds (and the executor's 4096) to n, so small identity games take
+// the pass too.
 #pragma once
 #if defined(VP64_MT_AI_C7A)
 

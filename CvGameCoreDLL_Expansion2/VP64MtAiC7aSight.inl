@@ -133,7 +133,28 @@ namespace VP64MtAiC7aSight
 	static PassData s_kData;
 	static PassData* s_pActive = NULL;
 
-	enum { MIN_PLOTS = 1024, MIN_SOURCES = 1024, MIN_THREADED_SOURCES = 4096 };
+	// the build's thresholds; tests only: VP64_MT_AI_C7A_SIGHT_MIN = n (1 .. 1000000) sets all three to n, so that small
+	// identity games take the pass and its executor batch too (the thresholds choose when to take it, never what it
+	// answers)
+	struct Thresholds
+	{
+		int iPlots, iSources, iThreaded;
+		Thresholds() : iPlots(1024), iSources(1024), iThreaded(4096)
+		{
+			char szValue[16] = {};
+			const DWORD n = GetEnvironmentVariableA("VP64_MT_AI_C7A_SIGHT_MIN", szValue, sizeof(szValue));
+			if (n == 0 || n >= sizeof(szValue))
+				return;
+			const int iMin = atoi(szValue);
+			if (iMin >= 1 && iMin <= 1000000)
+				iPlots = iSources = iThreaded = iMin;
+		}
+	};
+	static const Thresholds& Limits()
+	{
+		static const Thresholds s_kLimits;
+		return s_kLimits;
+	}
 
 	// the inputs of every interior border source, in plot order (UpdateVisibility's order); false = no pass
 	static bool Capture(PassData& d, TeamTypes eTeam, PlayerTypes ePlayer)
@@ -177,7 +198,7 @@ namespace VP64MtAiC7aSight
 			d.vSources.push_back(kSource);
 		}
 		const int iCount = (int)d.vSources.size();
-		if (iCount < MIN_SOURCES)
+		if (iCount < Limits().iSources)
 			return false;
 		d.vResults.resize(iCount);
 		Batch kBatch;
@@ -187,7 +208,7 @@ namespace VP64MtAiC7aSight
 		kBatch.pResults = &d.vResults[0];
 		kBatch.iCount = iCount;
 		const int iJobs = kBatch.Jobs();
-		if (iCount >= MIN_THREADED_SOURCES)
+		if (iCount >= Limits().iThreaded)
 		{
 			VP64MtAi::Report kReport;
 			const bool bDone = VP64MtAi::Run("sight_border", GC.getGame().getGameTurn(), ePlayer, iJobs, &kBatch, &Batch::Work,
@@ -248,7 +269,7 @@ namespace VP64MtAiC7aSight
 		if (d.iWidth < 8 || d.iHeight < 8 || d.iWidth * d.iHeight != d.iPlots)
 			return;
 		// cheap upper bounds first (the build's): no capture on sparse early turns
-		if (kMap.getOwnedPlots() < MIN_PLOTS || GET_TEAM(eTeam).GetNumRevealedPlots() < MIN_PLOTS)
+		if (kMap.getOwnedPlots() < Limits().iPlots || GET_TEAM(eTeam).GetNumRevealedPlots() < Limits().iPlots)
 			return;
 		bool bReady = false;
 		try
