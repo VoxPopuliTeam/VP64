@@ -840,21 +840,37 @@ PlotScope::~PlotScope()
 
 PlayerScope::PlayerScope(int ePlayer) : m_ePlayer(ePlayer)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstEnterPlot(); // C7a G12: a player setter mid-change, nothing kept or used until its end
+#endif
+#line 799
 	PlayerEvent(m_ePlayer);
 }
 
 PlayerScope::~PlayerScope()
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstExitPlot(); // C7a G12
+#endif
+#line 804
 	PlayerEvent(m_ePlayer);
 }
 
 TeamScope::TeamScope(int eTeam) : m_eTeam(eTeam)
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstEnterPlot(); // C7a G12: a team setter mid-change, nothing kept or used until its end
+#endif
+#line 809
 	TeamEvent(m_eTeam);
 }
 
 TeamScope::~TeamScope()
 {
+#if defined(VP64_MT_AI_C7A)
+	VP64MtAiC7aDanger::FirstExitPlot(); // C7a G12
+#endif
+#line 814
 	TeamEvent(m_eTeam);
 }
 

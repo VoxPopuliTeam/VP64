@@ -43,7 +43,7 @@ namespace VP64MtAiC7a
 	// here and a name in the .inl's table when used.
 	enum Site
 	{
-		SITE_THREAT_ROSTER = 0,	// G11 IsInDangerFromPlayers through the fixed roster (one row per city assessed)
+		SITE_THREAT_ROSTER = 0,	// G11 calls: GetNumberOfThreatenedCities with the item on; taken: cities assessed by the roster
 		SITE_THREAT_RING,		// G11 the ring plots of the assessment by offsets
 		SITE_THREAT_EXTRA,		// G11 spare
 		SITE_DANGER_FIRST,		// G12 CvDangerPlots: an enemy unit's reach kept while the danger package keeps none
