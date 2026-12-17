@@ -7,7 +7,9 @@
 // the path finder's test builds count from every search in globals: the threaded path stays off in them
 #if defined(VP64_SPEED_OPENLIST_VERIFY) || defined(VP64_SPEED_OPENLIST_SPOIL_EVERY) || \
 	defined(VP64_SPEED_P5_VERIFY) || defined(VP64_SPEED_P5_SPOIL) || defined(VP64_SPEED_P5_SPOIL_EVERY) || \
-	defined(VP64_SPEED_P6_VERIFY) || defined(VP64_SPEED_P14_VERIFY) || defined(VP64_SPEED_P14_SPOIL_EVERY)
+	defined(VP64_SPEED_OPENLIST_SPOIL) || defined(VP64_SPEED_P6_VERIFY) || defined(VP64_SPEED_P6_SPOIL) || \
+	defined(VP64_SPEED_P6_SPOIL_EVERY) || defined(VP64_SPEED_P14_VERIFY) || defined(VP64_SPEED_P14_SPOIL) || \
+	defined(VP64_SPEED_P14_SPOIL_EVERY)
 #define VP64_MT_AI_C6_TEST_BUILD 1
 #else
 #define VP64_MT_AI_C6_TEST_BUILD 0
@@ -499,6 +501,14 @@ struct Batch
 	std::vector<Job> vJobs;
 	std::vector<Row> vRows;
 	Batch() : bLocked(false), bReady(false), bVerify(false), iSlice(0), iNext(0), iCompare((size_t)-1) {}
+	// the snapshot's rows are no longer read (refused, dropped, or the last city reached): stock's searches from here
+	// take the lock themselves, as without the batch
+	void Unlock()
+	{
+		if (bLocked)
+			gDLL->ReleaseGameCoreLock();
+		bLocked = false;
+	}
 };
 
 namespace
@@ -616,6 +626,7 @@ ArmyPaths::ArmyPaths(CvPlayer& kPlayer) : m_pBatch(NULL)
 	{
 		Count(STAT_REFUSED);
 		pBatch->vRows.clear();
+		pBatch->Unlock();
 	}
 }
 
@@ -623,8 +634,7 @@ ArmyPaths::~ArmyPaths()
 {
 	if (!m_pBatch)
 		return;
-	if (m_pBatch->bLocked)
-		gDLL->ReleaseGameCoreLock();
+	m_pBatch->Unlock();
 	delete m_pBatch;
 	m_pBatch = NULL;
 	MaybeFlush();
@@ -648,9 +658,12 @@ bool ArmyPaths::Take(const CvCity* pCity, std::map<int, SPath>& kLand, std::map<
 	}
 	if (!b.bReady)
 	{
+		b.Unlock();
 		Count(STAT_ROWS_STOCK, 2);
 		return false;
 	}
+	if (i + 2 >= b.vRows.size())
+		b.Unlock();
 	if (b.bVerify)
 	{
 		b.iCompare = i;
