@@ -13,6 +13,11 @@
 #include "CvDiplomacyAI.h"
 #include "CvMilitaryAI.h"
 #include "CvMinorCivAI.h"
+#if defined(VP64_MT_AI_C7A)
+// C7a of the multithreaded AI port (VP64MtAiC7aDanger.h): G12, the danger fog ring and the first reach
+#include "VP64MtAiC7aDanger.h"
+#endif
+#line 16
 
 // must be included after all other headers
 #include "LintFree.h"
@@ -188,6 +193,12 @@ void CvDangerPlots::AddFogDanger(CvPlot* pOrigin, TeamTypes eEnemyTeam, int iRan
 		return;
 
 	iRange = range(iRange, 1, 5);
+#if defined(VP64_MT_AI_C7A)
+	// C7a G12 (VP64MtAiC7aDanger.h): with [Performance] AiDangerFirstReach in single player, the ring of an inner hidden
+	// plot by index offsets
+	const VP64MtAiC7aDanger::FogRing kFogRing;
+#endif
+#line 191
 	CvPlayer& thisPlayer = GET_PLAYER(m_ePlayer);
 	TeamTypes thisTeam = thisPlayer.getTeam();
 
@@ -203,6 +214,11 @@ void CvDangerPlots::AddFogDanger(CvPlot* pOrigin, TeamTypes eEnemyTeam, int iRan
 				continue;
 
 			//for simplicity assume each hidden unit can hit a target within range 2
+#if defined(VP64_MT_AI_C7A)
+			if (kFogRing.Add(m_DangerPlots, pPotentialHiddedUnitPlot, pOrigin->getDomain()))
+				continue; // C7a G12: stock's fog counts of this ring added
+#endif
+#line 206
 			for (int j = 0; j < RING_PLOTS[2]; j++)
 			{
 				CvPlot* pAttackPlot = iterateRingPlots(pPotentialHiddedUnitPlot, j);
@@ -1033,3 +1049,8 @@ std::vector<CvUnit*> CvDangerPlotContents::GetPossibleAttackers(TeamTypes eTeamF
 // the enemy-reach cache of the danger maps: VP64SpeedDanger.h
 #include "VP64SpeedDanger.inl"
 #endif
+#if defined(VP64_MT_AI_C7A)
+// C7a G12, the danger fog ring and the first reach: VP64MtAiC7aDanger.h
+#include "VP64MtAiC7aDanger.inl"
+#endif
+#line 1036
