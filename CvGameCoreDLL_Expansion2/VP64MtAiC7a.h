@@ -78,6 +78,10 @@ namespace VP64MtAiC7a
 
 	// One per CvGame::update, declared right after its UpdateThreadScope (so the guard reads the update's state): the
 	// counters' flush and the items' per-update begin and end, if an item needs one (their calls are in the .inl).
+	// G12 the first reach's frame (VP64MtAiC7aDanger.inl, compiled with CvDangerPlots.cpp), called by UpdateScope
+	void DangerFirstBegin();
+	void DangerFirstEnd();
+
 	struct UpdateScope
 	{
 		UpdateScope();

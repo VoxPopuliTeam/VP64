@@ -117,13 +117,11 @@ namespace VP64MtAiC7a
 	UpdateScope::UpdateScope()
 	{
 		MaybeFlush();
-		void DangerFirstBegin(); // G12 (VP64MtAiC7aDanger.h, defined with CvDangerPlots.cpp): the first reach's frame
-		DangerFirstBegin();
+		DangerFirstBegin(); // G12: the first reach's frame
 	}
 
 	UpdateScope::~UpdateScope()
 	{
-		void DangerFirstEnd(); // G12: the first reach's kept reaches go
-		DangerFirstEnd();
+		DangerFirstEnd(); // G12: the kept reaches go
 	}
 }
