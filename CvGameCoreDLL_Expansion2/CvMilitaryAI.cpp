@@ -25,6 +25,11 @@
 #include "VP64SpeedP7.h"
 #endif
 #line 23
+#if defined(VP64_MT_AI_C6)
+// C6 of the multithreaded AI port: army paths in parallel
+#include "VP64MtAiC6.h"
+#endif
+#line 23
 
 // set this to 1 in debugger if needed
 int gDebugOutput = 0;
@@ -972,11 +977,29 @@ size_t CvMilitaryAI::UpdateAttackTargets()
 	bool bP7Reverse = false;
 #endif
 #line 821
+#if defined(VP64_MT_AI_C6)
+	// C6 (VP64MtAiC6.h): every city's army paths in one batch on the executor, when the key is on
+	VP64MtAiC6::ArmyPaths kVP64ArmyPaths(*m_pPlayer);
+#endif
+#line 821
 	int iCityLoop = 0;
 	for (CvCity* pMusterCity = m_pPlayer->firstCity(&iCityLoop); pMusterCity != NULL; pMusterCity = m_pPlayer->nextCity(&iCityLoop))
 	{
+#if defined(VP64_MT_AI_C6)
+		// C6: this city's rows from the batch, else stock's two searches (verify mode compares them)
+		map<int, SPath> landpaths, waterpaths;
+		if (!kVP64ArmyPaths.Take(pMusterCity, landpaths, waterpaths))
+		{
+			landpaths = GetArmyPathsFromCity(pMusterCity, false);
+			waterpaths = GetArmyPathsFromCity(pMusterCity, true);
+			kVP64ArmyPaths.Check(landpaths, waterpaths);
+		}
+#else
+#line 824
 		map<int, SPath> landpaths = GetArmyPathsFromCity(pMusterCity, false);
 		map<int, SPath> waterpaths = GetArmyPathsFromCity(pMusterCity, true);
+#endif
+#line 826
 
 		//first filter land targets
 		for (map<int, SPath>::iterator it = landpaths.begin(); it != landpaths.end(); ++it)

@@ -372,6 +372,13 @@ void CvAStar::Reset()
 	m_bSealiftCitiesChecked = false;
 	m_bChangePortCitiesChecked = false;
 
+#if defined(VP64_MT_AI_C6)
+	// C6 (VP64MtAiC6.h): a private army path finder runs on a worker lane; the path log globals belong to the
+	// game thread's finders
+	if (m_bVP64MtAiC6Private)
+		return;
+#endif
+#line 267
 	//will be set multiple times but who cares
 	g_bPathFinderLogging = false;
 #if defined(MOD_CORE_DEBUGGING)
@@ -6164,5 +6171,10 @@ bool VP64OpenList::SpoilEveryCheck::SpoilPop()
 {
 	return VP64_OL_SPOIL("OL.pop");
 }
+#endif
+#line 4692
+#if defined(VP64_MT_AI_C6)
+// C6 of the multithreaded AI port: army paths in parallel (VP64MtAiC6.h)
+#include "VP64MtAiC6.inl"
 #endif
 #line 4692

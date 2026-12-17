@@ -389,6 +389,16 @@ public:
 	{
 		return m_iCurrentGenerationID;
 	}
+#if defined(VP64_MT_AI_C6)
+	// C6 (VP64MtAiC6.h): a step finder search that a private finder answered moves the generation as the
+	// search would have (FindPathWithCurrentConfiguration's step)
+	void VP64MtAiC6RetireSearch()
+	{
+		if (++m_iCurrentGenerationID == 0)
+			m_iCurrentGenerationID = 1;
+	}
+#endif
+#line 142
 
 	inline bool IsAirliftCitiesChecked() const
 	{
@@ -599,6 +609,11 @@ protected:
 	bool m_bSealiftCitiesChecked;
 	bool m_bSealiftImprovementsChecked;
 	bool m_bChangePortCitiesChecked; // performance: we need to evaluate great admiral targets only the first time we're on a plot that allows changing ports
+#if defined(VP64_MT_AI_C6)
+	// C6 (VP64MtAiC6.h): a private army path finder of a worker lane; Reset leaves the path log globals alone
+	bool m_bVP64MtAiC6Private = false;
+#endif
+#line 294
 
 	//for debugging
 	CvString m_strName;
