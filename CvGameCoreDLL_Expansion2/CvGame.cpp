@@ -85,6 +85,11 @@ extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(GUID* pguid);
 #include "VP64MtAiC2.h"
 #endif
 #line 78
+#if defined(VP64_MT_AI_C3)
+// C3 of the multithreaded AI port (VP64MtAiC3.h): the distance maps in parallel
+#include "VP64MtAiC3.h"
+#endif
+#line 78
 
 // Public Functions...
 // must be included after all other headers
@@ -1169,6 +1174,12 @@ void CvGame::uninit()
 	// C2 (VP64MtAiC2.h): the lanes' private trade finders go after the executor has stopped; the test counters are
 	// written
 	VP64MtAiC2::Release();
+#endif
+#line 1152
+#if defined(VP64_MT_AI_C3)
+	// C3 (VP64MtAiC3.h): the lanes' private step finders go after the executor has stopped (nothing can be building
+	// here); the test counters are written
+	VP64MtAiC3::Release();
 #endif
 #line 1152
 #if defined(VP64_HIDDEN_EMBARK)

@@ -379,6 +379,13 @@ void CvAStar::Reset()
 		return;
 #endif
 #line 267
+#if defined(VP64_MT_AI_C3)
+	// C3 (VP64MtAiC3.h): a private step finder runs on a worker lane; the path log globals belong to the game thread's
+	// finders
+	if (m_bVP64MtAiC3Private)
+		return;
+#endif
+#line 267
 	//will be set multiple times but who cares
 	g_bPathFinderLogging = false;
 #if defined(MOD_CORE_DEBUGGING)
@@ -6188,5 +6195,10 @@ bool VP64OpenList::SpoilEveryCheck::SpoilPop()
 // C2 of the multithreaded AI port: trade path searches in parallel, trade bounds (VP64MtAiC2.h); after the trade
 // package (VP64SpeedTrade.inl), whose store it uses
 #include "VP64MtAiC2.inl"
+#endif
+#line 4692
+#if defined(VP64_MT_AI_C3)
+// C3 of the multithreaded AI port: the distance maps in parallel (VP64MtAiC3.h)
+#include "VP64MtAiC3.inl"
 #endif
 #line 4692
