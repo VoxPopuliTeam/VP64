@@ -3945,7 +3945,7 @@ static int g_lkNotMapLogs;      // ticket 0866: the run start / end lines writte
 static int64_t g_lkNoUvRun;     // ticket 5140: frames in the current run of kind nouv (0: none)
 static int g_lkNoUvLogs;        // ticket 5140: the run start / end lines written (up to 20)
 
-// The insertion with lockstep / a FrameSource (SourcePath()). Main thread; under SafeComposite's SEH guard.
+// The insertion with lockstep / a FrameSource (SourcePath()). On the current rendering thread under SafeComposite's SEH guard.
 static void CompositeSource(ID3D11RenderTargetView* rtv)
 {
 	const int64_t t0 = Qpc();
@@ -3955,7 +3955,8 @@ static void CompositeSource(ID3D11RenderTargetView* rtv)
 	row.kind = LK_NONE;
 	if (!EnsureResources()) return;
 	if (!LkEnsureSource()) { row.kind = LK_NONE; g_lkI.none++; g_noDraw++; return; }
-	g_src->poll(t0);
+	if (g_ring) g_ring->pollRender();
+	else g_src->poll(t0);
 	const int64_t want = g_lkUvF;
 	// Ticket 0866 (fork issue #12): a frame without the world's UpdateViews while the EXE's camera is not the map's (the
 	// strategic view, and a leader screen or popup opened from it) shows no 3D world in stock. Its back buffer's scene
@@ -4058,15 +4059,21 @@ static void CompositeSource(ID3D11RenderTargetView* rtv)
 		vpframe::FrameSource* src = g_src;
 		const bool ring = g_srcKind == HO_RING;
 		// The ring's poll() calls GetData on the EXE's immediate context: at most every 0.25 ms and never in the last
-		// 0.5 ms before the deadline (with it in every spin the ring cpu arm ended 14 of 183 waits up to 49 ms late on a
+		// 0.5 ms before a bounded deadline. Exact waits must keep polling past that deadline (with it in every spin the ring cpu arm ended 14 of 183 waits up to 49 ms late on a
 		// machine loaded by two games, 2026-11-13 08:50 [L stand-in; that GetData is the cause is inferred])
 		const int64_t pollEvery = g_freq.QuadPart / 4000, quiet = g_lkUvDeadline - g_freq.QuadPart / 2000;
 		int64_t lastPoll = 0;
+		bool submitted = false;
 		auto ready = [&]() {
 			if (ring)
 			{
 				int64_t now = Qpc();
-				if (now < quiet && now - lastPoll >= pollEvery) { src->poll(now); lastPoll = now; }
+				if ((g_cfg.lockstepExact || now < quiet) && now - lastPoll >= pollEvery)
+				{
+					if (g_cfg.lockstepExact) g_ring->pollExact(now, row.wait0, submitted);
+					else g_ring->pollRender();
+					lastPoll = now;
+				}
 			}
 			if (src->newest() >= want) return true;
 			return (held = LkHeld(want)) != 0;   // ticket 0691
@@ -5691,12 +5698,12 @@ static void StatsTick(int64_t now)
 		double wM, wP, wX, uM, uP, uX;
 		MeanP99(g_lkWaitUs, g_nLkWait, wM, wP, wX);
 		MeanP99(g_lkUvUs, g_nLkUv, uM, uP, uX);
-		char ring[256] = "";
+		char ring[384] = "";
 		if (g_ring)
 		{
 			const vpframe::RingSourceStats& rs = g_ring->stats();
-			_snprintf_s(ring, _TRUNCATE, " ring_gen=%u ring_sync=%u ring_exact=%lld ring_older=%lld ring_none=%lld ring_released=%lld ring_fence_waits=%lld ring_claim_retries=%lld ring_pending=%d",
-				g_ring->generation(), g_ring->syncInForce(), rs.exact, rs.older, rs.none, rs.released, rs.fenceWaits, rs.claimRetries, g_ring->pending());
+			_snprintf_s(ring, _TRUNCATE, " ring_gen=%u ring_sync=%u ring_exact=%lld ring_older=%lld ring_none=%lld ring_released=%lld ring_fence_waits=%lld ring_claim_retries=%lld ring_pending=%d ring_exact_flushes=%lld",
+				g_ring->generation(), g_ring->syncInForce(), rs.exact, rs.older, rs.none, rs.released, rs.fenceWaits, rs.claimRetries, g_ring->pending(), rs.exactFlushes);
 		}
 		Log("lockstep 1s: lockstep=%d src=%s open=%d bound_us=%u giveup=%d hook=%s pub_uv=%d pub_present=%d exact=%d older=%d none=%d nopub=%d noins=%d "
 			"waits=%d wait_mean_us=%.1f wait_p99_us=%.1f wait_max_us=%.1f late_start=%d overrun=%d overrun_max_us=%.1f wait_off=%d giveups=%d recoveries=%d gave_up=%d "
