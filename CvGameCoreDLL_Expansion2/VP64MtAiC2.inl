@@ -119,9 +119,10 @@ void MaybeFlush()
 	Flush();
 }
 
+// G3 b, the TR7 walk's skip: off in verify mode, so that the verify run is stock's game apart from the comparisons
 bool TradeBoundsOn()
 {
-	return BoundsOn();
+	return BoundsOn() && !Verify();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -652,8 +653,8 @@ namespace
 			kWork.pTouched = &vStagedTouched;
 			kWork.pTested = &vTested;
 			kWork.pSkipped = &vSkipped;
-			if (VP64MtAi::Run("trade-paths", kGrid.iTurn, (int)kGrid.ePlayer, iJobs, &kWork, SearchJob, iWidth, kReport) &&
-				kReport.ok && kReport.completed == iJobs && kWork.iBad == 0)
+			const bool bRan = VP64MtAi::Run("trade-paths", kGrid.iTurn, (int)kGrid.ePlayer, iJobs, &kWork, SearchJob, iWidth, kReport);
+			if (bRan && kReport.ok && kReport.completed == iJobs && kWork.iBad == 0)
 			{
 				vRows.swap(vStaged);
 				vTouched.swap(vStagedTouched);
@@ -664,6 +665,10 @@ namespace
 				}
 				return true;
 			}
+			// refused by the executor before any job ran, or every job ran to its end (a river neighbour outside the
+			// snapshot's model ends a search between rounds, with its nodes in its finder's lists): the finders stay
+			if ((!bRan && kReport.completed == 0) || (kReport.ok && kReport.completed == iJobs))
+				return false;
 		}
 		catch (...)
 		{
