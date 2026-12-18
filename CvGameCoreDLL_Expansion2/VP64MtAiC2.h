@@ -48,7 +48,7 @@
 //     destination stamp move as stock's searches would move them.
 // Tests:
 //   VP64_MT_AI_C2_VERIFY = 1 (tests only): every search runs on the workers, stock's searches run too, the rows are
-//   compared and stock's are used. The game is then stock's.
+//   compared and stock's are used; the TR7 walk's skip (G3 b) is off. The game is then stock's.
 //   VP64_MT_AI_C2_DIR = a folder: VP64MtAiC2-<pid>.txt is rewritten there at most once a second after an
 //   UpdateTradePathCache call and at CvGame::uninit: the keys, the lanes, verify mode and the counters.
 #pragma once
