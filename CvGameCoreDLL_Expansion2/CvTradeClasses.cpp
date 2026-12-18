@@ -27,6 +27,11 @@
 
 #include "LintFree.h"
 #include "CvTradeClasses.h"
+#if defined(VP64_MT_AI_C2)
+// C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel, trade bounds
+#include "VP64MtAiC2.h"
+#endif
+#line 30
 
 //=====================================
 // CvGameTrade
@@ -526,6 +531,12 @@ void CvGameTrade::UpdateTradePathCache(PlayerTypes ePlayer1)
 	VP64Trade::Begin(ePlayer1);
 #endif
 #line 524
+#if defined(VP64_MT_AI_C2)
+	// C2 (VP64MtAiC2.h): every search of this loop that the trade package will not answer, in one batch on the executor,
+	// when the key is on (after the package's scope opened: its store answers first, as in each stock search)
+	VP64MtAiC2::TradePaths kVP64TradePaths(kPlayer1, vDestPlots);
+#endif
+#line 524
 	int iOriginCityLoop = 0;
 	for (CvCity* pOriginCity = kPlayer1.firstCity(&iOriginCityLoop); pOriginCity != NULL; pOriginCity = kPlayer1.nextCity(&iOriginCityLoop))
 	{
@@ -546,7 +557,19 @@ void CvGameTrade::UpdateTradePathCache(PlayerTypes ePlayer1)
 		//get all paths
 		//paths from origin city to dest city
 		//map<index of dest's city plot, path to this city>
+#if defined(VP64_MT_AI_C2)
+		// C2: this search's row from the batch or the trade package's store, else stock's search (verify mode compares)
+		map<int, SPath> waterpaths;
+		if (!kVP64TradePaths.Take(pCityPlot, vDestPlots, data, waterpaths))
+		{
+			waterpaths = GC.GetStepFinder().GetMultiplePaths(pCityPlot, vDestPlots, data);
+			kVP64TradePaths.Check(waterpaths);
+		}
+#else
+#line 544
 		map<int, SPath> waterpaths = GC.GetStepFinder().GetMultiplePaths(pCityPlot, vDestPlots, data);
+#endif
+#line 545
 		for (map<int, SPath>::iterator it = waterpaths.begin(); it != waterpaths.end(); ++it)
 		{
 			CvPlot* plot = GC.getMap().plotByIndex(it->first);
@@ -565,7 +588,19 @@ void CvGameTrade::UpdateTradePathCache(PlayerTypes ePlayer1)
 		data.ePath = PT_TRADE_LAND;
 
 		//get all paths
+#if defined(VP64_MT_AI_C2)
+		// C2: as the water search above
+		map<int, SPath> landpaths;
+		if (!kVP64TradePaths.Take(pCityPlot, vDestPlots, data, landpaths))
+		{
+			landpaths = GC.GetStepFinder().GetMultiplePaths(pCityPlot, vDestPlots, data);
+			kVP64TradePaths.Check(landpaths);
+		}
+#else
+#line 563
 		map<int, SPath> landpaths = GC.GetStepFinder().GetMultiplePaths(pCityPlot, vDestPlots, data);
+#endif
+#line 564
 		for (map<int, SPath>::iterator it = landpaths.begin(); it != landpaths.end(); ++it)
 		{
 			CvPlot* plot = GC.getMap().plotByIndex(it->first);
@@ -5325,12 +5360,40 @@ void CvPlayerTrade::UpdateFurthestPossibleTradeRoute(DomainTypes eDomain, CvCity
 		vVP64Dest.reserve(kRow.size());
 		for (std::map<int, STradePathInfo>::const_iterator itVP64 = kRow.begin(); itVP64 != kRow.end(); ++itVP64)
 			vVP64Dest.push_back(itVP64->first);
+#if defined(VP64_MT_AI_C2)
+		// C2 (VP64MtAiC2.h), trade bounds (G3 b): each destination's cached length, copied before the walk (a value, not
+		// a reference into the row). GetValidTradeRoutePathLength answers from that same row: the cached length, -1 or 0
+		// (at war). So a destination whose cached length is not above the longest so far cannot change the result, and
+		// its CanCreateTradeRoute and GetValidTradeRoutePathLength (reads only, no event with MOD_EVENTS_TRADE_ROUTES off)
+		// are not needed
+		const bool bVP64Bound = VP64MtAiC2::TradeBoundsOn();
+		std::vector<int> vVP64Raw;
+		if (bVP64Bound)
+		{
+			vVP64Raw.reserve(kRow.size());
+			for (std::map<int, STradePathInfo>::const_iterator itVP64 = kRow.begin(); itVP64 != kRow.end(); ++itVP64)
+				vVP64Raw.push_back(itVP64->second.iNormalizedDistanceRaw);
+		}
+#endif
+#line 5319
 		for (size_t iVP64 = 0; iVP64 < vVP64Dest.size(); iVP64++)
 		{
 			CvPlot* pVP64Plot = GC.getMap().plotByIndex(vVP64Dest[iVP64]);
 			CvCity* pDestCity = pVP64Plot ? pVP64Plot->getPlotCity() : NULL;
 			if (pDestCity == NULL || pDestCity->getOwner() < 0 || pDestCity->getOwner() >= MAX_CIV_PLAYERS)
 				continue;
+#if defined(VP64_MT_AI_C2)
+			if (bVP64Bound)
+			{
+				VP64MtAiC2::Count(VP64MtAiC2::STAT_TR7_VISITED);
+				if (pDestCity->plot() == pVP64Plot && vVP64Raw[iVP64] <= iVP64Tr7Longest)
+				{
+					VP64MtAiC2::Count(VP64MtAiC2::STAT_TR7_SKIPPED);
+					continue;
+				}
+			}
+#endif
+#line 5325
 			if (CanCreateTradeRoute(pOriginCity, pDestCity, eDomain, TRADE_CONNECTION_INTERNATIONAL, false, false))
 			{
 				int iLength = GC.getGame().GetGameTrade()->GetValidTradeRoutePathLength(pOriginCity, pDestCity, eDomain);
