@@ -4,6 +4,11 @@
 #define CIV5_DISTANCE_MAP_H
 
 #include "CvEnums.h"
+#if defined(VP64_MT_AI_C3)
+// C3 of the multithreaded AI port (VP64MtAiC3.h): one plot's value of a distance map built by a batch
+namespace VP64MtAiC3 { struct GeometryValue; }
+#endif
+#line 7
 
 struct STiebreakGenerator
 {
@@ -30,6 +35,14 @@ public:
 	PlayerTypes GetClosestFeatureOwner(const CvPlot& pPlot);
 
 	void Dump(const char* filename);
+#if defined(VP64_MT_AI_C3)
+	// C3 of the multithreaded AI port (VP64MtAiC3.h): the values of a map built by a batch (one per plot, in plot
+	// order); the exchange of two maps' values; verify mode's comparison of every value
+	void VP64MtAiC3Assign(const std::vector<VP64MtAiC3::GeometryValue>& vValues);
+	void VP64MtAiC3Swap(CvDistanceMap& kOther) { m_vData.swap(kOther.m_vData); }
+	bool VP64MtAiC3Equal(const CvDistanceMap& kOther) const;
+#endif
+#line 33
 
 protected:
 	struct SContent {

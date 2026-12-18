@@ -385,6 +385,16 @@ public:
 		return isValid(m_iXdest,m_iYdest);
 	}
 
+#if defined(VP64_MT_AI_C3)
+	// C3 (VP64MtAiC3.h): a step finder search that a private finder answered moves the generation as the search would
+	// have (FindPathWithCurrentConfiguration's step)
+	void VP64MtAiC3RetireSearch()
+	{
+		if (++m_iCurrentGenerationID == 0)
+			m_iCurrentGenerationID = 1;
+	}
+#endif
+#line 138
 	inline unsigned int GetCurrentGenerationID() const
 	{
 		return m_iCurrentGenerationID;
@@ -593,6 +603,11 @@ protected:
 
 	int m_iMovesCached;			// don't calculate this twice per node
 	int m_iTurnsCached;
+#if defined(VP64_MT_AI_C3)
+	// C3 (VP64MtAiC3.h): a private step finder of a worker lane; Reset leaves the path log globals alone
+	bool m_bVP64MtAiC3Private = false;
+#endif
+#line 288
 
 	bool m_bAirliftCitiesChecked; // performance: we need to evaluate airlift targets only the first time we're on a plot that allows airlift from
 	bool m_bAirliftImprovementsChecked; // we need two cached values for airlift: improvements can always be targeted, but cities only when airlifting from a city, not when airlifting from an improvement
