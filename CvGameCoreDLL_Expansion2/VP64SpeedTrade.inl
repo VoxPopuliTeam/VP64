@@ -93,12 +93,22 @@ struct Entry
 	std::vector<TreeNode> aNodes;               // the search tree's nodes that lie on a returned path
 	std::vector<Dest> aDests;                   // in the result's key order
 	size_t uBytes;
+#if defined(VP64_MT_AI_C2)
+	// C2 (VP64MtAiC2.h): the memo generation in which Validate last said yes (0: none). A second Validate of the same
+	// entry in the same generation reads the same memoised plot hashes, so its answer is the same
+	mutable unsigned int uValidGen = 0;
+#endif
+#line 96
 	Entry() : uCfg(0), nTouched(0), bVisited(false), uBytes(0) {}
 	void Swap(Entry& o)
 	{
 		std::swap(uCfg, o.uCfg); std::swap(nTouched, o.nTouched); std::swap(bVisited, o.bVisited);
 		aBits.swap(o.aBits); aBlocks.swap(o.aBlocks); aNodes.swap(o.aNodes); aDests.swap(o.aDests);
 		std::swap(uBytes, o.uBytes);
+#if defined(VP64_MT_AI_C2)
+		std::swap(uValidGen, o.uValidGen);
+#endif
+#line 102
 	}
 };
 
@@ -406,6 +416,12 @@ unsigned long long Cfg(const CvPlot* pStart, const SPathFinderUserData& d)
 // walks the touched set in plot-index order and compares each block's hash; stops at the first block that differs
 bool Validate(const Entry& e, int iType)
 {
+#if defined(VP64_MT_AI_C2)
+	// C2: the batch asked this entry already, in this memo generation
+	if (e.uValidGen == g_s.uMemoGen)
+		return true;
+#endif
+#line 409
 	int nSeen = 0;
 	size_t iBlock = 0;
 	unsigned long long h = 0x3C6EF372FE94F82BULL;
@@ -434,7 +450,16 @@ bool Validate(const Entry& e, int iType)
 			return false;
 		iBlock++;
 	}
+#if defined(VP64_MT_AI_C2)
+	if (nSeen != e.nTouched || iBlock != e.aBlocks.size())
+		return false;
+	e.uValidGen = g_s.uMemoGen;
+	return true;
+#else
+#line 437
 	return nSeen == e.nTouched && iBlock == e.aBlocks.size();
+#endif
+#line 438
 }
 
 // the result exactly as GetMultiplePaths builds it (the walk of the parent chain, reversed), with the turn slice and
