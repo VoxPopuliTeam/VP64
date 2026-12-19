@@ -30,8 +30,36 @@ namespace
 	{
 		"calls", "built", "refused", "small", "jobs", "predicted_hits", "rows_taken", "rows_store", "rows_stock", "dropped",
 		"compared", "mismatches", "paths", "microseconds", "capture_microseconds", "lanes", "bound_tested", "bound_skipped",
-		"tr7_visited", "tr7_skipped"
+		"tr7_visited", "tr7_skipped", "updates", "search_microseconds", "plan_microseconds", "tr7_microseconds",
+		"n0", "n1", "n2_3", "n4_7", "n8_15", "n16_31", "n32", "t0", "t1", "t2_3", "t4_7", "t8_15", "t16_31", "t32",
+		"b0", "b1", "b2_3", "b4_7", "b8_15", "b16_31", "b32", "w0", "w1", "w2_3", "w4_7", "w8_15", "w16_31", "w32", "snapshot_plots"
 	};
+
+	long long Ticks()
+	{
+		LARGE_INTEGER k;
+		QueryPerformanceCounter(&k);
+		return k.QuadPart;
+	}
+
+	// a counter of microseconds is kept in ticks and written in microseconds
+	bool IsTicks(int i)
+	{
+		return i == STAT_SEARCH_MICROSECONDS || i == STAT_PLAN_MICROSECONDS || i == STAT_TR7_MICROSECONDS ||
+			i == STAT_CAPTURE_MICROSECONDS || (i >= STAT_T0 && i <= STAT_T32);
+	}
+
+	long long Microseconds(long long iTicks)
+	{
+		LARGE_INTEGER k;
+		QueryPerformanceFrequency(&k);
+		return (long long)((double)iTicks * 1000000.0 / (double)k.QuadPart);
+	}
+
+	int WorkBucket(int iWork)
+	{
+		return iWork <= 1 ? (iWork <= 0 ? 0 : 1) : iWork < 4 ? 2 : iWork < 8 ? 3 : iWork < 16 ? 4 : iWork < 32 ? 5 : 6;
+	}
 
 	bool ReadSwitch(const char* szName)
 	{
@@ -103,7 +131,7 @@ void Flush()
 		VP64MtAi::Info(VP64MtAi::ITEM_TRADE_BOUNDS).szKey, VP64MtAi::KeyOn(VP64MtAi::ITEM_TRADE_BOUNDS) ? 1 : 0,
 		VP64MtAi::Lanes(), VP64_MT_AI_C2_TEST_BUILD, Verify() ? 1 : 0);
 	for (int i = 0; i < NUM_STATS; i++)
-		fprintf(pFile, "%s %lld\n", s_aszStats[i], s_aiStats[i]);
+		fprintf(pFile, "%s %lld\n", s_aszStats[i], IsTicks(i) ? Microseconds(s_aiStats[i]) : s_aiStats[i]);
 	fclose(pFile);
 }
 
@@ -117,6 +145,14 @@ void MaybeFlush()
 		return;
 	s_uLast = uNow;
 	Flush();
+}
+
+Timed::Timed(Stat eStat) : m_eStat(eStat), m_iFrom(ReportPath() ? Ticks() : 0) {}
+
+Timed::~Timed()
+{
+	if (m_iFrom != 0)
+		Count(m_eStat, Ticks() - m_iFrom);
 }
 
 // G3 b, the TR7 walk's skip: off in verify mode, so that the verify run is stock's game apart from the comparisons
@@ -178,6 +214,19 @@ namespace
 	const int kWaterMinStep = PATH_BASE_COST;
 	// a batch with fewer searches than this is left to stock (one search runs on the caller's lane anyway)
 	const int kMinJobs = 2;
+
+	int MinJobs()
+	{
+		static int s_iMin = 0;
+		if (s_iMin == 0)
+		{
+			char szValue[16] = {};
+			const DWORD n = GetEnvironmentVariableA("VP64_MT_AI_C2_MINJOBS", szValue, sizeof(szValue));
+			const int iValue = (n == 0 || n >= sizeof(szValue)) ? 0 : atoi(szValue);
+			s_iMin = iValue > 0 ? iValue : kMinJobs;
+		}
+		return s_iMin;
+	}
 
 	struct Grid
 	{
@@ -658,11 +707,16 @@ namespace
 			{
 				vRows.swap(vStaged);
 				vTouched.swap(vStagedTouched);
+				long long iTested = 0;
 				for (size_t i = 0; i < vWork.size(); i++)
 				{
-					Count(STAT_BOUND_TESTED, vTested[i]);
+					iTested += vTested[i];
 					Count(STAT_BOUND_SKIPPED, vSkipped[i]);
 				}
+				Count(STAT_BOUND_TESTED, iTested);
+				Count((Stat)(STAT_B0 + WorkBucket(iJobs)));
+				Count((Stat)(STAT_W0 + WorkBucket(iJobs)), iTested);
+				Count(STAT_SNAPSHOT_PLOTS, (long long)kGrid.vCells.size());
 				return true;
 			}
 			// refused by the executor before any job ran, or every job ran to its end (a river neighbour outside the
@@ -963,9 +1017,27 @@ namespace
 	}
 }
 
-TradePaths::TradePaths(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots) : m_pBatch(NULL)
+TradePaths::TradePaths(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots) : m_pBatch(NULL),
+	m_bTimed(ReportPath() != NULL), m_iWork(-1), m_iTicks(0), m_iFrom(0)
 {
-	if (kPlayer.getNumCities() <= 0 || !On())
+	if (kPlayer.getNumCities() <= 0)
+	{
+		m_bTimed = false;
+		return;
+	}
+	if (!m_bTimed)
+	{
+		Open(kPlayer, vDestPlots);
+		return;
+	}
+	const long long iFrom = Ticks();
+	Open(kPlayer, vDestPlots);
+	m_iTicks += Ticks() - iFrom;
+}
+
+void TradePaths::Open(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots)
+{
+	if (!On())
 		return;
 	Count(STAT_CALLS);
 	Batch* pBatch = new Batch();
@@ -987,6 +1059,7 @@ TradePaths::TradePaths(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots
 #if defined(VP64_SPEED_TRADE)
 		if (!pBatch->bVerify)
 		{
+			const long long iPlanFrom = Ticks();
 			CvMap& kMap = GC.getMap();
 			for (size_t i = 0; i < pBatch->vJobs.size(); i++)
 			{
@@ -998,19 +1071,18 @@ TradePaths::TradePaths(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots
 					Count(STAT_PREDICTED_HITS);
 				}
 			}
+			Count(STAT_PLAN_MICROSECONDS, Ticks() - iPlanFrom);
 		}
 #endif
-		if (iWork < kMinJobs)
+		m_iWork = iWork;
+		if (iWork < MinJobs())
 			Count(STAT_SMALL);
 		else
 		{
 			Grid kGrid;
-			LARGE_INTEGER kFreq, kStart, kEnd;
-			QueryPerformanceFrequency(&kFreq);
-			QueryPerformanceCounter(&kStart);
+			const long long iCaptureFrom = Ticks();
 			Capture(kPlayer, vDestPlots, kGrid);
-			QueryPerformanceCounter(&kEnd);
-			Count(STAT_CAPTURE_MICROSECONDS, (kEnd.QuadPart - kStart.QuadPart) * 1000000 / kFreq.QuadPart);
+			Count(STAT_CAPTURE_MICROSECONDS, Ticks() - iCaptureFrom);
 			pBatch->iSlice = kGrid.iSlice;
 			VP64MtAi::Report kReport;
 			pBatch->bReady = BuildRows(kGrid, pBatch->vJobs, pBatch->vHave, pBatch->vRows, pBatch->vTouched, kReport) &&
@@ -1041,15 +1113,39 @@ TradePaths::TradePaths(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots
 
 TradePaths::~TradePaths()
 {
+	if (m_bTimed)
+	{
+		Count(STAT_UPDATES);
+		Count(STAT_SEARCH_MICROSECONDS, m_iTicks);
+		if (m_iWork >= 0)
+		{
+			Count((Stat)(STAT_N0 + WorkBucket(m_iWork)));
+			Count((Stat)(STAT_T0 + WorkBucket(m_iWork)), m_iTicks);
+		}
+		MaybeFlush();
+	}
 	if (!m_pBatch)
 		return;
 	m_pBatch->Unlock();
 	delete m_pBatch;
 	m_pBatch = NULL;
-	MaybeFlush();
 }
 
 bool TradePaths::Take(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots, const SPathFinderUserData& kData,
+	std::map<int, SPath>& kRow)
+{
+	if (!m_bTimed)
+		return TakeRow(pOrigin, vDestPlots, kData, kRow);
+	const long long iFrom = Ticks();
+	const bool bTaken = TakeRow(pOrigin, vDestPlots, kData, kRow);
+	if (bTaken)
+		m_iTicks += Ticks() - iFrom;
+	else
+		m_iFrom = iFrom;	// stock's search follows; Check ends the part
+	return bTaken;
+}
+
+bool TradePaths::TakeRow(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots, const SPathFinderUserData& kData,
 	std::map<int, SPath>& kRow)
 {
 	if (!m_pBatch)
@@ -1131,6 +1227,11 @@ bool TradePaths::Take(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPl
 
 void TradePaths::Check(const std::map<int, SPath>& kRow)
 {
+	if (m_iFrom != 0)
+	{
+		m_iTicks += Ticks() - m_iFrom;
+		m_iFrom = 0;
+	}
 	if (!m_pBatch || m_pBatch->iCompare == (size_t)-1)
 		return;
 	Batch& b = *m_pBatch;

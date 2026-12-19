@@ -50,7 +50,10 @@
 //   VP64_MT_AI_C2_VERIFY = 1 (tests only): every search runs on the workers, stock's searches run too, the rows are
 //   compared and stock's are used; the TR7 walk's skip (G3 b) is off. The game is then stock's.
 //   VP64_MT_AI_C2_DIR = a folder: VP64MtAiC2-<pid>.txt is rewritten there at most once a second after an
-//   UpdateTradePathCache call and at CvGame::uninit: the keys, the lanes, verify mode and the counters.
+//   UpdateTradePathCache call and at CvGame::uninit: the keys, the lanes, verify mode and the counters. The times
+//   (search_microseconds, tr7_microseconds) are taken with the keys off too, so that two arms can be compared.
+//   VP64_MT_AI_C2_MINJOBS = N (tests only): the lower limit of a batch's searches (a large N: every call is planned, and
+//   stock searches).
 #pragma once
 #if defined(VP64_MT_AI_C2)
 
@@ -90,6 +93,17 @@ namespace VP64MtAiC2
 		STAT_BOUND_SKIPPED,		// G3 (a): of them skipped by the bound
 		STAT_TR7_VISITED,		// G3 (b): destinations walked by UpdateFurthestPossibleTradeRoute's TR7 walk
 		STAT_TR7_SKIPPED,		// G3 (b): of them skipped by the bound
+		STAT_UPDATES,			// test runs (VP64_MT_AI_C2_DIR): UpdateTradePathCache calls, keys on or off
+		STAT_SEARCH_MICROSECONDS,	// test runs: the searches of those calls: plan, snapshot, batch, rows and stock's searches
+		STAT_PLAN_MICROSECONDS,	// game-thread time of asking the trade package's store before a batch
+		STAT_TR7_MICROSECONDS,	// test runs: UpdateFurthestPossibleTradeRoute's TR7 walks, keys on or off
+		// test runs: calls and search time by the number of searches the store does not answer (key on only)
+		STAT_N0, STAT_N1, STAT_N2, STAT_N4, STAT_N8, STAT_N16, STAT_N32,
+		STAT_T0, STAT_T1, STAT_T2, STAT_T4, STAT_T8, STAT_T16, STAT_T32,
+		// and, for the batches built, the batches, the children tested in their searches and the plots of their snapshots
+		STAT_B0, STAT_B1, STAT_B2, STAT_B4, STAT_B8, STAT_B16, STAT_B32,
+		STAT_W0, STAT_W1, STAT_W2, STAT_W4, STAT_W8, STAT_W16, STAT_W32,
+		STAT_SNAPSHOT_PLOTS,
 		NUM_STATS
 	};
 
@@ -103,6 +117,19 @@ namespace VP64MtAiC2
 	bool Release();
 	// G3 (b): the bound of UpdateFurthestPossibleTradeRoute's TR7 walk is on for this call
 	bool TradeBoundsOn();
+
+	// adds the time of its scope to a counter of microseconds, in a test run (VP64_MT_AI_C2_DIR) only
+	class Timed
+	{
+	public:
+		explicit Timed(Stat eStat);
+		~Timed();
+	private:
+		Timed(const Timed&);
+		Timed& operator=(const Timed&);
+		Stat m_eStat;
+		long long m_iFrom;		// 0: not a test run
+	};
 
 	struct Batch;
 
@@ -118,12 +145,20 @@ namespace VP64MtAiC2
 		// false means the caller runs stock's search (then Check).
 		bool Take(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots, const SPathFinderUserData& kData,
 			std::map<int, SPath>& kRow);
-		// after stock's search of a row Take refused: verify mode compares it with the batch's row
+		// after stock's search of a row Take refused: verify mode compares it with the batch's row; a test run adds its time
 		void Check(const std::map<int, SPath>& kRow);
 	private:
 		TradePaths(const TradePaths&);
 		TradePaths& operator=(const TradePaths&);
+		void Open(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots);
+		bool TakeRow(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots, const SPathFinderUserData& kData,
+			std::map<int, SPath>& kRow);
 		Batch* m_pBatch;
+		// test runs only
+		bool m_bTimed;
+		int m_iWork;			// searches the store does not answer (-1: not planned)
+		long long m_iTicks;		// the searches' time so far
+		long long m_iFrom;		// the start of the running part, 0 = none
 	};
 }
 

@@ -5368,6 +5368,7 @@ void CvPlayerTrade::UpdateFurthestPossibleTradeRoute(DomainTypes eDomain, CvCity
 		// (at war). So a destination whose cached length is not above the longest so far cannot change the result, and
 		// its CanCreateTradeRoute and GetValidTradeRoutePathLength (reads only, no event with MOD_EVENTS_TRADE_ROUTES off)
 		// are not needed
+		const VP64MtAiC2::Timed kVP64Timed(VP64MtAiC2::STAT_TR7_MICROSECONDS);
 		const bool bVP64Bound = VP64MtAiC2::TradeBoundsOn();
 		std::vector<int> vVP64Raw;
 		if (bVP64Bound)
