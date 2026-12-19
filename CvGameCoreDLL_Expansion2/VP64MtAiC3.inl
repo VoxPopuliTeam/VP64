@@ -137,9 +137,10 @@ namespace
 		std::vector<int> vValidRoot;		// [plot]: udValid(NULL, plot)
 		std::vector<int> vValid;			// [plot * 6 + i]: udValid(plot, its neighbour i)
 		std::vector<int> vCost;				// [plot * 6 + i]: udCost(plot, its neighbour i)
+		int iMinCost;						// the smallest cost of vCost that is not negative (a negative cost forbids the step)
 		std::vector<unsigned char> vOwned;	// [plot]: CvPlot::isOwned
 		PathGrid() : iWidth(0), iHeight(0), bWrapX(false), bWrapY(false), kData(NO_PLAYER, PT_ARMY_MIXED, NO_PLAYER, 0),
-			pfHeuristic(NULL), iBasicPlotCost(0), eReadRule(READ_DESTINATION) {}
+			pfHeuristic(NULL), iBasicPlotCost(0), eReadRule(READ_DESTINATION), iMinCost(0) {}
 	};
 
 	// a node's coordinates and its turn count are 16-bit; the costs below are summed in LinkChild's int
@@ -215,6 +216,7 @@ namespace
 			// here) and would read the closest-city map now (that read is made after the batch, when stock makes it)
 			m_sData.iFlags |= CvUnit::MOVEFLAG_IGNORE_ENEMIES;
 			NextGeneration();
+			g.iMinCost = INT_MAX;
 			for (int iY = 0; iY < g.iHeight; iY++)
 				for (int iX = 0; iX < g.iWidth; iX++)
 				{
@@ -231,9 +233,13 @@ namespace
 							if (iCost > PATH_BASE_COST * 1000)
 								return false;
 							g.vCost[(size_t)iPlot * 6 + i] = iCost;
+							if (iCost >= 0 && iCost < g.iMinCost)
+								g.iMinCost = iCost;
 						}
 					}
 				}
+			if (g.iMinCost == INT_MAX)
+				g.iMinCost = 0;
 			m_sData = g.kData;
 			return true;
 		}
@@ -294,6 +300,14 @@ namespace
 		const int iTo = kSelf.Index(node);
 		if (parent == NULL)
 			return g.vValidRoot[iTo];
+		// P5's PF13 (CvAStar::CreateChildren skips such a child only for P5's own cost callback, which a private finder
+		// does not install): a child whose known cost is at most this node's plus the smallest step of the map cannot be
+		// linked (LinkChild returns NS_OBSOLETE, or NS_FORBIDDEN for a negative cost, and changes nothing; a step finder
+		// adds no stop node), so the look-up of its cost is left out. The map read of bReadsMap is not lost: a node with a
+		// known cost above 0 was linked through Cost in this search, and so was every parent but the start node, whose
+		// own children are new when it is expanded.
+		if (node->m_iKnownCost > 0 && parent->m_iKnownCost + g.iMinCost >= node->m_iKnownCost)
+			return FALSE;
 		const int i = Step(parent, node);
 		if (i < 0)
 		{
