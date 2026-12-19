@@ -289,8 +289,11 @@ namespace
 				}
 			}
 			lanes[0].process();
+			// Every job is claimed by now (or a job failed here and the batch is void), so a helper that has not started has
+			// nothing to do: TRUE drops it and waits for the running ones only. With FALSE a batch on a busy machine waited for
+			// helpers that got no core. Not so in AsyncTicket::State::drain: there the caller runs no jobs. Keep the two apart.
 			for (int i = 1; i < n; ++i)
-				WaitForThreadpoolWorkCallbacks(lanes[i].ticket, FALSE);
+				WaitForThreadpoolWorkCallbacks(lanes[i].ticket, TRUE);
 			for (int i = 0; i < n; ++i)
 				collectCpuLane(lanes[i], i != 0, report);
 			return !work.error && report.completed == work.count;
@@ -414,6 +417,8 @@ struct AsyncTicket::State
 	{
 		if (bCancel)
 			InterlockedExchange(&work.cancelled, 1);
+		// a join keeps FALSE, other than CpuPool::run: the owner runs no jobs of this batch, so dropping a helper that has
+		// not started would lose the jobs it was to do
 		for (int i = 0; i < helpers; ++i)
 			WaitForThreadpoolWorkCallbacks(lanes[i].ticket, bCancel ? TRUE : FALSE);
 		report.caller = owner;
