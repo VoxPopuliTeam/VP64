@@ -9,7 +9,7 @@
 #include "CvDistanceMap.h"
 #include "CvGameCoreUtils.h"
 #if defined(VP64_MT_AI_C3)
-// C3 of the multithreaded AI port (VP64MtAiC3.h): the two distance maps built in parallel
+// C3 of the multithreaded AI port (VP64MtAiC3.h): the path length map built in parallel
 #include "VP64MtAiC3.h"
 #endif
 #line 11
@@ -295,25 +295,6 @@ void CvDistanceMapByPlots::Update()
 	const CvMap& map = GC.getMap();
 	int nPlots = map.numPlots();
 
-#if defined(VP64_MT_AI_C3)
-	// C3 (VP64MtAiC3.h), key AiParallelGeometry: the plots split into ranges on the executor, each plot's closest city by
-	// stock's distance and tie rule. Verify mode keeps the batch's maps and compares them with stock's below.
-	const bool bVP64Geometry = VP64MtAiC3::GeometryOn();
-	const bool bVP64Verify = bVP64Geometry && VP64MtAiC3::Verify();
-	CvDistanceMap kVP64All, kVP64Majors;
-	vector<CvDistanceMap> vVP64Players;
-	const bool bVP64Built = bVP64Geometry && VP64MtAiC3::BuildGeometry(kVP64All, kVP64Majors, vVP64Players);
-	if (bVP64Built && !bVP64Verify)
-	{
-		allPlayers.VP64MtAiC3Swap(kVP64All);
-		allMajorPlayers.VP64MtAiC3Swap(kVP64Majors);
-		majorPlayers.swap(vVP64Players);
-		VP64MtAiC3::Count(VP64MtAiC3::STAT_GEO_TAKEN);
-		m_bDirty = false;
-		return;
-	}
-#endif
-#line 231
 	allPlayers.Reset(nPlots, SHRT_MAX);
 	allMajorPlayers.Reset(nPlots, SHRT_MAX);
 	majorPlayers = vector<CvDistanceMap>(MAX_MAJOR_CIVS);
@@ -352,19 +333,6 @@ void CvDistanceMapByPlots::Update()
 		}
 	}
 
-#if defined(VP64_MT_AI_C3)
-	if (bVP64Built && bVP64Verify)
-	{
-		bool bVP64Same = allPlayers.VP64MtAiC3Equal(kVP64All) && allMajorPlayers.VP64MtAiC3Equal(kVP64Majors) &&
-			majorPlayers.size() == vVP64Players.size();
-		for (size_t iVP64 = 0; bVP64Same && iVP64 < majorPlayers.size(); iVP64++)
-			bVP64Same = majorPlayers[iVP64].VP64MtAiC3Equal(vVP64Players[iVP64]);
-		VP64MtAiC3::Count(VP64MtAiC3::STAT_GEO_COMPARED);
-		if (!bVP64Same)
-			VP64MtAiC3::Count(VP64MtAiC3::STAT_GEO_MISMATCHES);
-	}
-#endif
-#line 269
 	m_bDirty = false;
 }
 
@@ -420,29 +388,4 @@ void CvDistanceMap::Dump(const char* filename)
 	out.close();
 
 }
-#if defined(VP64_MT_AI_C3)
-// C3 of the multithreaded AI port (VP64MtAiC3.h)
-void CvDistanceMap::VP64MtAiC3Assign(const std::vector<VP64MtAiC3::GeometryValue>& vValues)
-{
-	m_vData.clear();
-	m_vData.reserve(vValues.size());
-	for (size_t i = 0; i < vValues.size(); i++)
-		m_vData.push_back(SContent((int)vValues[i].distance, (int)vValues[i].owner, vValues[i].feature));
-}
-
-bool CvDistanceMap::VP64MtAiC3Equal(const CvDistanceMap& kOther) const
-{
-	if (m_vData.size() != kOther.m_vData.size())
-		return false;
-	for (size_t i = 0; i < m_vData.size(); i++)
-	{
-		const SContent& a = m_vData[i];
-		const SContent& b = kOther.m_vData[i];
-		if (a.distance != b.distance || a.owner != b.owner || a.feature != b.feature)
-			return false;
-	}
-	return true;
-}
-#endif
-#line 288
 

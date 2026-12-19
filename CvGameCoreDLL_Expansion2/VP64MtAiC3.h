@@ -1,9 +1,9 @@
 // VP64MtAiC3.h: child C3 of the port of the "VP64 Multithreaded AI" build (ticket 5634):
-// the game's two city distance maps built in parallel, each behind its own key, off by default.
+// the game's city distance map by path length built in parallel behind its own key, off by default.
 //   G4  AiParallelDistance  CvDistanceMapByPathLength::Update (the closest city by army steps, CvGame's
 //                           m_cityDistancePathLength): every city's step finder flood on its own lane.
-//   G5  AiParallelGeometry  CvDistanceMapByPlots::Update (the closest city by plot distance, m_cityDistancePlots):
-//                           the plots split into ranges, one range per job.
+// The build's second map (G5, AiParallelGeometry, CvDistanceMapByPlots::Update) was ported too, counted and dropped:
+// at best 0.3 % of a huge turn (mt-ai-c3.md section 6.2). That key does nothing here.
 // x64 fork only. Seen only inside `#if defined(VP64_MT_AI_C3)`: with the define off this file is not included and the
 // DLL is the base's. The define comes from this file's marker row in the patch's DLL build script. The branch
 // is cut from child C1's (VP64MtAi.h: the executor, the key accessor and the guard every item shares), so both defines
@@ -11,8 +11,7 @@
 //
 // Origin: adapted from OberjarlMagnus's build "VP64 Multithreaded AI" v0.1.0-beta
 // (github.com/OberjarlMagnus/Experimental-Build-VP64-5.5.1-, source zip of gameplay revision 676ffbfeb; files
-// LabDistance.h, LabDistance.inl, LabGeometry.h, LabGeometry.inl, BetaDistance.h and the two Update functions in
-// CvDistanceMap.cpp), itself a derivative of the Vox Populi DLL and under its licence (License.rtf). Reworked for this
+// LabDistance.h, LabDistance.inl, BetaDistance.h and CvDistanceMapByPathLength::Update in CvDistanceMap.cpp), itself a derivative of the Vox Populi DLL and under its licence (License.rtf). Reworked for this
 // fork:
 //   - the keys come from C1's accessor (VP64MtAi::ItemOn: the item's key, AiWorkerThreads > 0, the guard), not the
 //     build's environment switches VP64_MT_DISTANCE and VP64_MT_GEOMETRY (compiled default on); verify mode is a test
@@ -32,22 +31,20 @@
 //     path log globals, the run-time histogram), and CvAStar::Reset leaves the path log globals alone in it
 //     (CvAStar::m_bVP64MtAiC3Private); the shared step finder's generation id moves as the skipped searches would
 //     have moved it (CvAStar::VP64MtAiC3RetireSearch).
-//   - G5 keeps the build's kernel (hex coordinates captured once, the closest city per plot with stock's tie rule);
-//     the rows go into the maps through CvDistanceMap::VP64MtAiC3Assign.
 // The analysis (the stock functions these replace, every side effect they skip, why the game stays the same) is in
 // the patch's notes on child C3.
 //
 // Rules:
 //   - off unless VP64MtAi::ItemOn(item) (key on, AiWorkerThreads > 0, not multiplayer, the game core's update, core
-//     debugging off) and no path finder test build is on (OPENLIST/P5/P6/P14 verify or spoil; G4 only). Multiplayer
+//     debugging off) and no path finder test build is on (OPENLIST/P5/P6/P14 verify or spoil). Multiplayer
 //     always runs stock.
 //   - any doubt (a step the model has no answer for, a configured callback this item does not know, a refused or
 //     failed batch, a city that is not the batch's next) runs stock for the whole update.
 //   - with a key on the game is the same game: G4's rows equal stock's GetPlotsInReach rows and are applied by stock's
-//     own UpdateDistanceIfLower and tie rule in stock's order; G5's values equal stock's per plot.
+//     own UpdateDistanceIfLower and tie rule in stock's order.
 // Tests:
-//   VP64_MT_AI_C3_VERIFY = 1 (tests only): the batches run, stock runs too and is used, and the two are compared
-//   (rows per city and the closest-city map read for G4, every value of every map for G5). The game is then stock's.
+//   VP64_MT_AI_C3_VERIFY = 1 (tests only): the batch runs, stock runs too and is used, and the two are compared
+//   (rows per city and the closest-city map read). The game is then stock's.
 //   VP64_MT_AI_C3_DIR = a folder: VP64MtAiC3-<pid>.txt is rewritten there at most once a second after an update and at
 //   CvGame::uninit: the keys, the lanes, verify mode and the counters.
 #pragma once
@@ -61,7 +58,6 @@
 #include <vector>
 
 class CvCity;
-class CvDistanceMap;
 class ReachablePlots;
 
 namespace VP64MtAiC3
@@ -80,13 +76,6 @@ namespace VP64MtAiC3
 		STAT_PATH_MISMATCHES,	// verify mode: cities whose rows differed (stock's were used)
 		STAT_PATH_READ_MISMATCHES, // verify mode: updates where the predicted map read differed from stock's
 		STAT_PATH_MICROSECONDS,	// executor time of the path batches
-		STAT_GEO_CALLS,			// plot distance updates with the item on
-		STAT_GEO_BUILT,			// batches built
-		STAT_GEO_REFUSED,		// batches not built
-		STAT_GEO_TAKEN,			// updates answered by the batch
-		STAT_GEO_COMPARED,		// verify mode: maps compared with stock's
-		STAT_GEO_MISMATCHES,	// verify mode: maps that differed (stock's were used)
-		STAT_GEO_MICROSECONDS,	// executor time of the geometry batches
 		STAT_LANES,				// sum of the lanes the batches ran on
 		NUM_STATS
 	};
@@ -138,22 +127,6 @@ namespace VP64MtAiC3
 		PathWork* m_pWork;
 		bool m_bLocked;
 	};
-
-	// -----------------------------------------------------------------------------------------------------------------
-	// G5: one CvDistanceMapByPlots::Update
-	// one plot's value: the layout and the default of CvDistanceMap::SContent (SHRT_MAX, no owner 0xFFFF, no city -1)
-	struct GeometryValue
-	{
-		unsigned short distance;
-		unsigned short owner;
-		int feature;
-		GeometryValue() : distance(SHRT_MAX), owner(0xFFFF), feature(-1) {}
-	};
-
-	bool GeometryOn();
-	// the three maps of CvDistanceMapByPlots::Update (kPlayers: MAX_MAJOR_CIVS maps, an alive major's filled, the
-	// others empty, as stock leaves them); false: nothing usable, stock runs
-	bool BuildGeometry(CvDistanceMap& kAll, CvDistanceMap& kMajors, std::vector<CvDistanceMap>& vPlayers);
 }
 
 #endif
