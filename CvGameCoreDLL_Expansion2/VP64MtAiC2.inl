@@ -212,8 +212,9 @@ namespace
 	// capped yield 20; TradePathWaterCost: never below the base); G3 (a) skips by them
 	const int kLandMinStep = (PATH_BASE_COST * (120 - 70 - 20)) / 120;
 	const int kWaterMinStep = PATH_BASE_COST;
-	// a batch with fewer searches than this is left to stock (one search runs on the caller's lane anyway)
-	const int kMinJobs = 2;
+	// a batch with fewer searches than this is left to stock: the snapshot reads the whole map, which fewer searches do not
+	// pay back (set by counted work on a huge map, not by times: the patch's notes on child C2, 4a)
+	const int kMinJobs = 8;
 
 	int MinJobs()
 	{
