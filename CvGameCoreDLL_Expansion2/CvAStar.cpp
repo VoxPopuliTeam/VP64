@@ -379,13 +379,6 @@ void CvAStar::Reset()
 		return;
 #endif
 #line 267
-#if defined(VP64_MT_AI_C3)
-	// C3 (VP64MtAiC3.h): a private step finder runs on a worker lane; the path log globals belong to the game thread's
-	// finders
-	if (m_bVP64MtAiC3Private)
-		return;
-#endif
-#line 267
 	//will be set multiple times but who cares
 	g_bPathFinderLogging = false;
 #if defined(MOD_CORE_DEBUGGING)

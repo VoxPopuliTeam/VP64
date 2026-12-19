@@ -28,8 +28,8 @@
 //     callback would have read the map (the same rule as the configured callback), and the game thread makes that one
 //     read after the batch: the map is rebuilt exactly when stock would have rebuilt it, with the same game state.
 //   - G4's private finder runs its own copy of FindPathWithCurrentConfiguration's loop without the debug block (the
-//     path log globals, the run-time histogram), and CvAStar::Reset leaves the path log globals alone in it
-//     (CvAStar::m_bVP64MtAiC3Private); the shared step finder's generation id moves as the skipped searches would
+//     path log globals, the run-time histogram), and its own copy of CvAStar::Reset, which leaves the
+//     path log globals alone (no function the other searches run is changed: they keep their PGO profile); the shared step finder's generation id moves as the skipped searches would
 //     have moved it (CvAStar::VP64MtAiC3RetireSearch).
 // The analysis (the stock functions these replace, every side effect they skip, why the game stays the same) is in
 // the patch's notes on child C3.
