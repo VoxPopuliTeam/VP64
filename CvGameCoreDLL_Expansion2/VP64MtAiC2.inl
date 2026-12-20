@@ -257,10 +257,7 @@ namespace
 	class Finder : public CvStepFinder
 	{
 	public:
-		Finder() : m_pGrid(NULL), m_pTouched(NULL), m_uTouchGen(0), m_iRiverMiss(0)
-		{
-			m_bVP64MtAiC2Private = true;
-		}
+		Finder() : m_pGrid(NULL), m_pTouched(NULL), m_uTouchGen(0), m_iRiverMiss(0) {}
 
 		// game thread, before a batch: the nodes for this map, and the check that stock's trade configuration is the
 		// one the copy below models (the callbacks and hooks, no destination test, no extra children, the base cost)
@@ -485,6 +482,37 @@ namespace
 			return iCost;
 		}
 
+		// CvAStar::Reset less its last lines: the path log globals belong to the game thread's finders. A copy, so that
+		// Reset itself, which every search of the game runs, keeps the code its PGO profile was trained on
+		void ResetPrivate()
+		{
+#if VP64_MT_AI_C2_TEST_BUILD
+			Reset();	// the path finder's test builds: On() is false, no private finder ever searches
+#else
+			m_pBest = NULL;
+			m_iDestHitCount = 0;
+#if defined(VP64_SPEED_OPENLIST)
+			for (size_t i = 0; i < m_vp64Open.size(); ++i)
+				m_vp64Open.node(i)->clear();
+			m_vp64Open.clear();
+#endif
+			for (std::vector<CvAStarNode*>::iterator it = m_openNodes.begin(); it != m_openNodes.end(); ++it)
+				(*it)->clear();
+			for (std::vector<CvAStarNode*>::iterator it = m_closedNodes.begin(); it != m_closedNodes.end(); ++it)
+				(*it)->clear();
+			m_openNodes.clear();
+			m_closedNodes.clear();
+			m_childNodes.clear();
+			m_iProcessedNodes = 0;
+			m_iTestedNodes = 0;
+			m_iRounds = 0;
+			m_bAirliftCitiesChecked = false;
+			m_bAirliftImprovementsChecked = false;
+			m_bSealiftCitiesChecked = false;
+			m_bChangePortCitiesChecked = false;
+#endif
+		}
+
 		// FindPathWithCurrentConfiguration for a search without a destination and without the destination hook (Prepare
 		// checked them), less its debug block (path log, run-time histogram: globals) and the begin and end hooks
 		// (TradePathInitialize / TradePathUninitialize fill and read only the finder's scratch buffer, which the
@@ -499,7 +527,7 @@ namespace
 			m_iXstart = iXstart;
 			m_iYstart = iYstart;
 			SanitizeFlags();
-			Reset();
+			ResetPrivate();
 			if (!isValid(iXstart, iYstart))
 				return;
 			CvAStar& kBase = *this;

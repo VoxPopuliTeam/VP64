@@ -619,11 +619,6 @@ protected:
 	bool m_bSealiftCitiesChecked;
 	bool m_bSealiftImprovementsChecked;
 	bool m_bChangePortCitiesChecked; // performance: we need to evaluate great admiral targets only the first time we're on a plot that allows changing ports
-#if defined(VP64_MT_AI_C2)
-	// C2 (VP64MtAiC2.h): a private trade finder of a worker lane (Reset leaves the path log globals alone)
-	bool m_bVP64MtAiC2Private = false;
-#endif
-#line 294
 
 	//for debugging
 	CvString m_strName;

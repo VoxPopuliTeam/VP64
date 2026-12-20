@@ -372,13 +372,6 @@ void CvAStar::Reset()
 	m_bSealiftCitiesChecked = false;
 	m_bChangePortCitiesChecked = false;
 
-#if defined(VP64_MT_AI_C2)
-	// C2 (VP64MtAiC2.h): a private trade finder runs on a worker lane; the path log globals belong to the game thread's
-	// finders
-	if (m_bVP64MtAiC2Private)
-		return;
-#endif
-#line 267
 	//will be set multiple times but who cares
 	g_bPathFinderLogging = false;
 #if defined(MOD_CORE_DEBUGGING)
