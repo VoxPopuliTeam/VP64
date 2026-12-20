@@ -81,7 +81,7 @@ extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(GUID* pguid);
 #endif
 #line 78
 #if defined(VP64_MT_AI_C2)
-// C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel, trade bounds
+// C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel
 #include "VP64MtAiC2.h"
 #endif
 #line 78

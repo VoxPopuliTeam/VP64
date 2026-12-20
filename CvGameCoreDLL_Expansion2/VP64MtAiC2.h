@@ -1,17 +1,18 @@
 // VP64MtAiC2.h: child C2 of the port of the "VP64 Multithreaded AI" build (ticket 5633): the
-// trade path searches of CvGameTrade::UpdateTradePathCache in parallel (key AiParallelTrade, inventory row G2) and the
-// trade bounds (key AiTradeBounds, row G3), both off by default. x64 fork only. Seen only inside
-// `#if defined(VP64_MT_AI_C2)`: with the define off this file is not included and the DLL is the base's. The define
-// comes from this file's marker row in the patch's DLL build script. The branch is cut from child C1's
-// (VP64MtAi.h: the executor, the key accessor and the guard every item shares), so both defines are on.
+// trade path searches of CvGameTrade::UpdateTradePathCache in parallel (key AiParallelTrade, inventory row G2), off by
+// default. The build's trade bounds (key AiTradeBounds, row G3) are left out: timed, no gain shown. x64 fork only.
+// Seen only inside `#if defined(VP64_MT_AI_C2)`: with the define off this file is not included and the DLL is
+// the base's. The define comes from this file's marker row in the patch's DLL build script. The branch is
+// cut from child C1's (VP64MtAi.h: the executor, the key accessor and the guard every item shares), so both
+// defines are on.
 //
 // Origin: adapted from OberjarlMagnus's build "VP64 Multithreaded AI" v0.1.0-beta
 // (github.com/OberjarlMagnus/Experimental-Build-VP64-5.5.1-, source zip of gameplay revision 676ffbfeb; files
-// LabTrade.h, LabTrade.inl, LabTradeRange.h, LabTradeBounds.inl and their call sites in CvTradeClasses.cpp and
-// CvAStar.cpp), itself a derivative of the Vox Populi DLL and under its licence (License.rtf). Reworked for this fork
+// LabTrade.h, LabTrade.inl, LabTradeRange.h and their call sites in CvTradeClasses.cpp), itself a derivative of the Vox
+// Populi DLL and under its licence (License.rtf). Reworked for this fork
 // in the form of child C6 (VP64MtAiC6.h, army paths):
 //   - keys from C1's accessor (VP64MtAi::ItemOn), not the build's environment switches VP64_LAB_TRADE (compiled
-//     default "parallel") and VP64_MT_TRADE_BOUND (compiled default "on"); verify mode is a test switch of its own.
+//     default "parallel"); verify mode is a test switch of its own.
 //   - the private finder runs its own copy of FindPathWithCurrentConfiguration's loop for a search without a
 //     destination; its callbacks are stock's trade callbacks over a snapshot, and before every batch the finder checks
 //     that CvStepFinder::Configure still sets the callbacks this copy models (else stock runs).
@@ -19,9 +20,10 @@
 //     kept result) stays in charge: a search it would answer from its store is not sent to a worker, and a search a
 //     worker answered is stored there with the plots its callbacks touched, as stock's search would have been. The
 //     build sent every search to the workers and bypassed that store.
-//   - not taken: the build's private bucket-queue flood (LabTradeQueue.h), its cross-call row reuse (LabTradeReuse.h,
-//     LabTradeRetire.h), the route scoring on workers (LabRouteScore.h/.inl, LabTradeTilePlan.h; the author measured
-//     the same scoring 1.5-1.7 % slower in his later 0.2Alpha series), the trace and PGO capture files.
+//   - not taken: the trade bounds (LabTradeBounds.inl), the build's private bucket-queue flood
+//     (LabTradeQueue.h), its cross-call row reuse (LabTradeReuse.h, LabTradeRetire.h), the route scoring on workers
+//     (LabRouteScore.h/.inl, LabTradeTilePlan.h; the author measured the same scoring 1.5-1.7 %
+//     slower in his later 0.2Alpha series), the trace and PGO capture files.
 // The analysis (the stock functions this replaces, their side effects, the shared state and why the game stays the
 // same) is in the patch's notes on child C2.
 //
@@ -32,15 +34,11 @@
 //   what the four trade callbacks read for this player), runs every search the trade package will not answer as one
 //   batch on the executor, each lane with a private CvStepFinder over the snapshot, and hands the rows back to the loop
 //   in its own order. The game thread holds the game-core lock from the snapshot to the last row.
-//   AiTradeBounds (G3), exact removals of work: (a) in a private trade search a child whose known cost is at most its
-//   parent's plus the smallest trade step (30 on land, 120 on water) is not tested (LinkChild could not link it);
-//   (b) CvPlayerTrade::UpdateFurthestPossibleTradeRoute's TR7 walk skips a destination whose cached path length is not
-//   above the longest found so far (its length can only be that cached value or none).
 //
 // Rules:
 //   - G2 is off unless VP64MtAi::ItemOn(ITEM_PARALLEL_TRADE) (key on, AiWorkerThreads > 0, not multiplayer, the game
-//     core's update, core debugging off) and no path finder or trade package test build is on. G3 (b) needs
-//     ItemOn(ITEM_TRADE_BOUNDS); G3 (a) needs that and a G2 batch. Multiplayer always runs stock.
+//     core's update, core debugging off) and no path finder or trade package test build is on.
+//     Multiplayer always runs stock.
 //   - a row is used only for the origin and search data it was built for, in the same turn slice; any doubt runs
 //     stock's search for the rest of the call.
 //   - with the keys on the game is the same game: every row equals stock's GetMultiplePaths answer, the trade
@@ -48,10 +46,10 @@
 //     destination stamp move as stock's searches would move them.
 // Tests:
 //   VP64_MT_AI_C2_VERIFY = 1 (tests only): every search runs on the workers, stock's searches run too, the rows are
-//   compared and stock's are used; the TR7 walk's skip (G3 b) is off. The game is then stock's.
+//   compared and stock's are used. The game is then stock's.
 //   VP64_MT_AI_C2_DIR = a folder: VP64MtAiC2-<pid>.txt is rewritten there at most once a second after an
-//   UpdateTradePathCache call and at CvGame::uninit: the keys, the lanes, verify mode and the counters. The times
-//   (search_microseconds, tr7_microseconds) are taken with the keys off too, so that two arms can be compared.
+//   UpdateTradePathCache call and at CvGame::uninit: the keys, the lanes, verify mode and the counters. The time
+//   (search_microseconds) is taken with the keys off too, so that two arms can be compared.
 //   VP64_MT_AI_C2_MINJOBS = N (tests only): the lower limit of a batch's searches (a large N: every call is planned, and
 //   stock searches).
 #pragma once
@@ -89,14 +87,10 @@ namespace VP64MtAiC2
 		STAT_MICROSECONDS,		// executor time of the batches (Report::microseconds)
 		STAT_CAPTURE_MICROSECONDS,	// game-thread time of the snapshots
 		STAT_LANES,				// sum of the lanes the batches ran on
-		STAT_BOUND_TESTED,		// G3 (a): children tested in private searches
-		STAT_BOUND_SKIPPED,		// G3 (a): of them skipped by the bound
-		STAT_TR7_VISITED,		// G3 (b): destinations walked by UpdateFurthestPossibleTradeRoute's TR7 walk
-		STAT_TR7_SKIPPED,		// G3 (b): of them skipped by the bound
+		STAT_TESTED,			// children tested in private searches
 		STAT_UPDATES,			// test runs (VP64_MT_AI_C2_DIR): UpdateTradePathCache calls, keys on or off
 		STAT_SEARCH_MICROSECONDS,	// test runs: the searches of those calls: plan, snapshot, batch, rows and stock's searches
 		STAT_PLAN_MICROSECONDS,	// game-thread time of asking the trade package's store before a batch
-		STAT_TR7_MICROSECONDS,	// test runs: UpdateFurthestPossibleTradeRoute's TR7 walks, keys on or off
 		// test runs: calls and search time by the number of searches the store does not answer (key on only)
 		STAT_N0, STAT_N1, STAT_N2, STAT_N4, STAT_N8, STAT_N16, STAT_N32,
 		STAT_T0, STAT_T1, STAT_T2, STAT_T4, STAT_T8, STAT_T16, STAT_T32,
@@ -115,21 +109,6 @@ namespace VP64MtAiC2
 	void MaybeFlush();
 	// frees the lanes' private finders (CvGame::uninit, after VP64MtAi::Stop); false while a batch is being built
 	bool Release();
-	// G3 (b): the bound of UpdateFurthestPossibleTradeRoute's TR7 walk is on for this call
-	bool TradeBoundsOn();
-
-	// adds the time of its scope to a counter of microseconds, in a test run (VP64_MT_AI_C2_DIR) only
-	class Timed
-	{
-	public:
-		explicit Timed(Stat eStat);
-		~Timed();
-	private:
-		Timed(const Timed&);
-		Timed& operator=(const Timed&);
-		Stat m_eStat;
-		long long m_iFrom;		// 0: not a test run
-	};
 
 	struct Batch;
 

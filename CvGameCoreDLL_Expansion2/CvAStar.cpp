@@ -866,17 +866,6 @@ void CvAStar::CreateChildren(CvAStarNode* node)
 			continue;
 
 		m_iTestedNodes++;
-#if defined(VP64_MT_AI_C2)
-		// C2 (VP64MtAiC2.h), trade bounds (G3 a): in a private trade search a child whose known cost is at most this
-		// node's plus the smallest trade step cannot be linked (LinkChild returns NS_FORBIDDEN or NS_OBSOLETE and changes
-		// nothing; a step finder adds no stop node), so neither its validity nor its cost is needed
-		if (m_iVP64MtAiC2MinStep > 0 && check->m_iKnownCost > 0 && node->m_iKnownCost + m_iVP64MtAiC2MinStep >= check->m_iKnownCost)
-		{
-			m_uVP64MtAiC2Skipped++;
-			continue;
-		}
-#endif
-#line 702
 #if defined(VP64_SPEED_P14)
 		if (bVP64P14Dead)
 		{
@@ -6185,7 +6174,7 @@ bool VP64OpenList::SpoilEveryCheck::SpoilPop()
 #endif
 #line 4692
 #if defined(VP64_MT_AI_C2)
-// C2 of the multithreaded AI port: trade path searches in parallel, trade bounds (VP64MtAiC2.h); after the trade
+// C2 of the multithreaded AI port: trade path searches in parallel (VP64MtAiC2.h); after the trade
 // package (VP64SpeedTrade.inl), whose store it uses
 #include "VP64MtAiC2.inl"
 #endif

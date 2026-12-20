@@ -28,7 +28,7 @@
 #include "LintFree.h"
 #include "CvTradeClasses.h"
 #if defined(VP64_MT_AI_C2)
-// C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel, trade bounds
+// C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel
 #include "VP64MtAiC2.h"
 #endif
 #line 30
@@ -5362,41 +5362,12 @@ void CvPlayerTrade::UpdateFurthestPossibleTradeRoute(DomainTypes eDomain, CvCity
 		vVP64Dest.reserve(kRow.size());
 		for (std::map<int, STradePathInfo>::const_iterator itVP64 = kRow.begin(); itVP64 != kRow.end(); ++itVP64)
 			vVP64Dest.push_back(itVP64->first);
-#if defined(VP64_MT_AI_C2)
-		// C2 (VP64MtAiC2.h), trade bounds (G3 b): each destination's cached length, copied before the walk (a value, not
-		// a reference into the row). GetValidTradeRoutePathLength answers from that same row: the cached length, -1 or 0
-		// (at war). So a destination whose cached length is not above the longest so far cannot change the result, and
-		// its CanCreateTradeRoute and GetValidTradeRoutePathLength (reads only, no event with MOD_EVENTS_TRADE_ROUTES off)
-		// are not needed
-		const VP64MtAiC2::Timed kVP64Timed(VP64MtAiC2::STAT_TR7_MICROSECONDS);
-		const bool bVP64Bound = VP64MtAiC2::TradeBoundsOn();
-		std::vector<int> vVP64Raw;
-		if (bVP64Bound)
-		{
-			vVP64Raw.reserve(kRow.size());
-			for (std::map<int, STradePathInfo>::const_iterator itVP64 = kRow.begin(); itVP64 != kRow.end(); ++itVP64)
-				vVP64Raw.push_back(itVP64->second.iNormalizedDistanceRaw);
-		}
-#endif
-#line 5321
 		for (size_t iVP64 = 0; iVP64 < vVP64Dest.size(); iVP64++)
 		{
 			CvPlot* pVP64Plot = GC.getMap().plotByIndex(vVP64Dest[iVP64]);
 			CvCity* pDestCity = pVP64Plot ? pVP64Plot->getPlotCity() : NULL;
 			if (pDestCity == NULL || pDestCity->getOwner() < 0 || pDestCity->getOwner() >= MAX_CIV_PLAYERS)
 				continue;
-#if defined(VP64_MT_AI_C2)
-			if (bVP64Bound)
-			{
-				VP64MtAiC2::Count(VP64MtAiC2::STAT_TR7_VISITED);
-				if (pDestCity->plot() == pVP64Plot && vVP64Raw[iVP64] <= iVP64Tr7Longest)
-				{
-					VP64MtAiC2::Count(VP64MtAiC2::STAT_TR7_SKIPPED);
-					continue;
-				}
-			}
-#endif
-#line 5327
 			if (CanCreateTradeRoute(pOriginCity, pDestCity, eDomain, TRADE_CONNECTION_INTERNATIONAL, false, false))
 			{
 				int iLength = GC.getGame().GetGameTrade()->GetValidTradeRoutePathLength(pOriginCity, pDestCity, eDomain);

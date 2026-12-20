@@ -6,7 +6,7 @@
 #include <memory>
 
 // the path finder's and the trade package's test builds count from every search in globals or compare every search:
-// the threaded path and the bounds stay off in them
+// the threaded path stays off in them
 #if defined(VP64_SPEED_OPENLIST_VERIFY) || defined(VP64_SPEED_OPENLIST_SPOIL_EVERY) || \
 	defined(VP64_SPEED_P5_VERIFY) || defined(VP64_SPEED_P5_SPOIL) || defined(VP64_SPEED_P5_SPOIL_EVERY) || \
 	defined(VP64_SPEED_OPENLIST_SPOIL) || defined(VP64_SPEED_P6_VERIFY) || defined(VP64_SPEED_P6_SPOIL) || \
@@ -29,8 +29,8 @@ namespace
 	const char* const s_aszStats[NUM_STATS] =
 	{
 		"calls", "built", "refused", "small", "jobs", "predicted_hits", "rows_taken", "rows_store", "rows_stock", "dropped",
-		"compared", "mismatches", "paths", "microseconds", "capture_microseconds", "lanes", "bound_tested", "bound_skipped",
-		"tr7_visited", "tr7_skipped", "updates", "search_microseconds", "plan_microseconds", "tr7_microseconds",
+		"compared", "mismatches", "paths", "microseconds", "capture_microseconds", "lanes", "tested",
+		"updates", "search_microseconds", "plan_microseconds",
 		"n0", "n1", "n2_3", "n4_7", "n8_15", "n16_31", "n32", "t0", "t1", "t2_3", "t4_7", "t8_15", "t16_31", "t32",
 		"b0", "b1", "b2_3", "b4_7", "b8_15", "b16_31", "b32", "w0", "w1", "w2_3", "w4_7", "w8_15", "w16_31", "w32", "snapshot_plots"
 	};
@@ -45,7 +45,7 @@ namespace
 	// a counter of microseconds is kept in ticks and written in microseconds
 	bool IsTicks(int i)
 	{
-		return i == STAT_SEARCH_MICROSECONDS || i == STAT_PLAN_MICROSECONDS || i == STAT_TR7_MICROSECONDS ||
+		return i == STAT_SEARCH_MICROSECONDS || i == STAT_PLAN_MICROSECONDS ||
 			i == STAT_CAPTURE_MICROSECONDS || (i >= STAT_T0 && i <= STAT_T32);
 	}
 
@@ -97,14 +97,6 @@ namespace
 			return false;
 		return VP64MtAi::ItemOn(VP64MtAi::ITEM_PARALLEL_TRADE);
 	}
-
-	// G3 is on for this call: C1's key and guard, not a test build
-	bool BoundsOn()
-	{
-		if (VP64_MT_AI_C2_TEST_BUILD)
-			return false;
-		return VP64MtAi::ItemOn(VP64MtAi::ITEM_TRADE_BOUNDS);
-	}
 }
 
 bool Verify()
@@ -126,9 +118,8 @@ void Flush()
 	FILE* pFile = NULL;
 	if (fopen_s(&pFile, szPath, "w") != 0 || pFile == NULL)
 		return;
-	fprintf(pFile, "keys %s %d %s %d lanes %d test_build %d\nverify %d\n",
+	fprintf(pFile, "keys %s %d lanes %d test_build %d\nverify %d\n",
 		VP64MtAi::Info(VP64MtAi::ITEM_PARALLEL_TRADE).szKey, VP64MtAi::KeyOn(VP64MtAi::ITEM_PARALLEL_TRADE) ? 1 : 0,
-		VP64MtAi::Info(VP64MtAi::ITEM_TRADE_BOUNDS).szKey, VP64MtAi::KeyOn(VP64MtAi::ITEM_TRADE_BOUNDS) ? 1 : 0,
 		VP64MtAi::Lanes(), VP64_MT_AI_C2_TEST_BUILD, Verify() ? 1 : 0);
 	for (int i = 0; i < NUM_STATS; i++)
 		fprintf(pFile, "%s %lld\n", s_aszStats[i], IsTicks(i) ? Microseconds(s_aiStats[i]) : s_aiStats[i]);
@@ -145,20 +136,6 @@ void MaybeFlush()
 		return;
 	s_uLast = uNow;
 	Flush();
-}
-
-Timed::Timed(Stat eStat) : m_eStat(eStat), m_iFrom(ReportPath() ? Ticks() : 0) {}
-
-Timed::~Timed()
-{
-	if (m_iFrom != 0)
-		Count(m_eStat, Ticks() - m_iFrom);
-}
-
-// G3 b, the TR7 walk's skip: off in verify mode, so that the verify run is stock's game apart from the comparisons
-bool TradeBoundsOn()
-{
-	return BoundsOn() && !Verify();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -208,10 +185,6 @@ namespace
 
 	// GetMultiplePaths' failsafe on a path's length
 	const size_t kPathNodeLimit = 10000;
-	// the smallest step of each trade path type (TradePathLandCost: the largest discount is a railroad's 70 plus the
-	// capped yield 20; TradePathWaterCost: never below the base); G3 (a) skips by them
-	const int kLandMinStep = (PATH_BASE_COST * (120 - 70 - 20)) / 120;
-	const int kWaterMinStep = PATH_BASE_COST;
 	// a batch with fewer searches than this is left to stock: the snapshot reads the whole map, which fewer searches do not
 	// pay back (set by counted work on a huge map, not by times: the patch's notes on child C2, 4a)
 	const int kMinJobs = 8;
@@ -261,7 +234,7 @@ namespace
 	}
 
 	// a job the copy models: UpdateTradePathCache's search data, and costs that cannot overflow LinkChild's sum, its
-	// range product, the bound's sum or GetMultiplePaths' normalization (stock would compute the same values; refusing
+	// range product or GetMultiplePaths' normalization (stock would compute the same values; refusing
 	// keeps doubt out). The largest step is a canal (12 bases on water) or a penalized land step (1.5 bases).
 	bool JobFits(const Grid& kGrid, const Job& kJob)
 	{
@@ -305,16 +278,14 @@ namespace
 
 		// any lane: stock's GetMultiplePaths for this job, on the snapshot; vTouched gets the plots stock's callbacks
 		// would have touched (the trade package's record); false: a neighbour outside the snapshot's model
-		bool Search(const Grid& kGrid, const Job& kJob, bool bBound, Row& kRow, std::vector<int>& vTouched,
-			long long& iTested, long long& iSkipped)
+		bool Search(const Grid& kGrid, const Job& kJob, Row& kRow, std::vector<int>& vTouched,
+			long long& iTested)
 		{
 			const bool bWater = kJob.kData.ePath == PT_TRADE_WATER;
 			m_pGrid = &kGrid;
 			m_sData = kJob.kData;
 			SetFunctionPointers(NULL, NULL, bWater ? WaterCost : LandCost, bWater ? WaterValid : LandValid, NULL, NULL, NULL);
 			m_iBasicPlotCost = PATH_BASE_COST;
-			m_iVP64MtAiC2MinStep = bBound ? (bWater ? kWaterMinStep : kLandMinStep) : 0;
-			m_uVP64MtAiC2Skipped = 0;
 			m_iRiverMiss = 0;
 			vTouched.clear();
 			m_pTouched = &vTouched;
@@ -326,8 +297,6 @@ namespace
 			Flood(kJob.iX, kJob.iY);
 			Collect(kGrid, kRow);
 			iTested = m_iTestedNodes;
-			iSkipped = (long long)m_uVP64MtAiC2Skipped;
-			m_iVP64MtAiC2MinStep = 0;
 			m_pTouched = NULL;
 			m_pGrid = NULL;
 			return m_iRiverMiss == 0;
@@ -626,10 +595,8 @@ namespace
 		std::vector<Row>* pRows;				// per job index
 		std::vector<std::vector<int> >* pTouched;
 		std::vector<long long>* pTested;		// per executor job
-		std::vector<long long>* pSkipped;
 		Finder* apFinders[VP64MtAi::MaxLanes];
 		int iWidth;
-		bool bBound;
 		volatile LONG iBad;
 	};
 
@@ -642,8 +609,8 @@ namespace
 			return;
 		}
 		const int iJob = (*kWork.pWork)[iWork];
-		if (!kWork.apFinders[iLane]->Search(*kWork.pGrid, (*kWork.pJobs)[iJob], kWork.bBound, (*kWork.pRows)[iJob],
-			(*kWork.pTouched)[iJob], (*kWork.pTested)[iWork], (*kWork.pSkipped)[iWork]))
+		if (!kWork.apFinders[iLane]->Search(*kWork.pGrid, (*kWork.pJobs)[iJob], (*kWork.pRows)[iJob],
+			(*kWork.pTouched)[iJob], (*kWork.pTested)[iWork]))
 			InterlockedExchange(&kWork.iBad, 1);
 	}
 
@@ -684,7 +651,6 @@ namespace
 			kWork.pJobs = &vJobs;
 			kWork.pWork = &vWork;
 			kWork.iWidth = iWidth;
-			kWork.bBound = BoundsOn();
 			kWork.iBad = 0;
 			for (int i = 0; i < VP64MtAi::MaxLanes; i++)
 				kWork.apFinders[i] = NULL;
@@ -698,11 +664,10 @@ namespace
 			}
 			std::vector<Row> vStaged(vJobs.size());
 			std::vector<std::vector<int> > vStagedTouched(vJobs.size());
-			std::vector<long long> vTested(vWork.size(), 0), vSkipped(vWork.size(), 0);
+			std::vector<long long> vTested(vWork.size(), 0);
 			kWork.pRows = &vStaged;
 			kWork.pTouched = &vStagedTouched;
 			kWork.pTested = &vTested;
-			kWork.pSkipped = &vSkipped;
 			const bool bRan = VP64MtAi::Run("trade-paths", kGrid.iTurn, (int)kGrid.ePlayer, iJobs, &kWork, SearchJob, iWidth, kReport);
 			if (bRan && kReport.ok && kReport.completed == iJobs && kWork.iBad == 0)
 			{
@@ -710,11 +675,8 @@ namespace
 				vTouched.swap(vStagedTouched);
 				long long iTested = 0;
 				for (size_t i = 0; i < vWork.size(); i++)
-				{
 					iTested += vTested[i];
-					Count(STAT_BOUND_SKIPPED, vSkipped[i]);
-				}
-				Count(STAT_BOUND_TESTED, iTested);
+				Count(STAT_TESTED, iTested);
 				Count((Stat)(STAT_B0 + WorkBucket(iJobs)));
 				Count((Stat)(STAT_W0 + WorkBucket(iJobs)), iTested);
 				Count(STAT_SNAPSHOT_PLOTS, (long long)kGrid.vCells.size());
