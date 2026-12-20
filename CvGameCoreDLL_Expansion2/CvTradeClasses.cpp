@@ -568,10 +568,10 @@ void CvGameTrade::UpdateTradePathCache(PlayerTypes ePlayer1)
 			kVP64TradePaths.Check(waterpaths);
 		}
 #else
-#line 544
+#line 546
 		map<int, SPath> waterpaths = GC.GetStepFinder().GetMultiplePaths(pCityPlot, vDestPlots, data);
 #endif
-#line 545
+#line 547
 		for (map<int, SPath>::iterator it = waterpaths.begin(); it != waterpaths.end(); ++it)
 		{
 			CvPlot* plot = GC.getMap().plotByIndex(it->first);
@@ -599,10 +599,10 @@ void CvGameTrade::UpdateTradePathCache(PlayerTypes ePlayer1)
 			kVP64TradePaths.Check(landpaths);
 		}
 #else
-#line 563
+#line 565
 		map<int, SPath> landpaths = GC.GetStepFinder().GetMultiplePaths(pCityPlot, vDestPlots, data);
 #endif
-#line 564
+#line 566
 		for (map<int, SPath>::iterator it = landpaths.begin(); it != landpaths.end(); ++it)
 		{
 			CvPlot* plot = GC.getMap().plotByIndex(it->first);
@@ -5378,7 +5378,7 @@ void CvPlayerTrade::UpdateFurthestPossibleTradeRoute(DomainTypes eDomain, CvCity
 				vVP64Raw.push_back(itVP64->second.iNormalizedDistanceRaw);
 		}
 #endif
-#line 5319
+#line 5321
 		for (size_t iVP64 = 0; iVP64 < vVP64Dest.size(); iVP64++)
 		{
 			CvPlot* pVP64Plot = GC.getMap().plotByIndex(vVP64Dest[iVP64]);
@@ -5396,7 +5396,7 @@ void CvPlayerTrade::UpdateFurthestPossibleTradeRoute(DomainTypes eDomain, CvCity
 				}
 			}
 #endif
-#line 5325
+#line 5327
 			if (CanCreateTradeRoute(pOriginCity, pDestCity, eDomain, TRADE_CONNECTION_INTERNATIONAL, false, false))
 			{
 				int iLength = GC.getGame().GetGameTrade()->GetValidTradeRoutePathLength(pOriginCity, pDestCity, eDomain);
