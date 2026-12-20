@@ -243,7 +243,7 @@ void CvDistanceMapByPathLength::Update()
 		}
 	}
 #endif
-#line 188
+#line 194
 	allPlayers.Reset(nPlots, iVeryFar);
 	allMajorPlayers.Reset(nPlots, iVeryFar);
 	//initialize to empty
@@ -268,7 +268,7 @@ void CvDistanceMapByPathLength::Update()
 #if defined(VP64_MT_AI_C3)
 			kVP64Batch.Check(i, pLoopCity, turnsFromCity);
 #endif
-#line 209
+#line 215
 
 			for (ReachablePlots::iterator it = turnsFromCity.begin(); it != turnsFromCity.end(); ++it)
 			{
@@ -285,7 +285,7 @@ void CvDistanceMapByPathLength::Update()
 #if defined(VP64_MT_AI_C3)
 	kVP64Batch.CheckEnd();
 #endif
-#line 222
+#line 228
 	m_bDirty = false;
 }
 
