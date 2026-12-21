@@ -18,6 +18,8 @@
 #define VP64_MT_AI_C2_TEST_BUILD 0
 #endif
 
+#include "VP64MtAiHooks.h"
+
 namespace VP64MtAiC2
 {
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1234,4 +1236,47 @@ void TradePaths::Check(const std::map<int, SPath>& kRow)
 	if (!SameRow(b.vRows[i], kRow))
 		Count(STAT_MISMATCHES);
 }
+// ---------------------------------------------------------------------------------------------------------------------
+// the hooks (VP64MtAiHooks.h, ticket 5892): stock code reaches TradePaths and Release only through this table, which is
+// published at load only when the key or the test counters folder is set
+namespace
+{
+	void* HookOpen(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots)
+	{
+		return new TradePaths(kPlayer, vDestPlots);
+	}
+
+	bool HookTake(void* pHandle, const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots,
+		const SPathFinderUserData& kData, std::map<int, SPath>& kRow)
+	{
+		return static_cast<TradePaths*>(pHandle)->Take(pOrigin, vDestPlots, kData, kRow);
+	}
+
+	void HookCheck(void* pHandle, const std::map<int, SPath>& kRow)
+	{
+		static_cast<TradePaths*>(pHandle)->Check(kRow);
+	}
+
+	void HookClose(void* pHandle)
+	{
+		delete static_cast<TradePaths*>(pHandle);
+	}
+
+	const VP64MtAiHooks::TradeTable s_kHooks = { &HookOpen, &HookTake, &HookCheck, &HookClose, &Release };
+
+	struct InstallHooks
+	{
+		InstallHooks()
+		{
+			if (VP64MtAi::KeyOn(VP64MtAi::ITEM_PARALLEL_TRADE) || ReportPath() != NULL)
+				VP64MtAiHooks::g_pTrade = &s_kHooks;
+		}
+	};
+	const InstallHooks s_kInstallHooks;
+}
+}
+
+namespace VP64MtAiHooks
+{
+	const TradeTable* volatile g_pTrade = NULL;
 }

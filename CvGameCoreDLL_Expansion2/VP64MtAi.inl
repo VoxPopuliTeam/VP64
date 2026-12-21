@@ -6,6 +6,10 @@
 #include <cstring>
 #include <algorithm>
 
+#if !defined(VP64_MT_AI_HOST_TEST)
+#include "VP64MtAiHooks.h"
+#endif
+
 namespace VP64MtAi
 {
 // ---------------------------------------------------------------------------------------------------------------------
@@ -655,4 +659,37 @@ bool ItemOn(Item eItem)
 	return Guard();
 }
 #endif
+#if !defined(VP64_MT_AI_HOST_TEST)
+// ---------------------------------------------------------------------------------------------------------------------
+// the hooks (VP64MtAiHooks.h, ticket 5892): CvGame::uninit reaches Stop only through this pointer, published at load
+// only when the lanes, an item's key or the test counters folder is set
+namespace
+{
+	struct InstallStopHook
+	{
+		InstallStopHook()
+		{
+			bool bOn = Lanes() > 0;
+			for (int i = 0; i < NUM_ITEMS && !bOn; ++i)
+				bOn = KeyOn((Item)i);
+			if (!bOn)
+			{
+				char szDir[MAX_PATH] = {};
+				const DWORD n = GetEnvironmentVariableA("VP64_MT_AI_DIR", szDir, sizeof(szDir));
+				bOn = n != 0 && n < sizeof(szDir);
+			}
+			if (bOn)
+				VP64MtAiHooks::g_pfnStop = &Stop;
+		}
+	};
+	const InstallStopHook s_kInstallStopHook;
 }
+#endif
+}
+
+#if !defined(VP64_MT_AI_HOST_TEST)
+namespace VP64MtAiHooks
+{
+	volatile StopFn g_pfnStop = NULL;
+}
+#endif

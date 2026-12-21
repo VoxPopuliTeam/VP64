@@ -16,6 +16,8 @@
 #define VP64_MT_AI_C3_TEST_BUILD 0
 #endif
 
+#include "VP64MtAiHooks.h"
+
 namespace VP64MtAiC3
 {
 // ---------------------------------------------------------------------------------------------------------------------
@@ -777,4 +779,67 @@ void PathBatch::CheckEnd()
 	}
 #endif
 }
+// ---------------------------------------------------------------------------------------------------------------------
+// the hooks (VP64MtAiHooks.h, ticket 5892): stock code reaches PathBatch and Release only through this table, which is
+// published at load only when the key or the test counters folder is set
+namespace
+{
+	void* HookOpen()
+	{
+		return new PathBatch();
+	}
+
+	bool HookBuild(void* pHandle, PathType ePath, int iMaxTurns)
+	{
+		return static_cast<PathBatch*>(pHandle)->Build(ePath, iMaxTurns);
+	}
+
+	bool HookVerifying(const void* pHandle)
+	{
+		return static_cast<const PathBatch*>(pHandle)->Verifying();
+	}
+
+	const std::vector<PathRow>* HookTake(void* pHandle, int iPlayer, const CvCity* pCity)
+	{
+		return static_cast<PathBatch*>(pHandle)->Take(iPlayer, pCity);
+	}
+
+	bool HookFinish(void* pHandle)
+	{
+		return static_cast<PathBatch*>(pHandle)->Finish();
+	}
+
+	void HookCheck(void* pHandle, int iPlayer, const CvCity* pCity, const ReachablePlots& kStock)
+	{
+		static_cast<PathBatch*>(pHandle)->Check(iPlayer, pCity, kStock);
+	}
+
+	void HookCheckEnd(void* pHandle)
+	{
+		static_cast<PathBatch*>(pHandle)->CheckEnd();
+	}
+
+	void HookClose(void* pHandle)
+	{
+		delete static_cast<PathBatch*>(pHandle);
+	}
+
+	const VP64MtAiHooks::DistanceTable s_kHooks = { &HookOpen, &HookBuild, &HookVerifying, &HookTake, &HookFinish,
+		&HookCheck, &HookCheckEnd, &HookClose, &Release };
+
+	struct InstallHooks
+	{
+		InstallHooks()
+		{
+			if (VP64MtAi::KeyOn(VP64MtAi::ITEM_PARALLEL_DISTANCE) || ReportPath() != NULL)
+				VP64MtAiHooks::g_pDistance = &s_kHooks;
+		}
+	};
+	const InstallHooks s_kInstallHooks;
+}
+}
+
+namespace VP64MtAiHooks
+{
+	const DistanceTable* volatile g_pDistance = NULL;
 }

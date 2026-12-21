@@ -28,8 +28,9 @@
 #include "LintFree.h"
 #include "CvTradeClasses.h"
 #if defined(VP64_MT_AI_C2)
-// C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel
-#include "VP64MtAiC2.h"
+// C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel, reached only through
+// VP64MtAiHooks.h's table (no direct call from stock code into the port: ticket 5892)
+#include "VP64MtAiHooks.h"
 #endif
 #line 30
 
@@ -536,7 +537,7 @@ void CvGameTrade::UpdateTradePathCache(PlayerTypes ePlayer1)
 #if defined(VP64_MT_AI_C2)
 	// C2 (VP64MtAiC2.h): every search of this loop that the trade package will not answer, in one batch on the executor,
 	// when the key is on (after the package's scope opened: its store answers first, as in each stock search)
-	VP64MtAiC2::TradePaths kVP64TradePaths(kPlayer1, vDestPlots);
+	VP64MtAiHooks::TradeScope kVP64TradePaths(kPlayer1, vDestPlots);
 #endif
 #line 526
 	int iOriginCityLoop = 0;

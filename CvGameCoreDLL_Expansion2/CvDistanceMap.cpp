@@ -9,8 +9,9 @@
 #include "CvDistanceMap.h"
 #include "CvGameCoreUtils.h"
 #if defined(VP64_MT_AI_C3)
-// C3 of the multithreaded AI port (VP64MtAiC3.h): the path length map built in parallel
-#include "VP64MtAiC3.h"
+// C3 of the multithreaded AI port (VP64MtAiC3.h): the path length map built in parallel, reached only through
+// VP64MtAiHooks.h's table (no direct call from stock code into the port: ticket 5892)
+#include "VP64MtAiHooks.h"
 #endif
 #line 11
 
@@ -200,7 +201,7 @@ void CvDistanceMapByPathLength::Update()
 	// C3 (VP64MtAiC3.h), key AiParallelDistance: every city's search below runs at once on the executor, and the rows
 	// are applied here by stock's own calls in stock's order. Any doubt runs stock below from the start. The batch
 	// object lives to the end of this function (verify mode compares stock's rows with it in the loop below).
-	VP64MtAiC3::PathBatch kVP64Batch;
+	VP64MtAiHooks::DistanceScope kVP64Batch;
 	if (kVP64Batch.Build(ePathType, iMaxTurns) && !kVP64Batch.Verifying())
 	{
 		allPlayers.Reset(nPlots, iVeryFar);
