@@ -827,19 +827,69 @@ namespace
 	const VP64MtAiHooks::DistanceTable s_kHooks = { &HookOpen, &HookBuild, &HookVerifying, &HookTake, &HookFinish,
 		&HookCheck, &HookCheckEnd, &HookClose, &Release };
 
-	struct InstallHooks
+	// A2: a constructor function, not an object with a dynamic initializer (CvAStar.cpp's static initializer stays as it was)
+	__attribute__((constructor)) void InstallHooks()
 	{
-		InstallHooks()
-		{
-			if (VP64MtAi::KeyOn(VP64MtAi::ITEM_PARALLEL_DISTANCE) || ReportPath() != NULL)
-				VP64MtAiHooks::g_pDistance = &s_kHooks;
-		}
-	};
-	const InstallHooks s_kInstallHooks;
+		if (VP64MtAi::KeyOn(VP64MtAi::ITEM_PARALLEL_DISTANCE) || ReportPath() != NULL)
+			VP64MtAiHooks::g_pDistance = &s_kHooks;
+	}
 }
 }
 
 namespace VP64MtAiHooks
 {
 	const DistanceTable* volatile g_pDistance = NULL;
+
+	// the scope's methods, out of line (A2): CvDistanceMapByPathLength::Update keeps one call for each, as it had to
+	// VP64MtAiC3::PathBatch
+	VP64_MT_AI_HOOK DistanceScope::DistanceScope() : m_pTable(g_pDistance), m_pHandle(NULL)
+	{
+		if (m_pTable)
+			m_pHandle = m_pTable->pfnOpen();
+	}
+
+	VP64_MT_AI_HOOK DistanceScope::~DistanceScope()
+	{
+		if (m_pHandle)
+			m_pTable->pfnClose(m_pHandle);
+	}
+
+	VP64_MT_AI_HOOK bool DistanceScope::Build(PathType ePath, int iMaxTurns)
+	{
+		return m_pHandle && m_pTable->pfnBuild(m_pHandle, ePath, iMaxTurns);
+	}
+
+	VP64_MT_AI_HOOK bool DistanceScope::Verifying() const
+	{
+		return m_pHandle && m_pTable->pfnVerifying(m_pHandle);
+	}
+
+	VP64_MT_AI_HOOK const std::vector<VP64MtAiC3::PathRow>* DistanceScope::Take(int iPlayer, const CvCity* pCity)
+	{
+		return m_pHandle ? m_pTable->pfnTake(m_pHandle, iPlayer, pCity) : NULL;
+	}
+
+	VP64_MT_AI_HOOK bool DistanceScope::Finish()
+	{
+		return m_pHandle && m_pTable->pfnFinish(m_pHandle);
+	}
+
+	VP64_MT_AI_HOOK void DistanceScope::Check(int iPlayer, const CvCity* pCity, const ReachablePlots& kStock)
+	{
+		if (m_pHandle)
+			m_pTable->pfnCheck(m_pHandle, iPlayer, pCity, kStock);
+	}
+
+	VP64_MT_AI_HOOK void DistanceScope::CheckEnd()
+	{
+		if (m_pHandle)
+			m_pTable->pfnCheckEnd(m_pHandle);
+	}
+
+	// CvGame::uninit's hook (as its direct call to VP64MtAiC3::Release was)
+	VP64_MT_AI_HOOK bool ReleaseDistance()
+	{
+		const DistanceTable* pDistance = g_pDistance;
+		return pDistance ? pDistance->pfnRelease() : true;
+	}
 }

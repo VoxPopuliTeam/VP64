@@ -1171,10 +1171,21 @@ void CvGame::uninit()
 {
 #if defined(VP64_MT_AI_C1)
 	// C1 of the multithreaded AI port (VP64MtAi.h): drain and close the executor before game state goes. A stop that
-	// cannot run is refused and shuts the executor; the game goes on (the build aborted the process here). Then C2's
-	// (VP64MtAiC2.h) and C3's (VP64MtAiC3.h) lanes' private finders go and their test counters are written. Each only
-	// through VP64MtAiHooks.h's tables, which are empty with every key off (ticket 5892).
-	VP64MtAiHooks::Uninit();
+	// cannot run is refused and shuts the executor; the game goes on (the build aborted the process here). Only through
+	// VP64MtAiHooks.h's pointer, which is NULL with every key off (ticket 5892).
+	VP64MtAiHooks::Stop();
+#endif
+#line 1152
+#if defined(VP64_MT_AI_C2)
+	// C2 (VP64MtAiC2.h): the lanes' private trade finders go after the executor has stopped; the test counters are
+	// written (through VP64MtAiHooks.h's table, ticket 5892)
+	VP64MtAiHooks::ReleaseTrade();
+#endif
+#line 1152
+#if defined(VP64_MT_AI_C3)
+	// C3 (VP64MtAiC3.h): the lanes' private step finders go after the executor has stopped (nothing can be building
+	// here); the test counters are written (through VP64MtAiHooks.h's table, ticket 5892)
+	VP64MtAiHooks::ReleaseDistance();
 #endif
 #line 1152
 #if defined(VP64_HIDDEN_EMBARK)

@@ -663,26 +663,23 @@ bool ItemOn(Item eItem)
 // ---------------------------------------------------------------------------------------------------------------------
 // the hooks (VP64MtAiHooks.h, ticket 5892): CvGame::uninit reaches Stop only through this pointer, published at load
 // only when the lanes, an item's key or the test counters folder is set
+// (A2: a constructor function, not an object with a dynamic initializer, so CvGame.cpp's static initializer stays as it was)
 namespace
 {
-	struct InstallStopHook
+	__attribute__((constructor)) void InstallStopHook()
 	{
-		InstallStopHook()
+		bool bOn = Lanes() > 0;
+		for (int i = 0; i < NUM_ITEMS && !bOn; ++i)
+			bOn = KeyOn((Item)i);
+		if (!bOn)
 		{
-			bool bOn = Lanes() > 0;
-			for (int i = 0; i < NUM_ITEMS && !bOn; ++i)
-				bOn = KeyOn((Item)i);
-			if (!bOn)
-			{
-				char szDir[MAX_PATH] = {};
-				const DWORD n = GetEnvironmentVariableA("VP64_MT_AI_DIR", szDir, sizeof(szDir));
-				bOn = n != 0 && n < sizeof(szDir);
-			}
-			if (bOn)
-				VP64MtAiHooks::g_pfnStop = &Stop;
+			char szDir[MAX_PATH] = {};
+			const DWORD n = GetEnvironmentVariableA("VP64_MT_AI_DIR", szDir, sizeof(szDir));
+			bOn = n != 0 && n < sizeof(szDir);
 		}
-	};
-	const InstallStopHook s_kInstallStopHook;
+		if (bOn)
+			VP64MtAiHooks::g_pfnStop = &Stop;
+	}
 }
 #endif
 }
@@ -691,5 +688,12 @@ namespace
 namespace VP64MtAiHooks
 {
 	volatile StopFn g_pfnStop = NULL;
+
+	// CvGame::uninit's hook (noinline: uninit keeps one call here, as it had to VP64MtAi::Stop)
+	VP64_MT_AI_HOOK bool Stop()
+	{
+		const StopFn pfnStop = g_pfnStop;
+		return pfnStop ? pfnStop() : true;
+	}
 }
 #endif

@@ -11,6 +11,13 @@
 // A table that only a load-time initializer stores, read through a volatile
 // pointer, leaves no static edge from stock code into the port. With a key on, every hook runs as the direct calls did.
 //
+// A2 (ticket 5892, 2026-12-20): every method of the scopes below and every hook CvGame::uninit calls is
+// defined out of line in the child's .inl (another translation unit than the stock caller, or noinline in the same one),
+// so the stock callers' control flow before the profile is read is the same as with the direct calls they replace (a
+// call each). Inline bodies here (fix A) changed it, and the merged PGO profile no longer matched UpdateTradePathCache,
+// CvDistanceMapByPathLength::Update and CvGame::uninit. The tables are published by constructor functions, not by C++
+// objects with a dynamic initializer, so the translation units' static initializers stay as before.
+//
 // Own code (GPL-3.0-or-later, as the fork), ticket 5892, 2026-12-20.
 #pragma once
 #if defined(VP64_MT_AI_C1)
@@ -22,6 +29,9 @@
 #if defined(VP64_MT_AI_C3)
 #include "VP64MtAiC3.h"
 #endif
+
+// every hook that stock code calls: out of line, never inlined into its caller (see above)
+#define VP64_MT_AI_HOOK __declspec(noinline)
 
 namespace VP64MtAiHooks
 {
@@ -43,32 +53,19 @@ namespace VP64MtAiHooks
 	class TradeScope
 	{
 	public:
-		TradeScope(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots) : m_pTable(g_pTrade), m_pHandle(NULL)
-		{
-			if (m_pTable)
-				m_pHandle = m_pTable->pfnOpen(kPlayer, vDestPlots);
-		}
-		~TradeScope()
-		{
-			if (m_pHandle)
-				m_pTable->pfnClose(m_pHandle);
-		}
-		bool Take(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots, const SPathFinderUserData& kData,
-			std::map<int, SPath>& kRow)
-		{
-			return m_pHandle && m_pTable->pfnTake(m_pHandle, pOrigin, vDestPlots, kData, kRow);
-		}
-		void Check(const std::map<int, SPath>& kRow)
-		{
-			if (m_pHandle)
-				m_pTable->pfnCheck(m_pHandle, kRow);
-		}
+		VP64_MT_AI_HOOK TradeScope(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots);
+		VP64_MT_AI_HOOK ~TradeScope();
+		VP64_MT_AI_HOOK bool Take(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots, const SPathFinderUserData& kData,
+			std::map<int, SPath>& kRow);
+		VP64_MT_AI_HOOK void Check(const std::map<int, SPath>& kRow);
 	private:
 		TradeScope(const TradeScope&);
 		TradeScope& operator=(const TradeScope&);
 		const TradeTable* m_pTable;
 		void* m_pHandle;
 	};
+	// CvGame::uninit: C2's lanes' private trade finders (VP64MtAiC2::Release through the table)
+	VP64_MT_AI_HOOK bool ReleaseTrade();
 #endif
 
 #if defined(VP64_MT_AI_C3)
@@ -92,48 +89,22 @@ namespace VP64MtAiHooks
 	class DistanceScope
 	{
 	public:
-		DistanceScope() : m_pTable(g_pDistance), m_pHandle(NULL)
-		{
-			if (m_pTable)
-				m_pHandle = m_pTable->pfnOpen();
-		}
-		~DistanceScope()
-		{
-			if (m_pHandle)
-				m_pTable->pfnClose(m_pHandle);
-		}
-		bool Build(PathType ePath, int iMaxTurns)
-		{
-			return m_pHandle && m_pTable->pfnBuild(m_pHandle, ePath, iMaxTurns);
-		}
-		bool Verifying() const
-		{
-			return m_pHandle && m_pTable->pfnVerifying(m_pHandle);
-		}
-		const std::vector<VP64MtAiC3::PathRow>* Take(int iPlayer, const CvCity* pCity)
-		{
-			return m_pHandle ? m_pTable->pfnTake(m_pHandle, iPlayer, pCity) : NULL;
-		}
-		bool Finish()
-		{
-			return m_pHandle && m_pTable->pfnFinish(m_pHandle);
-		}
-		void Check(int iPlayer, const CvCity* pCity, const ReachablePlots& kStock)
-		{
-			if (m_pHandle)
-				m_pTable->pfnCheck(m_pHandle, iPlayer, pCity, kStock);
-		}
-		void CheckEnd()
-		{
-			if (m_pHandle)
-				m_pTable->pfnCheckEnd(m_pHandle);
-		}
+		VP64_MT_AI_HOOK DistanceScope();
+		VP64_MT_AI_HOOK ~DistanceScope();
+		VP64_MT_AI_HOOK bool Build(PathType ePath, int iMaxTurns);
+		VP64_MT_AI_HOOK bool Verifying() const;
+		VP64_MT_AI_HOOK const std::vector<VP64MtAiC3::PathRow>* Take(int iPlayer, const CvCity* pCity);
+		VP64_MT_AI_HOOK bool Finish();
+		VP64_MT_AI_HOOK void Check(int iPlayer, const CvCity* pCity, const ReachablePlots& kStock);
+		VP64_MT_AI_HOOK void CheckEnd();
 	private:
 		DistanceScope(const DistanceScope&);
 		DistanceScope& operator=(const DistanceScope&);
 		const DistanceTable* m_pTable;
 		void* m_pHandle;
 	};
+	// CvGame::uninit: C3's lanes' private step finders (VP64MtAiC3::Release through the table)
+	VP64_MT_AI_HOOK bool ReleaseDistance();
 #endif
 
 	// C1 (VP64MtAi.h): VP64MtAi::Stop, NULL unless AiWorkerThreads, an item's key or VP64_MT_AI_DIR is set
@@ -141,23 +112,9 @@ namespace VP64MtAiHooks
 	typedef bool (*StopFn)();
 	extern volatile StopFn g_pfnStop;
 
-	// CvGame::uninit: the executor's stop, then C2's and C3's private finders, in that order (as the direct calls were)
-	inline void Uninit()
-	{
-		const StopFn pfnStop = g_pfnStop;
-		if (pfnStop)
-			pfnStop();
-#if defined(VP64_MT_AI_C2)
-		const TradeTable* pTrade = g_pTrade;
-		if (pTrade)
-			pTrade->pfnRelease();
-#endif
-#if defined(VP64_MT_AI_C3)
-		const DistanceTable* pDistance = g_pDistance;
-		if (pDistance)
-			pDistance->pfnRelease();
-#endif
-	}
+	// CvGame::uninit: the executor's stop (VP64MtAi::Stop through the pointer); then ReleaseTrade and ReleaseDistance above,
+	// in that order (as the direct calls were)
+	VP64_MT_AI_HOOK bool Stop();
 }
 
 #endif

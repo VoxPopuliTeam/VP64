@@ -1264,19 +1264,48 @@ namespace
 
 	const VP64MtAiHooks::TradeTable s_kHooks = { &HookOpen, &HookTake, &HookCheck, &HookClose, &Release };
 
-	struct InstallHooks
+	// A2: a constructor function, not an object with a dynamic initializer (CvAStar.cpp's static initializer stays as it was)
+	__attribute__((constructor)) void InstallHooks()
 	{
-		InstallHooks()
-		{
-			if (VP64MtAi::KeyOn(VP64MtAi::ITEM_PARALLEL_TRADE) || ReportPath() != NULL)
-				VP64MtAiHooks::g_pTrade = &s_kHooks;
-		}
-	};
-	const InstallHooks s_kInstallHooks;
+		if (VP64MtAi::KeyOn(VP64MtAi::ITEM_PARALLEL_TRADE) || ReportPath() != NULL)
+			VP64MtAiHooks::g_pTrade = &s_kHooks;
+	}
 }
 }
 
 namespace VP64MtAiHooks
 {
 	const TradeTable* volatile g_pTrade = NULL;
+
+	// the scope's methods, out of line (A2): UpdateTradePathCache keeps one call for each, as it had to VP64MtAiC2::TradePaths
+	VP64_MT_AI_HOOK TradeScope::TradeScope(CvPlayer& kPlayer, const std::vector<CvPlot*>& vDestPlots) : m_pTable(g_pTrade), m_pHandle(NULL)
+	{
+		if (m_pTable)
+			m_pHandle = m_pTable->pfnOpen(kPlayer, vDestPlots);
+	}
+
+	VP64_MT_AI_HOOK TradeScope::~TradeScope()
+	{
+		if (m_pHandle)
+			m_pTable->pfnClose(m_pHandle);
+	}
+
+	VP64_MT_AI_HOOK bool TradeScope::Take(const CvPlot* pOrigin, const std::vector<CvPlot*>& vDestPlots, const SPathFinderUserData& kData,
+		std::map<int, SPath>& kRow)
+	{
+		return m_pHandle && m_pTable->pfnTake(m_pHandle, pOrigin, vDestPlots, kData, kRow);
+	}
+
+	VP64_MT_AI_HOOK void TradeScope::Check(const std::map<int, SPath>& kRow)
+	{
+		if (m_pHandle)
+			m_pTable->pfnCheck(m_pHandle, kRow);
+	}
+
+	// CvGame::uninit's hook (as its direct call to VP64MtAiC2::Release was)
+	VP64_MT_AI_HOOK bool ReleaseTrade()
+	{
+		const TradeTable* pTrade = g_pTrade;
+		return pTrade ? pTrade->pfnRelease() : true;
+	}
 }
