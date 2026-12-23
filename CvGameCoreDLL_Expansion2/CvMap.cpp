@@ -920,6 +920,7 @@ CvMap::CvMap()
 	, m_bWrapX(false)
 	, m_bWrapY(false)
 	, m_bMapGenerated(false)
+	, m_bFreshFromSave(false)
 	, m_paiNumResource()
 	, m_paiNumResourceOnLand()
 	, m_pMapPlots(NULL)
@@ -1276,6 +1277,7 @@ void CvMap::reset(CvMapInitData* pInitInfo)
 	m_viTerrainPlotCounts.assign(NUM_TERRAIN_TYPES, 0);
 
 	m_vDeferredFogPlots.clear();
+	m_bFreshFromSave = false;
 
 	gDLL->DoMapSetup(numPlots());
 }
@@ -2247,6 +2249,7 @@ void CvMap::Read(FDataStream& kStream)
 	updateAdjacency();
 
 	gDLL->DoMapSetup(numPlots());
+	m_bFreshFromSave = true;
 
 	if (MOD_EVENTS_TERRAFORMING)
 		GAMEEVENTINVOKE_HOOK(GAMEEVENT_TerraformingMap, TERRAFORMINGEVENT_LOAD, 1);
@@ -3003,6 +3006,15 @@ CvLandmass* CvMap::nextLandmass(int* pIterIdx, bool bRev)
 	else
 		(*pIterIdx)++;
 	return m_landmasses.GetAt(*pIterIdx);
+}
+
+//	--------------------------------------------------------------------------------
+/// True once after the map was read from a save
+bool CvMap::takeFreshFromSave()
+{
+	const bool bFresh = m_bFreshFromSave;
+	m_bFreshFromSave = false;
+	return bFresh;
 }
 
 //	--------------------------------------------------------------------------------

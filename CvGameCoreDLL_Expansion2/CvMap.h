@@ -381,6 +381,7 @@ public:
 	CvLandmass* firstLandmass(int* pIterIdx, bool bRev=false);
 	CvLandmass* nextLandmass(int* pIterIdx, bool bRev=false);
 	void recalculateLandmasses();
+	bool takeFreshFromSave();
 	void calculateLandmasses();
 
 	// Continents
@@ -459,6 +460,7 @@ protected:
 	bool m_bWrapY;
 
 	bool m_bMapGenerated;
+	bool m_bFreshFromSave; // read from a save, the landmasses not yet worked out; not saved
 
 	CvEnumMap<ResourceTypes, int> m_paiNumResource;
 	CvEnumMap<ResourceTypes, int> m_paiNumResourceOnLand;
