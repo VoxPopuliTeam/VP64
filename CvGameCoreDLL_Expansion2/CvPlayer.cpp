@@ -34270,6 +34270,96 @@ void CvPlayer::setTurnActive(bool bNewValue, bool bDoTurn) // R: bDoTurn default
 		if (isMajorCiv())
 		{
 			// check if resource numbers are stored correctly. there were a few issues with the calculations in the past
+#if defined(VP64_SPEED_TURNACTIVE_WALK_SPOIL)
+			// VP64 test only (negative control): one stored count is made wrong for the checks below and put back after them,
+			// so that the first ASSERT fires for resource VP64_SPEED_TURNACTIVE_WALK_SPOIL with either arm; the game is unchanged.
+			const bool bVP64WalkSpoil = VP64_SPEED_TURNACTIVE_WALK_SPOIL >= 0 && VP64_SPEED_TURNACTIVE_WALK_SPOIL < GC.getNumResourceInfos();
+			if (bVP64WalkSpoil)
+				m_paiNumResourceFromTiles[VP64_SPEED_TURNACTIVE_WALK_SPOIL] += 1;
+#endif
+#if defined(VP64_SPEED_TURNACTIVE_WALK)
+#line 34273
+			// VP64 (x64 fork only): one pass over the map's plots fills both counts of every resource, then per resource, in
+			// the same order, the same two ASSERTs with the same messages and the same line numbers (#line). The stock loop
+			// (in #else) walks every plot once per resource; a plot's resource adds the same amounts here as there.
+			// This arm's lines are numbered within the stock loop's (34273-34344), so that the rest of the function keeps them.
+			{
+				const int iVP64NumResources = GC.getNumResourceInfos();
+				std::vector<int> aiVP64CntImproved(iVP64NumResources, 0);
+				std::vector<int> aiVP64CntUnimproved(iVP64NumResources, 0);
+				for (int iI = 0; iI < GC.getMap().numPlots(); iI++)
+				{
+					CvPlot* pLoopPlot = GC.getMap().plotByIndexUnchecked(iI);
+					if (pLoopPlot->getOwner() == GetID())
+					{
+						ResourceTypes eRes = pLoopPlot->getResourceType(getTeam());
+						if (eRes >= 0 && eRes < iVP64NumResources)
+						{
+							CvResourceInfo* pResourceInfo = GC.getResourceInfo(eRes);
+							int iNumExtraResource = 0;
+							CvCity* pCity = pLoopPlot->getOwningCity();
+							if (pCity && pCity->GetExtraResources(eRes) > 0)
+							{
+								iNumExtraResource = pCity->GetExtraResources(eRes);
+							}
+							int iNumResource = pLoopPlot->getNumResource();
+
+							if (pLoopPlot->IsResourceImprovedForOwner())
+							{
+								ImprovementTypes eImprovement = pLoopPlot->getImprovementType();
+								if (eImprovement != NO_IMPROVEMENT)
+								{
+									CvImprovementEntry* pkImprovementType = GC.getImprovementInfo(eImprovement);
+									if (pkImprovementType)
+									{
+										int iIncrease = pkImprovementType->GetResourceExtractionIncrease(eRes);
+										if (iIncrease != 0)
+											iNumResource += iIncrease;
+
+										int iMod = pkImprovementType->GetResourceExtractionMod(eRes);
+										if (iMod != 0)
+										{
+											iNumResource *= 100 + iMod;
+											iNumResource /= 100;
+										}
+									}
+								}
+
+								if (pResourceInfo->getResourceUsage() == RESOURCEUSAGE_STRATEGIC)
+								{
+									int iQuantityMod = GetPlayerTraits()->GetStrategicResourceQuantityModifier(pLoopPlot->getTerrainType());
+									iNumResource *= 100 + iQuantityMod;
+									iNumResource /= 100;
+								}
+
+								if (GetPlayerTraits()->GetResourceQuantityModifier(eRes) > 0)
+								{
+									int iQuantityMod = GetPlayerTraits()->GetResourceQuantityModifier(eRes);
+									iNumResource *= 100 + iQuantityMod;
+									iNumResource /= 100;
+								}
+
+								aiVP64CntImproved[eRes] += iNumResource;
+							}
+							else
+							{
+								aiVP64CntUnimproved[eRes] += iNumResource + iNumExtraResource;
+							}
+						}
+					}
+				}
+				for (int iJ = 0; iJ < iVP64NumResources; iJ++)
+				{
+					int iCntImproved = aiVP64CntImproved[iJ];
+					int iCntUnimproved = aiVP64CntUnimproved[iJ];
+#line 34340
+				const char* szResName = GC.getResourceInfo((ResourceTypes)iJ)->GetText();
+				ASSERT(m_paiNumResourceFromTiles[iJ] == iCntImproved, "Mismatch m_paiNumResourceFromTiles for Player %d (%s), Resource %s. Stored: %d, counted: %d.", GetID(), getCivilizationShortDescription(), szResName, m_paiNumResourceFromTiles[iJ], iCntImproved);
+				ASSERT(m_paiNumResourceUnimproved[iJ] == iCntUnimproved, "Mismatch m_paiNumResourceUnimproved for Player %d (%s), Resource %s. Stored: %d, counted: %d.", GetID(), getCivilizationShortDescription(), szResName, m_paiNumResourceUnimproved[iJ], iCntUnimproved);
+				}
+			}
+#else
+#line 34273
 			for (int iJ = 0; iJ < GC.getNumResourceInfos(); iJ++)
 			{
 				int iCntImproved = 0;
@@ -34341,6 +34431,12 @@ void CvPlayer::setTurnActive(bool bNewValue, bool bDoTurn) // R: bDoTurn default
 				ASSERT(m_paiNumResourceFromTiles[iJ] == iCntImproved, "Mismatch m_paiNumResourceFromTiles for Player %d (%s), Resource %s. Stored: %d, counted: %d.", GetID(), getCivilizationShortDescription(), szResName, m_paiNumResourceFromTiles[iJ], iCntImproved);
 				ASSERT(m_paiNumResourceUnimproved[iJ] == iCntUnimproved, "Mismatch m_paiNumResourceUnimproved for Player %d (%s), Resource %s. Stored: %d, counted: %d.", GetID(), getCivilizationShortDescription(), szResName, m_paiNumResourceUnimproved[iJ], iCntUnimproved);
 			}
+#endif
+#if defined(VP64_SPEED_TURNACTIVE_WALK_SPOIL)
+			if (bVP64WalkSpoil)
+				m_paiNumResourceFromTiles[VP64_SPEED_TURNACTIVE_WALK_SPOIL] -= 1;
+#endif
+#line 34344
 
 
 			// check if gold per turn from diplomacy is stored correctly
