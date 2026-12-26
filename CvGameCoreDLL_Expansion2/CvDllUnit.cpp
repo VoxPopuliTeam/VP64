@@ -337,4 +337,65 @@ FAutoArchive& CvDllUnit::GetSyncArchive()
 {
 	return m_pUnit->getSyncArchive();
 }
+
+#if defined(VP_OUT_OF_PROCESS)
+//------------------------------------------------------------------------------
+// The sight of a unit whose variables a received sync check writes (CvOutOfProcessInterface.h says how the host
+// calls it). The state: valid, x, y, team, range, see invisible, facing, spare.
+#include "CvOutOfProcessInterface.h"
+static void RecordUnitSight(const CvUnit& kUnit, int* piState)
+{
+	const CvPlot* pPlot = kUnit.plot();
+	const bool bSees = pPlot != NULL && kUnit.canChangeVisibility();
+	piState[0] = bSees ? 1 : 0;
+	piState[1] = bSees ? pPlot->getX() : -1;
+	piState[2] = bSees ? pPlot->getY() : -1;
+	piState[3] = bSees ? (int)kUnit.getTeam() : (int)NO_TEAM;
+	piState[4] = bSees ? kUnit.visibilityRange() : 0;
+	piState[5] = bSees ? (int)kUnit.getSeeInvisibleType() : (int)NO_INVISIBLE;
+	piState[6] = bSees ? (int)kUnit.getFacingDirection(true) : (int)NO_DIRECTION;
+	piState[7] = 0;
+}
+
+extern "C" __declspec(dllexport) int DllSyncUnitSight(ICvUnit1* pUnit, int iStep, int* piState, int iStateInts)
+{
+	if (pUnit == NULL || piState == NULL || iStateInts < VP_SYNC_UNIT_SIGHT_STATE_INTS)
+		return -1;
+	CvUnit* pkUnit = static_cast<CvDllUnit*>(pUnit)->GetInstance();
+	if (pkUnit == NULL)
+		return -1;
+	if (iStep == VP_SYNC_UNIT_SIGHT_RECORD)
+	{
+		RecordUnitSight(*pkUnit, piState);
+		return 0;
+	}
+	if (iStep != VP_SYNC_UNIT_SIGHT_MOVE)
+		return -1;
+
+	int aiNow[VP_SYNC_UNIT_SIGHT_STATE_INTS];
+	RecordUnitSight(*pkUnit, aiNow);
+	bool bSame = true;
+	for (int i = 0; i < VP_SYNC_UNIT_SIGHT_STATE_INTS; i++)
+		bSame = bSame && aiNow[i] == piState[i];
+	if (bSame)
+		return 0;
+
+	// As CvUnit::setXY: the old sight comes off with what it was made of, then the new one goes on
+	if (piState[0] != 0)
+	{
+		CvPlot* pOldPlot = GC.getMap().plot(piState[1], piState[2]);
+		if (pOldPlot != NULL)
+			pOldPlot->changeAdjacentSight((TeamTypes)piState[3], piState[4], false, (InvisibleTypes)piState[5], (DirectionTypes)piState[6], pkUnit);
+	}
+	if (aiNow[0] != 0)
+	{
+		CvPlot* pNewPlot = GC.getMap().plot(aiNow[1], aiNow[2]);
+		if (pNewPlot != NULL)
+			pNewPlot->changeAdjacentSight((TeamTypes)aiNow[3], aiNow[4], true, (InvisibleTypes)aiNow[5], (DirectionTypes)aiNow[6], pkUnit);
+	}
+	for (int i = 0; i < VP_SYNC_UNIT_SIGHT_STATE_INTS; i++)
+		piState[i] = aiNow[i];
+	return 1;
+}
+#endif // VP_OUT_OF_PROCESS
 //------------------------------------------------------------------------------

@@ -14,6 +14,23 @@
 // - the shape of a failed check (the call before the ud2) that the host decodes into its error report;
 // - what the DLL does under VP_OUT_OF_PROCESS, and the widths of what it writes into saves.
 // A change on the host's side alone does not raise it. The 32-bit build does not use this header.
-#define VP_OUT_OF_PROCESS_INTERFACE_VERSION 1
+//
+// Version 2 adds the export DllSyncUnitSight below. A host may accept a version 1 DLL and do without it.
+#define VP_OUT_OF_PROCESS_INTERFACE_VERSION 2
+
+// DllSyncUnitSight (version 2, CvDllUnit.cpp): moves a unit's sight when a received multiplayer sync check has
+// written the unit's own variables (its position, embarked state or promotions) without CvUnit::setXY, which is
+// what keeps the team's visibility counts in step with the unit everywhere else.
+//   int DllSyncUnitSight(ICvUnit1* pUnit, int iStep, int* piState, int iStateInts)
+// The host calls it twice around the write, with the same state array of VP_SYNC_UNIT_SIGHT_STATE_INTS ints:
+// - VP_SYNC_UNIT_SIGHT_RECORD before: records where and how the unit sees now (plot, team, range, see invisible,
+//   facing). Returns 0.
+// - VP_SYNC_UNIT_SIGHT_MOVE after: when that has changed, removes the recorded sight and adds the current one, as
+//   setXY does around a move; returns 1. Returns 0 when nothing changed (no visibility count is touched).
+// Returns -1 for a NULL unit, an unknown step or a short state array.
+#define VP_SYNC_UNIT_SIGHT_EXPORT "DllSyncUnitSight"
+#define VP_SYNC_UNIT_SIGHT_STATE_INTS 8
+#define VP_SYNC_UNIT_SIGHT_RECORD 0
+#define VP_SYNC_UNIT_SIGHT_MOVE 1
 
 #endif // CV_OUT_OF_PROCESS_INTERFACE_H
