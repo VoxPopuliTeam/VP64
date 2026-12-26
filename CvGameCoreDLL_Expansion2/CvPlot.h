@@ -617,6 +617,13 @@ public:
 	}
 
 	void flipVisibility(TeamTypes eTeam);
+#if defined(VP_OUT_OF_PROCESS)
+	// VP64 (DllSyncUnitSight, a received sync check that puts a unit back): the raw count and this turn's maximum, and the
+	// maximum taken back by what the repair's own sight change took from the count
+	int VP64RawVisibilityCount(TeamTypes eTeam) const { return m_aiVisibilityCount[eTeam]; }
+	int VP64RawVisibilityCountThisTurnMax(TeamTypes eTeam) const { return m_aiVisibilityCountThisTurnMax[eTeam]; }
+	bool VP64SyncRepairVisibilityMax(TeamTypes eTeam, int iCountBefore, int iMaxBefore);
+#endif
 	int getVisiblityCount(TeamTypes eTeam);
 	PlotVisibilityChangeResult changeVisibilityCount(TeamTypes eTeam, int iChange, InvisibleTypes eSeeInvisible, bool bInformExplorationTracking, bool bAlwaysSeeInvisible, CvUnit* pUnit = NULL);
 

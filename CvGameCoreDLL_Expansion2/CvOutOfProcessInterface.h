@@ -26,7 +26,10 @@
 // - VP_SYNC_UNIT_SIGHT_RECORD before: records where and how the unit sees now (plot, team, range, see invisible,
 //   facing). Returns 0.
 // - VP_SYNC_UNIT_SIGHT_MOVE after: when that has changed, removes the recorded sight and adds the current one, as
-//   setXY does around a move; returns 1. Returns 0 when nothing changed (no visibility count is touched).
+//   setXY does around a move; returns 1. Returns 0 when nothing changed (no visibility count is touched). After a
+//   move, this turn's maximum of each plot the two sights reach (m_aiVisibilityCountThisTurnMax, which VP reads for
+//   isVisible) loses what the count lost, never below the count, so the wrong place's plots do not stay seen on
+//   this machine alone until the team's next flip; the move's own +1 -1 on rings 0 and 1 leaves no trace there.
 // Returns -1 for a NULL unit, an unknown step or a short state array.
 #define VP_SYNC_UNIT_SIGHT_EXPORT "DllSyncUnitSight"
 #define VP_SYNC_UNIT_SIGHT_STATE_INTS 8

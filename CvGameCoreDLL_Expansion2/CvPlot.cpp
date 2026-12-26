@@ -11712,6 +11712,34 @@ void CvPlot::flipVisibility(TeamTypes eTeam)
 	}
 }
 
+#if defined(VP_OUT_OF_PROCESS)
+// VP64 (DllSyncUnitSight): after a received sync check put a unit back and its sight moved with it, this turn's maximum
+// keeps what the wrong place showed. Take back what the repair took from the count (iCountBefore -> the count now), never
+// below the count; a gain stays as changeVisibilityCount left it, and the repair's own +1 -1 on rings 0 and 1 leaves no
+// trace. As flipVisibility for the rest. Returns true when the maximum changed.
+bool CvPlot::VP64SyncRepairVisibilityMax(TeamTypes eTeam, int iCountBefore, int iMaxBefore)
+{
+	if (eTeam < 0 || eTeam >= MAX_TEAMS)
+		return false;
+	const int iCount = m_aiVisibilityCount[eTeam];
+	const int iLoss = iCount < iCountBefore ? iCountBefore - iCount : 0;
+	const int iWant = std::min(255, std::max(iCount, iMaxBefore - iLoss));
+	if (m_aiVisibilityCountThisTurnMax[eTeam] == iWant)
+		return false;
+#if defined(VP64_SPEED_DANGER)
+	const bool bVP64WasVisible = (m_aiVisibilityCountThisTurnMax[eTeam] > 0);
+	m_aiVisibilityCountThisTurnMax[eTeam] = (uint8)iWant;
+	if (bVP64WasVisible != (iWant > 0))
+		VP64Danger::TeamPlotEvent(this, eTeam);
+#else
+	m_aiVisibilityCountThisTurnMax[eTeam] = (uint8)iWant;
+#endif
+	if (iCount == 0) //in case it's now invisible
+		updateFog();
+	return true;
+}
+#endif
+
 int CvPlot::getVisiblityCount(TeamTypes eTeam)
 {
 	return m_aiVisibilityCount[eTeam];

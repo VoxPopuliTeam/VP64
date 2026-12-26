@@ -357,6 +357,38 @@ static void RecordUnitSight(const CvUnit& kUnit, int* piState)
 	piState[7] = 0;
 }
 
+struct SightPlotBefore
+{
+	CvPlot* pPlot;
+	TeamTypes eTeam;
+	int iCount;
+	int iMax;
+};
+
+// Every plot within iRange of (iX, iY) not yet in the list for eTeam, with its raw count and this turn's maximum
+static void RecordSightPlots(int iX, int iY, int iRange, TeamTypes eTeam, std::vector<SightPlotBefore>& aOut)
+{
+	if (eTeam < 0 || eTeam >= MAX_TEAMS)
+		return;
+	const size_t nFirst = aOut.size();
+	for (int iDX = -iRange; iDX <= iRange; iDX++)
+	{
+		for (int iDY = -iRange; iDY <= iRange; iDY++)
+		{
+			CvPlot* pPlot = plotXYWithRangeCheck(iX, iY, iDX, iDY, iRange);
+			if (pPlot == NULL)
+				continue;
+			bool bListed = false;
+			for (size_t i = 0; i < nFirst && !bListed; i++)
+				bListed = aOut[i].pPlot == pPlot && aOut[i].eTeam == eTeam;
+			if (bListed)
+				continue;
+			SightPlotBefore k = {pPlot, eTeam, pPlot->VP64RawVisibilityCount(eTeam), pPlot->VP64RawVisibilityCountThisTurnMax(eTeam)};
+			aOut.push_back(k);
+		}
+	}
+}
+
 extern "C" __declspec(dllexport) int DllSyncUnitSight(ICvUnit1* pUnit, int iStep, int* piState, int iStateInts)
 {
 	if (pUnit == NULL || piState == NULL || iStateInts < VP_SYNC_UNIT_SIGHT_STATE_INTS)
@@ -380,6 +412,15 @@ extern "C" __declspec(dllexport) int DllSyncUnitSight(ICvUnit1* pUnit, int iStep
 	if (bSame)
 		return 0;
 
+	// The plots either sight can reach (changeAdjacentSight looks one ring past the range), with their count and this turn's
+	// maximum before the move, for each team involved
+	std::vector<SightPlotBefore> aBefore;
+	const int iReach = std::max(piState[0] != 0 ? piState[4] : 0, aiNow[0] != 0 ? aiNow[4] : 0) + 2;
+	if (piState[0] != 0)
+		RecordSightPlots(piState[1], piState[2], iReach, (TeamTypes)piState[3], aBefore);
+	if (aiNow[0] != 0 && (piState[0] == 0 || aiNow[1] != piState[1] || aiNow[2] != piState[2] || aiNow[3] != piState[3]))
+		RecordSightPlots(aiNow[1], aiNow[2], iReach, (TeamTypes)aiNow[3], aBefore);
+
 	// As CvUnit::setXY: the old sight comes off with what it was made of, then the new one goes on
 	if (piState[0] != 0)
 	{
@@ -393,6 +434,10 @@ extern "C" __declspec(dllexport) int DllSyncUnitSight(ICvUnit1* pUnit, int iStep
 		if (pNewPlot != NULL)
 			pNewPlot->changeAdjacentSight((TeamTypes)aiNow[3], aiNow[4], true, (InvisibleTypes)aiNow[5], (DirectionTypes)aiNow[6], pkUnit);
 	}
+	// This turn's maximum: what the wrong place added to it comes off with the count (VP reads the maximum for isVisible with
+	// MOD_CORE_DELAYED_VISIBILITY, so the wrong place's plots would stay seen on this machine only until the team's next flip)
+	for (std::vector<SightPlotBefore>::const_iterator it = aBefore.begin(); it != aBefore.end(); ++it)
+		it->pPlot->VP64SyncRepairVisibilityMax(it->eTeam, it->iCount, it->iMax);
 	for (int i = 0; i < VP_SYNC_UNIT_SIGHT_STATE_INTS; i++)
 		piState[i] = aiNow[i];
 	return 1;
