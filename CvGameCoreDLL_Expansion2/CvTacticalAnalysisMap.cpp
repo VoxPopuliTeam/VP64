@@ -19,6 +19,9 @@
 #include "VP64SpeedVerify.h"
 #include "VP64SpeedP4.h"
 #endif
+#if defined(VP64_SPEED_ZONEIDX)
+#include "VP64SpeedVerify.h"
+#endif
 #line 18
 
 bool g_bLogZones = false;
@@ -1477,12 +1480,81 @@ bool CvTacticalAnalysisMap::IsInEnemyDominatedZone(const CvPlot* pPlot)
 	if (!pPlot || pPlot->GetPlotIndex()>=(int)m_vPlotZoneID.size())
 		return false;
 
+#if defined(VP64_SPEED_ZONEIDX)
+	// VP64 (x64 fork only): the plot's zone by its index in m_vDominanceZones, kept per plot, instead of GetZoneByID's
+	// std::map walk and its two more RefreshIfOutdated calls (no-ops after the one above: a refresh marks the map up to
+	// date for this turn). The kept index is taken from m_IdLookup at a plot's first look-up and used only while the zone
+	// at that index still has the plot's zone id (zone ids are unique in a map), so a rebuild, a re-sort or a load of the
+	// zones makes it look the zone up again: the zone is the one GetZoneByID gives. The city test stays live at every
+	// call (a city taken within one build changes the answer).
+	const int iVP64Plot = pPlot->GetPlotIndex();
+	const int iVP64ZoneID = m_vPlotZoneID[iVP64Plot];
+	const int iVP64NumZones = (int)m_vDominanceZones.size();
+	if (m_vVP64PlotZoneIndex.size() != m_vPlotZoneID.size())
+		m_vVP64PlotZoneIndex.assign(m_vPlotZoneID.size(), -1);
+	int iVP64Index = m_vVP64PlotZoneIndex[iVP64Plot];
+	bool bVP64Fast = false;
+	bool bVP64Found = true;
+#  if defined(VP64_SPEED_ZONEIDX_SPOIL) || defined(VP64_SPEED_ZONEIDX_SPOIL_EVERY)
+	bool bVP64Stored = false;
+#  endif
+	if (iVP64Index < 0 || iVP64Index >= iVP64NumZones || m_vDominanceZones[iVP64Index].GetZoneID() != iVP64ZoneID)
+	{
+		std::map<int, int>::const_iterator itVP64 = m_IdLookup.find(iVP64ZoneID);
+		if (itVP64 != m_IdLookup.end() && itVP64->second >= 0 && itVP64->second < iVP64NumZones)
+		{
+			iVP64Index = itVP64->second;
+			m_vVP64PlotZoneIndex[iVP64Plot] = iVP64Index;
+#  if defined(VP64_SPEED_ZONEIDX_SPOIL) || defined(VP64_SPEED_ZONEIDX_SPOIL_EVERY)
+			bVP64Stored = true;
+#  endif
+		}
+		else
+			bVP64Found = false;
+	}
+	if (bVP64Found)
+	{
+		const CvTacticalDominanceZone& kVP64Zone = m_vDominanceZones[iVP64Index];
+		if (kVP64Zone.GetZoneCity()) //city check is to skip the potentially very large ocean zone
+			bVP64Fast = (kVP64Zone.GetOverallDominanceFlag() == TACTICAL_DOMINANCE_ENEMY);
+	}
+#  if defined(VP64_SPEED_ZONEIDX_SPOIL) || defined(VP64_SPEED_ZONEIDX_SPOIL_EVERY)
+	// test only (negative controls): the answer of a call that stored a new index (a store) made wrong: the n-th store's
+	// (SPOIL=n, with VERIFY: the run must count differences) or every n-th store's (SPOIL_EVERY=n, VERIFY off: the game
+	// must change)
+	if (bVP64Stored)
+	{
+#    if defined(VP64_SPEED_ZONEIDX_SPOIL)
+		if (VP64_SPEED_SPOIL_NOW("ZONEIDX", VP64_SPEED_ZONEIDX_SPOIL))
+			bVP64Fast = !bVP64Fast;
+#    else
+		if (VP64_SPEED_SPOIL_EVERY("ZONEIDX", VP64_SPEED_ZONEIDX_SPOIL_EVERY))
+			bVP64Fast = !bVP64Fast;
+#    endif
+	}
+#  endif
+#  if defined(VP64_SPEED_ZONEIDX_VERIFY)
+	// the stock look-up beside it at every call; the stock answer is returned, so the game is the one without the package
+	CvTacticalDominanceZone* pZone = GetZoneByID(m_vPlotZoneID[pPlot->GetPlotIndex()]);
+	bool bVP64Orig = false;
+	if(pZone && pZone->GetZoneCity()) //city check is to skip the potentially very large ocean zone
+		bVP64Orig = (pZone->GetOverallDominanceFlag() == TACTICAL_DOMINANCE_ENEMY);
+	VP64_SPEED_CHECK_K("ZONEIDX", "IsInEnemyDominatedZone", bVP64Fast, bVP64Orig, m_ePlayer, iVP64Plot, iVP64ZoneID,
+	                   bVP64Found ? iVP64Index : -1);
+	return bVP64Orig;
+#  else
+	return bVP64Fast;
+#  endif
+#else
+#line 1433
 	CvTacticalDominanceZone* pZone = GetZoneByID(m_vPlotZoneID[pPlot->GetPlotIndex()]);
 
 	if(pZone && pZone->GetZoneCity()) //city check is to skip the potentially very large ocean zone
 		return (pZone->GetOverallDominanceFlag() == TACTICAL_DOMINANCE_ENEMY);
 
 	return false;
+#endif
+#line 1439
 }
 
 FDataStream& operator<<(FDataStream& saveTo, const CvTacticalAnalysisMap& readFrom)

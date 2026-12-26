@@ -320,6 +320,19 @@ namespace vp64speed
 #  endif
 #endif
 #line 212
+#if defined(VP64_SPEED_ZONEIDX)
+			fprintf(f, "define VP64_SPEED_ZONEIDX\n");
+#  if defined(VP64_SPEED_ZONEIDX_VERIFY)
+			fprintf(f, "define VP64_SPEED_ZONEIDX_VERIFY\n");
+#  endif
+#  if defined(VP64_SPEED_ZONEIDX_SPOIL)
+			fprintf(f, "define VP64_SPEED_ZONEIDX_SPOIL=%d\n", (int)(VP64_SPEED_ZONEIDX_SPOIL));
+#  endif
+#  if defined(VP64_SPEED_ZONEIDX_SPOIL_EVERY)
+			fprintf(f, "define VP64_SPEED_ZONEIDX_SPOIL_EVERY=%d\n", (int)(VP64_SPEED_ZONEIDX_SPOIL_EVERY));
+#  endif
+#endif
+#line 212
 			fclose(f);
 		}
 
