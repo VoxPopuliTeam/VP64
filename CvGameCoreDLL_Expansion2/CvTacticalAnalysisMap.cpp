@@ -19,6 +19,7 @@
 #include "VP64SpeedVerify.h"
 #include "VP64SpeedP4.h"
 #endif
+#line 18
 #if defined(VP64_SPEED_ZONEIDX)
 #include "VP64SpeedVerify.h"
 #endif

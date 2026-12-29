@@ -349,6 +349,7 @@ protected:
 #if defined(VP64_SPEED_P4)
 	friend struct VP64P4;
 #endif
+#line 345
 #if defined(VP64_SPEED_ZONEIDX)
 	std::vector<int> m_vVP64PlotZoneIndex; //VP64: per plot, its zone's index in m_vDominanceZones, checked at each read (IsInEnemyDominatedZone)
 #endif
