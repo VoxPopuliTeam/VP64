@@ -34277,6 +34277,7 @@ void CvPlayer::setTurnActive(bool bNewValue, bool bDoTurn) // R: bDoTurn default
 			if (bVP64WalkSpoil)
 				m_paiNumResourceFromTiles[VP64_SPEED_TURNACTIVE_WALK_SPOIL] += 1;
 #endif
+#line 34273
 #if defined(VP64_SPEED_TURNACTIVE_WALK)
 #line 34273
 			// VP64 (x64 fork only): one pass over the map's plots fills both counts of every resource, then per resource, in
@@ -34432,6 +34433,7 @@ void CvPlayer::setTurnActive(bool bNewValue, bool bDoTurn) // R: bDoTurn default
 				ASSERT(m_paiNumResourceUnimproved[iJ] == iCntUnimproved, "Mismatch m_paiNumResourceUnimproved for Player %d (%s), Resource %s. Stored: %d, counted: %d.", GetID(), getCivilizationShortDescription(), szResName, m_paiNumResourceUnimproved[iJ], iCntUnimproved);
 			}
 #endif
+#line 34344
 #if defined(VP64_SPEED_TURNACTIVE_WALK_SPOIL)
 			if (bVP64WalkSpoil)
 				m_paiNumResourceFromTiles[VP64_SPEED_TURNACTIVE_WALK_SPOIL] -= 1;
