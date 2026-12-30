@@ -14128,7 +14128,7 @@ void CvPlot::Serialize(Plot& plot, Visitor& visitor)
 	}
 	}
 #else
-#line 14077
+#line 14083
 	for (int i = 0; i < MAX_TEAMS; i++)
 	{
 		visitor(plot.m_aiPlayerCityRadiusCount[i]);
@@ -14143,7 +14143,7 @@ void CvPlot::Serialize(Plot& plot, Visitor& visitor)
 		visitor(plot.m_aeHumanPlannedRouteState[i]);
 	}
 #endif
-#line 14090
+#line 14096
 
 	visitor(plot.m_bfRevealed);
 	visitor(plot.m_cRiverCrossing);
@@ -14231,7 +14231,7 @@ void CvPlot::write(FDataStream& kStream) const
 		return;
 	}
 #endif
-#line 14167
+#line 14173
 	// Perform shared serialize
 	CvStreamSaveVisitor serialVisitor(kStream);
 	Serialize(*this, serialVisitor);

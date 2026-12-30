@@ -3326,14 +3326,14 @@ static void AddCityConnectionRiverConnections(CvPlot* pPlot, const CvAStar* find
 			continue;
 
 #if !defined(VP64_SPEED_SMALLHEAP)
-#line 2347
+#line 2350
 		std::vector<CvPlot*> pRiverPlots = pRiver->GetPlots();
 #else
 		// VP64 (ticket 5181): read the river's own list (CvRiver::GetPlots returns a reference in this build); nothing
 		// in the loop changes it
 		const std::vector<CvPlot*>& pRiverPlots = pRiver->GetPlots();
 #endif
-#line 2348
+#line 2351
 		for (std::vector<CvPlot*>::const_iterator it = pRiverPlots.begin(); it != pRiverPlots.end(); ++it)
 		{
 			CvPlot* pRiverPlot = *it;
@@ -3384,7 +3384,7 @@ int UnitPathGetExtraChildren(const CvAStarNode* node, const CvAStar* finder, vec
 	// P14: the node's cache read here must be this search's
 	VP64P14Gen(finder, node, "UnitPathGetExtraChildren");
 #endif
-#line 2394
+#line 2397
 
 	CvPlot* pPlot = GC.getMap().plotCheckInvalid(node->m_iX, node->m_iY);
 	if (!pPlot)
@@ -4255,7 +4255,7 @@ bool CvTwoLayerPathFinder::CanEndTurnAtNode(const CvAStarNode* temp) const
 	// P14: the node's cache read here must be this search's
 	VP64P14Gen(this, temp, "CanEndTurnAtNode");
 #endif
-#line 3260
+#line 3263
 
 	if (temp->m_kCostCacheData.bIsRevealedToTeam)
 		if (!temp->m_kCostCacheData.bCanEnterTerrainPermanent || !temp->m_kCostCacheData.bCanEnterTerritoryPermanent || temp->m_kCostCacheData.bIsNonEnemyCity)
@@ -4316,7 +4316,7 @@ bool CvTwoLayerPathFinder::AddStopNodeIfRequired(const CvAStarNode* current, con
 	// P14: the next node's cache read below must be this search's
 	VP64P14Gen(this, next, "AddStopNodeIfRequired");
 #endif
-#line 3316
+#line 3319
 
 	const UnitPathCacheData* pUnitDataCache = reinterpret_cast<const UnitPathCacheData*>(GetScratchBuffer());
 
@@ -4357,10 +4357,10 @@ bool CvTwoLayerPathFinder::AddStopNodeIfRequired(const CvAStarNode* current, con
 		// PF1, end-turn part (VP64SpeedP6.h)
 		int iEndTurnCost = VP64P6EndTurnCost(pToPlot, current->m_kCostCacheData, pUnitDataCache, current->m_iTurns, GetData().iFlags, this, current->m_iX, current->m_iY);
 #else
-#line 3352
+#line 3355
 		int iEndTurnCost = PathEndTurnCost(pToPlot, current->m_kCostCacheData, pUnitDataCache, current->m_iTurns, GetData().iFlags);
 #endif
-#line 3353
+#line 3356
 		if (iEndTurnCost < 0)
 			return false;
 
@@ -4489,7 +4489,7 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 #else
-#line 3466
+#line 3469
 	case PT_ARMY_LAND:
 		SetFunctionPointers(NULL, StepHeuristic, ArmyStepCost, ArmyStepValidLand, NULL, NULL, NULL);
 		m_iBasicPlotCost = PATH_BASE_COST;
@@ -4503,7 +4503,7 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 #endif
-#line 3478
+#line 3481
 	case PT_TRADE_WATER:
 		SetFunctionPointers(NULL, StepHeuristic, TradePathWaterCost, TradePathWaterValid, NULL, TradePathInitialize, TradePathUninitialize);
 		m_iBasicPlotCost = PATH_BASE_COST;
@@ -4523,7 +4523,7 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 #else
-#line 3486
+#line 3489
 	case PT_BUILD_ROUTE:
 		SetFunctionPointers(NULL, NULL, BuildRouteCost, BuildRouteValid, config.bUseRivers ? CityConnectionLandGetExtraChildren : NULL, NULL, NULL);
 		m_iBasicPlotCost = PATH_BASE_COST;
@@ -4533,7 +4533,7 @@ bool CvStepFinder::Configure(const SPathFinderUserData& config)
 		m_iBasicPlotCost = PATH_BASE_COST;
 		break;
 #endif
-#line 3494
+#line 3497
 	case PT_AREA_CONNECTION:
 		SetFunctionPointers(NULL, NULL, NULL, AreaValid, NULL, NULL, NULL);
 		m_iBasicPlotCost = PATH_BASE_COST;
@@ -4756,7 +4756,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 		return result;
 	}
 #endif
-#line 3706
+#line 3709
 
 #if defined(VP64_SPEED_P5)
 	// PF15 + TR5 (VP64SpeedP5.h): the destinations as a per-plot count stamped for this call (the stock list's
@@ -4783,11 +4783,11 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 	std::stable_sort( vDestPlots.begin(), vDestPlots.end(), PrSortByPlotIndex() );
 #  endif
 #else
-#line 3707
+#line 3710
 	//sort for fast search
 	std::stable_sort( vDestPlots.begin(), vDestPlots.end(), PrSortByPlotIndex() );
 #endif
-#line 3709
+#line 3712
 
 	//there is no destination! the return value will always be false
 	CvAStar::FindPathWithCurrentConfiguration(pStartPlot->getX(),pStartPlot->getY(), -1, -1);
@@ -4826,11 +4826,11 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 		std::pair<CvPlot**,CvPlot**> bounds(ppVP64Hit, ppVP64Hit ? ppVP64Hit + 1 : NULL);
 #  endif
 #else
-#line 3723
+#line 3726
 		std::pair<std::vector<CvPlot*>::iterator,std::vector<CvPlot*>::iterator> bounds =
 			std::equal_range( vDestPlots.begin(), vDestPlots.end(), GC.getMap().plot(temp->m_iX,temp->m_iY), PrSortByPlotIndex() );
 #endif
-#line 3725
+#line 3728
 
 		if (bounds.first != bounds.second)
 		{
@@ -4858,7 +4858,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 				}
 				path.vPlots.reserve(nPathNodes);
 #endif
-#line 3740
+#line 3743
 				while (node)
 				{
 					path.vPlots.push_back( SPathNode(node) );
@@ -4876,13 +4876,13 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 				//store it
 				
 #if !defined(VP64_SPEED_SMALLHEAP)
-#line 3756
+#line 3759
 				result[ (*bounds.first)->GetPlotIndex() ] = path;
 #else
 				// VP64 (ticket 5181): path is not read again; moving it hands its buffers over instead of copying them
 				result[ (*bounds.first)->GetPlotIndex() ] = std::move(path);
 #endif
-#line 3757
+#line 3760
 			}
 
 			//don't need to check this again
@@ -4892,16 +4892,16 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 			vDestPlots.erase(bounds.first);
 #  endif
 #else
-#line 3760
+#line 3763
 			vDestPlots.erase(bounds.first);
 #endif
-#line 3761
+#line 3764
 		}
 	}
 #if defined(VP64_SPEED_TRADE)
 	VP64TradeStore(iVP64TradeState, result, GetData());
 #endif
-#line 3763
+#line 3766
 
 	if(!bHadLock)
 		gDLL->ReleaseGameCoreLock();
@@ -5181,7 +5181,7 @@ int TradePathLandCost(const CvAStarNode* parent, const CvAStarNode* node, const 
 	VP64TradeTouch(pFromPlot);
 	VP64TradeTouch(pToPlot);
 #endif
-#line 4038
+#line 4041
 
 	const TradePathCacheData* pCacheData = reinterpret_cast<const TradePathCacheData*>(finder->GetScratchBuffer());
 	FeatureTypes eFeature = pToPlot->getFeatureType();
@@ -5271,7 +5271,7 @@ int TradePathLandValid(const CvAStarNode* parent, const CvAStarNode* node, const
 	VP64TradeTouch(GC.getMap().plotUnchecked(parent->m_iX, parent->m_iY));
 	VP64TradeTouch(pToPlot);
 #endif
-#line 4123
+#line 4126
 
 	if (!pToPlot->isRevealed(pCacheData->GetTeam()))
 	{
@@ -5319,7 +5319,7 @@ int TradePathWaterCost(const CvAStarNode*, const CvAStarNode* node, const SPathF
 #if defined(VP64_SPEED_TRADE)
 	VP64TradeTouch(pToPlot);
 #endif
-#line 4167
+#line 4170
 
 	int iCost = PATH_BASE_COST;
 
@@ -5354,7 +5354,7 @@ int TradePathWaterValid(const CvAStarNode* parent, const CvAStarNode* node, cons
 	VP64TradeTouch(kMap.plotUnchecked(parent->m_iX, parent->m_iY));
 	VP64TradeTouch(pNewPlot);
 #endif
-#line 4197
+#line 4200
 
 	if (!pNewPlot->isRevealed(pCacheData->GetTeam()))
 		return FALSE;
@@ -5854,7 +5854,7 @@ FDataStream & operator << (FDataStream & kStream, const CvPathNode & node)
 // the trade package (ticket 4808)
 #include "VP64SpeedTrade.inl"
 #endif
-#line 4692
+#line 4695
 #if defined(VP64_SPEED_P5)
 //	--------------------------------------------------------------------------------
 // the P5 package (ticket 5322, VP64SpeedP5.h): the per-plot memo wrappers of PF9 and PF14. A memo entry is stamped with
@@ -6005,7 +6005,7 @@ static bool VP64P5PF4Skip(const CvAStar* finder, const CvAStarNode* node, const 
 	return !pCacheData->isAIControl() || !pCacheData->doDanger() || check->m_kCostCacheData.bEndTurnDangerKnown;
 }
 #endif
-#line 4692
+#line 4695
 #if defined(VP64_SPEED_OPENLIST) && defined(VP64_SPEED_OPENLIST_VERIFY)
 // the open-list package's verify build (CvAStar.h): the checks and counts of the new heap, one VerifyCheck per finder
 #if defined(VP64_SPEED_OPENLIST_MEASURE)
@@ -6160,7 +6160,7 @@ namespace VP64OpenList
 	}
 }
 #endif
-#line 4692
+#line 4695
 #if defined(VP64_SPEED_OPENLIST) && defined(VP64_SPEED_OPENLIST_SPOIL_EVERY)
 // the identity job's negative control (CvAStar.h): every n-th pop of the product heap returns the runner-up
 bool VP64OpenList::SpoilEveryCheck::SpoilPop()
@@ -6168,15 +6168,15 @@ bool VP64OpenList::SpoilEveryCheck::SpoilPop()
 	return VP64_OL_SPOIL("OL.pop");
 }
 #endif
-#line 4692
+#line 4695
 #if defined(VP64_MT_AI_C2)
 // C2 of the multithreaded AI port: trade path searches in parallel (VP64MtAiC2.h); after the trade
 // package (VP64SpeedTrade.inl), whose store it uses
 #include "VP64MtAiC2.inl"
 #endif
-#line 4692
+#line 4695
 #if defined(VP64_MT_AI_C3)
 // C3 of the multithreaded AI port: the distance maps in parallel (VP64MtAiC3.h)
 #include "VP64MtAiC3.inl"
 #endif
-#line 4692
+#line 4695
