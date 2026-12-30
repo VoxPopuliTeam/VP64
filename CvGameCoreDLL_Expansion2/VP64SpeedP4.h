@@ -1,4 +1,4 @@
-// VP64SpeedP4.h: speed package P4 (epic 0562, ticket 5323), the tactical analysis map, for the 64-bit build.
+// VP64SpeedP4.h: speed package P4, the tactical analysis map, for the 64-bit build.
 // Included only by CvTacticalAnalysisMap.cpp, inside #if defined(VP64_SPEED_P4), after VP64SpeedVerify.h. With the
 // define off nothing of it is seen and the DLL is the one without the package.
 //
@@ -276,7 +276,7 @@ struct VP64P4
 		const CvMap& kGrid = GC.getMap();
 		const int iH = kGrid.getGridHeight();
 #if defined(VP64_SPEED_P4_TEST_WRAPY)
-		// test only (ticket 5323 phase 2): the y-wrap row branch on any map. On a map that does not wrap in y it scans
+		// test only: the y-wrap row branch on any map. On a map that does not wrap in y it scans
 		// a superset of the rows (a wrapped row difference is never larger than the raw one, which bounds plotDistance
 		// from below), and every candidate still gets the original plotDistance and test: the result stays the same.
 		const bool bWrapY = true;

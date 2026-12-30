@@ -1,4 +1,4 @@
-// VP64MtAi.h: child C1 of the port of the "VP64 Multithreaded AI" build (ticket 5632): the
+// VP64MtAi.h: child C1 of the port of the "VP64 Multithreaded AI" build: the
 // fork-join executor every threaded item of that build runs on, and the one accessor of every item's run-time key.
 // x64 fork only. Seen only inside `#if defined(VP64_MT_AI_C1)`: with the define off this file is not included and the
 // DLL is the base's. The define comes from this file's marker row in the patch's DLL build script.
@@ -7,7 +7,7 @@
 // (github.com/OberjarlMagnus/Experimental-Build-VP64-5.5.1-, source zip of gameplay revision 676ffbfeb; files
 // LabCpu.h, LabCpu.inl, the stop in CvGame.cpp), itself a derivative of the Vox Populi DLL and under its licence
 // (License.rtf). Reworked for this fork:
-//   - keys: one accessor (KeyOn, Lanes) reads every item's key; until ticket 5645 points it at
+//   - keys: one accessor (KeyOn, Lanes) reads every item's key; until a later change points it at
 //     VP64Options.ini [Performance], each key is an environment variable, read once per process; unset means off.
 //     The build's own switches (VP64_MT_*, VP64_LAB_*, compiled default on) are not read.
 //   - lanes: AiWorkerThreads, 0 or unset = off (every threaded item runs stock), 1 to 16 = lanes (the build: 16 when
@@ -83,9 +83,9 @@ namespace VP64MtAi
 
 	struct ItemInfo
 	{
-		const char* szKey;		// the [Performance] key (ticket 5645)
+		const char* szKey;		// the [Performance] key
 		const char* szEnv;		// the environment variable read until then (and for tests after)
-		const char* szChild;	// the child ticket's name in epic 5628 (C2 ... C10)
+		const char* szChild;	// the item's name in the port (C2 ... C10)
 		bool bThreaded;			// runs on the executor: off while Lanes() is 0
 	};
 

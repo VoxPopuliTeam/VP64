@@ -27,7 +27,7 @@
 #include <numeric>
 #include "LintFree.h"
 #if defined(VP64_SPEED_TRADE)
-// the trade package (ticket 4808): see VP64SpeedTrade.inl, included at the end of this file
+// the trade package: see VP64SpeedTrade.inl, included at the end of this file
 static inline void VP64TradeTouch(const CvPlot* pPlot);
 static int VP64TradeLookup(const CvPlot* pStart, const SPathFinderUserData& d, const SPathFinderUserData& cur, map<int, SPath>& out);
 static void VP64TradeStore(int iState, const map<int, SPath>& result, const SPathFinderUserData& cur);
@@ -37,7 +37,7 @@ static void VP64TradeStore(int iState, const map<int, SPath>& result, const SPat
 #if defined(VP64_SPEED_P5_VERIFY) || defined(VP64_SPEED_P5_SPOIL) || defined(VP64_SPEED_P5_SPOIL_EVERY)
 #include "VP64SpeedVerify.h"
 #endif
-// the P5 package (ticket 5322, VP64SpeedP5.h): the memo wrappers of the army and build-route callbacks, defined at the
+// the P5 package (VP64SpeedP5.h): the memo wrappers of the army and build-route callbacks, defined at the
 // end of this file
 static int VP64P5ArmyStepCost(const CvAStarNode* parent, const CvAStarNode* node, const SPathFinderUserData& data, CvAStar* finder);
 static int VP64P5ArmyStepValidLand(const CvAStarNode* parent, const CvAStarNode* node, const SPathFinderUserData& data, const CvAStar* finder);
@@ -51,7 +51,7 @@ static bool VP64P5PF4Skip(const CvAStar* finder, const CvAStarNode* node, const 
 #if defined(VP64_SPEED_P6_VERIFY) || defined(VP64_SPEED_P6_SPOIL) || defined(VP64_SPEED_P6_SPOIL_EVERY)
 #include "VP64SpeedVerify.h"
 #endif
-// the P6 package (ticket 5325, VP64SpeedP6.h): GetCostsForMove with the kept inputs (CvUnitMovement.cpp)
+// the P6 package (VP64SpeedP6.h): GetCostsForMove with the kept inputs (CvUnitMovement.cpp)
 int VP64P6CostsForMove(const CvUnit* pUnit, VP64P6::MoveKeep& k, const CvPlot* pFromPlot, const CvPlot* pToPlot, int iDist,
 	bool bRouteFrom, bool bRouteTo, int iTerrainFeatureCostMultiplierFromPromotions, int iTerrainFeatureCostAdderFromPromotions);
 #if defined(VP64_SPEED_P6_VERIFY)
@@ -84,7 +84,7 @@ namespace VP64P6Verify
 #include "VP64SpeedVerify.h"
 #endif
 #include "VP64SpeedP14.h"
-// the P14 package (ticket 5326, VP64SpeedP14.h): defined after UnitPathCacheData below
+// the P14 package (VP64SpeedP14.h): defined after UnitPathCacheData below
 static const CvUnit* VP64P14Unit(const CvAStar* finder);
 static bool VP64P14Guard(const CvAStar* finder);
 static void VP64P14Fill(CvAStarNode* check, const CvUnit* pUnit, const CvAStar* finder);
@@ -98,7 +98,7 @@ static void VP64P14StockFill(CvAStarNode* node, const CvUnit* pUnit, const CvASt
 #if defined(VP64_SPEED_OPENLIST_VERIFY) || defined(VP64_SPEED_OPENLIST_SPOIL) || defined(VP64_SPEED_OPENLIST_SPOIL_EVERY)
 #include "VP64SpeedVerify.h"
 #endif
-// the open-list package (ticket 5329, CvAStar.h): a spoiled check or decision (negative controls only)
+// the open-list package (CvAStar.h): a spoiled check or decision (negative controls only)
 #if defined(VP64_SPEED_OPENLIST_SPOIL_EVERY)
 #define VP64_OL_SPOIL(item) VP64_SPEED_SPOIL_EVERY(item, VP64_SPEED_OPENLIST_SPOIL_EVERY)
 #elif defined(VP64_SPEED_OPENLIST_SPOIL)
@@ -3329,7 +3329,7 @@ static void AddCityConnectionRiverConnections(CvPlot* pPlot, const CvAStar* find
 #line 2350
 		std::vector<CvPlot*> pRiverPlots = pRiver->GetPlots();
 #else
-		// VP64 (ticket 5181): read the river's own list (CvRiver::GetPlots returns a reference in this build); nothing
+		// VP64: read the river's own list (CvRiver::GetPlots returns a reference in this build); nothing
 		// in the loop changes it
 		const std::vector<CvPlot*>& pRiverPlots = pRiver->GetPlots();
 #endif
@@ -4747,7 +4747,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 		return result;
 	}
 #if defined(VP64_SPEED_TRADE)
-	// the trade package (ticket 4808): under the lock, after Configure; 1 = the kept result of an unchanged search
+	// the trade package: under the lock, after Configure; 1 = the kept result of an unchanged search
 	const int iVP64TradeState = VP64TradeLookup(pStartPlot, data, GetData(), result);
 	if (iVP64TradeState == 1)
 	{
@@ -4847,7 +4847,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 
 				CvAStarNode* node = temp;
 #if defined(VP64_SPEED_SMALLHEAP)
-				// VP64 (ticket 5181): count the nodes the loop below stores (the same stop rules), so vPlots is allocated
+				// VP64: count the nodes the loop below stores (the same stop rules), so vPlots is allocated
 				// once instead of growing 1, 2, 3, 4, 6, 9 ... node by node
 				size_t nPathNodes = 0;
 				for (const CvAStarNode* pCount = temp; pCount; pCount = pCount->m_pParent)
@@ -4879,7 +4879,7 @@ map<int,SPath> CvPathFinder::GetMultiplePaths(const CvPlot* pStartPlot, vector<C
 #line 3759
 				result[ (*bounds.first)->GetPlotIndex() ] = path;
 #else
-				// VP64 (ticket 5181): path is not read again; moving it hands its buffers over instead of copying them
+				// VP64: path is not read again; moving it hands its buffers over instead of copying them
 				result[ (*bounds.first)->GetPlotIndex() ] = std::move(path);
 #endif
 #line 3760
@@ -5851,13 +5851,13 @@ FDataStream & operator << (FDataStream & kStream, const CvPathNode & node)
 	return kStream;
 }
 #if defined(VP64_SPEED_TRADE) || defined(VP64_SPEED_TRADE_TR7) || defined(VP64_SPEED_TRADE_TR8)
-// the trade package (ticket 4808)
+// the trade package
 #include "VP64SpeedTrade.inl"
 #endif
 #line 4695
 #if defined(VP64_SPEED_P5)
 //	--------------------------------------------------------------------------------
-// the P5 package (ticket 5322, VP64SpeedP5.h): the per-plot memo wrappers of PF9 and PF14. A memo entry is stamped with
+// the P5 package (VP64SpeedP5.h): the per-plot memo wrappers of PF9 and PF14. A memo entry is stamped with
 // the search's generation id, so it is read only inside the search that filled it; a search neither lets go of the
 // game-core lock nor raises a hook, so nothing a callback reads changes while the entry is live.
 

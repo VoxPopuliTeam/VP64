@@ -4828,7 +4828,7 @@ bool CvUnit::canEnterTerrain(const CvPlot& enterPlot, int iMoveFlags) const
 
 #if defined(VP64_SPEED_P5)
 //	--------------------------------------------------------------------------------
-// PF2 (VP64SpeedP5.h, ticket 5322): canEnterTerrain above with and without MOVEFLAG_DESTINATION in one evaluation. The
+// PF2 (VP64SpeedP5.h): canEnterTerrain above with and without MOVEFLAG_DESTINATION in one evaluation. The
 // tests are canEnterTerrain's, in its order, each evaluated once; the two answers differ only at the three places that
 // read MOVEFLAG_DESTINATION (high seas for sea units, ice, passable ocean), where bDest is the first call's own flag.
 void CvUnit::VP64CanEnterTerrainBoth(const CvPlot& enterPlot, int iMoveFlags, bool& bWithoutDestination, bool& bWithDestination) const

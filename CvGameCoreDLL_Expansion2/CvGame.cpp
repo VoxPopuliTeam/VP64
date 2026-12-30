@@ -91,7 +91,7 @@ extern "C" __declspec(dllimport) long __stdcall CoCreateGuid(GUID* pguid);
 #endif
 #line 78
 #if defined(VP64_MT_AI_C1)
-// the port's hooks (VP64MtAiHooks.h, ticket 5892): stock code calls the port only through their tables
+// the port's hooks (VP64MtAiHooks.h): stock code calls the port only through their tables
 #include "VP64MtAiHooks.h"
 #endif
 #line 78
@@ -1172,19 +1172,19 @@ void CvGame::uninit()
 #if defined(VP64_MT_AI_C1)
 	// C1 of the multithreaded AI port (VP64MtAi.h): drain and close the executor before game state goes. A stop that
 	// cannot run is refused and shuts the executor; the game goes on (the build aborted the process here). Only through
-	// VP64MtAiHooks.h's pointer, which is NULL with every key off (ticket 5892).
+	// VP64MtAiHooks.h's pointer, which is NULL with every key off.
 	VP64MtAiHooks::Stop();
 #endif
 #line 1152
 #if defined(VP64_MT_AI_C2)
 	// C2 (VP64MtAiC2.h): the lanes' private trade finders go after the executor has stopped; the test counters are
-	// written (through VP64MtAiHooks.h's table, ticket 5892)
+	// written (through VP64MtAiHooks.h's table)
 	VP64MtAiHooks::ReleaseTrade();
 #endif
 #line 1152
 #if defined(VP64_MT_AI_C3)
 	// C3 (VP64MtAiC3.h): the lanes' private step finders go after the executor has stopped (nothing can be building
-	// here); the test counters are written (through VP64MtAiHooks.h's table, ticket 5892)
+	// here); the test counters are written (through VP64MtAiHooks.h's table)
 	VP64MtAiHooks::ReleaseDistance();
 #endif
 #line 1152

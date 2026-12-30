@@ -227,7 +227,7 @@ FDataStream & operator<<(FDataStream & saveTo, const std::list<ElementType> & re
 #include "FDataStream.h"
 namespace VP64SaveBlocks
 {
-	// VP64_MT_AI_C8 (ticket 5640): a vector of plain integers as its count, then one block (FDataStream.h).
+	// VP64_MT_AI_C8: a vector of plain integers as its count, then one block (FDataStream.h).
 	template<typename T>
 	inline bool TryVector(FDataStream& stream, const std::vector<T>& values)
 	{
@@ -238,7 +238,7 @@ namespace VP64SaveBlocks
 		Write(stream, &values[0], width, values.size());
 		return true;
 	}
-	// ticket 5758: a vector of bools the same way, one byte each
+	// a vector of bools the same way, one byte each
 	inline bool TryVector(FDataStream& stream, const std::vector<bool>& values)
 	{
 		if (!CanWrite(stream, 1, values.size()))

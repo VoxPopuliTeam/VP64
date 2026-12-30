@@ -1,4 +1,4 @@
-// VP64MtAiC2.inl: child C2 of the "VP64 Multithreaded AI" port (ticket 5633), included at the end of
+// VP64MtAiC2.inl: child C2 of the "VP64 Multithreaded AI" port, included at the end of
 // CvAStar.cpp inside `#if defined(VP64_MT_AI_C2)`, after the trade package (VP64SpeedTrade.inl): it uses that file's
 // PATH_BASE_COST, the four trade path callbacks (to check the configuration it models) and the trade package's store.
 // What it does, where it came from and why it cannot change a game: VP64MtAiC2.h.
@@ -1237,7 +1237,7 @@ void TradePaths::Check(const std::map<int, SPath>& kRow)
 		Count(STAT_MISMATCHES);
 }
 // ---------------------------------------------------------------------------------------------------------------------
-// the hooks (VP64MtAiHooks.h, ticket 5892): stock code reaches TradePaths and Release only through this table, which is
+// the hooks (VP64MtAiHooks.h): stock code reaches TradePaths and Release only through this table, which is
 // published at load only when the key or the test counters folder is set
 namespace
 {

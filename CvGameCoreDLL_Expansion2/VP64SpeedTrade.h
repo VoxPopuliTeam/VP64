@@ -1,4 +1,4 @@
-// VP64SpeedTrade.h: the trade package of the x64 speedup work (c5-64bit-patch, ticket 4808, epics 0504/0562).
+// VP64SpeedTrade.h: the trade package of the x64 speedup work.
 // x64 fork only. Seen only inside `#if defined(VP64_SPEED_TRADE) || defined(VP64_SPEED_TRADE_TR7) ||
 // defined(VP64_SPEED_TRADE_TR8)`: with every package define off this file is not included and the DLL is the pin's.
 //
@@ -18,7 +18,7 @@
 //   VP64_SPEED_TRADE_STATS    per rebuild-scope counters and the store's bytes by part, VP64SpeedTrade.csv in
 //                             %VP64_SPEED_DIR%.
 //   VP64_SPEED_TRADE_CAP_MB   the store's cap on its counted bytes (default 32).
-// Design and the two-thread answers: research/08-performance/speedup-trade.md (c5-64bit-patch).
+// Design and the two-thread answers: research/08-performance/speedup-trade.md.
 #pragma once
 #ifndef VP64_SPEED_TRADE_H
 #define VP64_SPEED_TRADE_H

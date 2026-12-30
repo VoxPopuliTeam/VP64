@@ -1136,7 +1136,7 @@ inline void CopyFromCoWParent(T& dst, const T& src) { dst = src; }
 template<typename T, typename A>
 inline void CopyFromCoWParent(vector<T, A>& dst, const vector<T, A>& src) { dst.reserve(src.capacity()); dst = src; }
 #if defined(VP64_SPEED_SMALLHEAP)
-//VP64 (ticket 5181): empty a field for wipe(). A map is cleared: swapping it with a new empty map allocated the new
+//VP64: empty a field for wipe(). A map is cleared: swapping it with a new empty map allocated the new
 //map's head node and freed the old one; clear() frees the same elements and keeps the head. Every other type (the
 //vectors, whose capacity wipe() gives back) is swapped as before.
 template<typename T>
@@ -1203,7 +1203,7 @@ class CvBasePosition
 protected:
 	//for final sorting (does not include intermediate moves)
 #if defined(VP64_SPEED_P3)
-	SCoWField<VP64P3PlotScores> plotScores; // VX4 (ticket 5321): the same lookups in a sorted flat vector
+	SCoWField<VP64P3PlotScores> plotScores; // VX4: the same lookups in a sorted flat vector
 #else
 #line 1185
 	SCoWField<map<int, short>> plotScores; // not additive (only the final plot value is included in the total evaluation)
@@ -1591,8 +1591,8 @@ public:
 	~CvTactPosStorage() { delete[] aPositions; }
 	void reset(bool bHard);
 #if defined(VP64_SPEED_P3)
-	size_t vp64KeptBytes() const; // MB2 (ticket 4809): the pool's kept buffer bytes, for the cap
-	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+	size_t vp64KeptBytes() const; // MB2: the pool's kept buffer bytes, for the cap
+	int vp64Touched = 0; // MB1: slots handed out or peeked since the last wipe
 #endif
 #line 1567
 	int getSizeLimit() const { return iSize; }
@@ -1716,7 +1716,7 @@ public:
 	~CvSupportPosStorage() { delete[] aPositions; }
 	void reset(bool bHard);
 #if defined(VP64_SPEED_P3)
-	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+	int vp64Touched = 0; // MB1: slots handed out or peeked since the last wipe
 #endif
 #line 1687
 	int getSizeLimit() const { return iSize; }
@@ -1743,7 +1743,7 @@ public:
 	~CvTactAssignmentStorage() { delete[] aAssignments; }
 	void reset(bool bHard);
 #if defined(VP64_SPEED_P3)
-	int vp64Touched = 0; // MB1 (ticket 5321): slots handed out or peeked since the last wipe
+	int vp64Touched = 0; // MB1: slots handed out or peeked since the last wipe
 #endif
 #line 1710
 	int getSizeLimit() const { return iSize; }

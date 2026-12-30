@@ -1,4 +1,4 @@
-// VP64MtAiC3.h: child C3 of the port of the "VP64 Multithreaded AI" build (ticket 5634):
+// VP64MtAiC3.h: child C3 of the port of the "VP64 Multithreaded AI" build:
 // the game's city distance map by path length built in parallel behind its own key, off by default.
 //   G4  AiParallelDistance  CvDistanceMapByPathLength::Update (the closest city by army steps, CvGame's
 //                           m_cityDistancePathLength): every city's step finder flood on its own lane.

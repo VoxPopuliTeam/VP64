@@ -1,4 +1,4 @@
-// VP64MtAiHooks.h: how stock code reaches the multithreaded AI port's items (ticket 5892).
+// VP64MtAiHooks.h: how stock code reaches the multithreaded AI port's items.
 // x64 fork only, seen only inside `#if defined(VP64_MT_AI_C1)`.
 //
 // Stock code (CvTradeClasses.cpp, CvDistanceMap.cpp, CvGame.cpp) calls no function of the port directly. Each child
@@ -7,18 +7,18 @@
 // Why: with PGO and full LTO, a direct call from stock trade code into C2 changed the order in which the link's
 // inliner visits the call graph. The path finder's callbacks were visited first and drained the profile counts of small
 // accessors (IsCanDefend, CanCrossOcean, isAtWar, ...), so about 30 hot call sites in AI code lost their inlining and
-// the DLL with every key off was about 0.4 % slower than the base (ticket 5892).
+// the DLL with every key off was about 0.4 % slower than the base.
 // A table that only a load-time initializer stores, read through a volatile
 // pointer, leaves no static edge from stock code into the port. With a key on, every hook runs as the direct calls did.
 //
-// A2 (ticket 5892, 2026-12-20): every method of the scopes below and every hook CvGame::uninit calls is
+// A2: every method of the scopes below and every hook CvGame::uninit calls is
 // defined out of line in the child's .inl (another translation unit than the stock caller, or noinline in the same one),
 // so the stock callers' control flow before the profile is read is the same as with the direct calls they replace (a
 // call each). Inline bodies here (fix A) changed it, and the merged PGO profile no longer matched UpdateTradePathCache,
 // CvDistanceMapByPathLength::Update and CvGame::uninit. The tables are published by constructor functions, not by C++
 // objects with a dynamic initializer, so the translation units' static initializers stay as before.
 //
-// Own code (GPL-3.0-or-later, as the fork), ticket 5892, 2026-12-20.
+// Own code (GPL-3.0-or-later, as the fork), 2026-12-20.
 #pragma once
 #if defined(VP64_MT_AI_C1)
 

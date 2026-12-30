@@ -20,23 +20,23 @@
 #include "CvAStarNode.h"
 #include <queue>
 #if defined(VP64_SPEED_P5)
-// the P5 package (ticket 5322)
+// the P5 package
 #include "VP64SpeedP5.h"
 #endif
 #line 22
 #if defined(VP64_SPEED_P6)
-// the P6 package (ticket 5325)
+// the P6 package
 #include "VP64SpeedP6.h"
 #endif
 #line 22
 #if defined(VP64_SPEED_OPENLIST)
-// The open-list package (ticket 5329, c5-64bit-patch): the path finder's open list as a binary heap of entries that
+// The open-list package: the path finder's open list as a binary heap of entries that
 // carry PrNodeIsBetter's whole order as packed copies of the node's fields, so no compare reads a node.
 // Exact: PrNodeIsBetter is a strict total order on one finder's nodes (total cost, heuristic, Y, X, stop flag; two
 // distinct nodes always differ in the last three), every key write to an open node is followed by UpdateOpenNode before
 // any other heap step, and nothing outside the heap reads its positions. So every pop returns the unique minimum of the
 // open set whatever the queue's layout, and the pop sequence is the stock one (research/08-performance/
-// speedup-second-tier-plan.md, section 14, c5-64bit-patch).
+// speedup-second-tier-plan.md, section 14).
 // The defines (compile time only, no environment switch):
 //   VP64_SPEED_OPENLIST          GetBest, UpdateOpenNode, AddToOpen, Reset and DeInit use the heap below, not m_openNodes.
 //   VP64_SPEED_OPENLIST_VERIFY   the stock heap runs and is played; the new heap runs beside it (its positions in a side
@@ -474,7 +474,7 @@ public:
 	const std::vector<CvAStarNode*>& VP64ClosedNodes() const { return m_closedNodes; }
 #endif
 #if defined(VP64_SPEED_MISSIONARY)
-	// ticket 0965 (c5-64bit-patch): the missionary target choice reads the plots its failed searches closed. True when
+	// the missionary target choice reads the plots its failed searches closed. True when
 	// the last search ran and ended with its open list empty (FindPathWithCurrentConfiguration's "search exhausted"):
 	// m_pBest is NULL then and the closed list holds the start node at least; a search refused before its start node
 	// (no valid destination, a refused configuration) leaves the closed list empty, a found path leaves m_pBest set.
@@ -483,7 +483,7 @@ public:
 #endif
 #line 206
 #if defined(VP64_SPEED_P5)
-	// the P5 package (VP64SpeedP5.h, ticket 5322): this finder's per-plot memos of one search (PF9, PF14) and the
+	// the P5 package (VP64SpeedP5.h): this finder's per-plot memos of one search (PF9, PF14) and the
 	// destination table of GetMultiplePaths (PF15). Owned by the finder object; live only inside one search, which
 	// neither lets go of the game-core lock nor raises a hook.
 	VP64P5::FinderData& VP64P5Data() const { return m_kVP64P5; }
@@ -509,7 +509,7 @@ public:
 #endif
 #line 206
 #if defined(VP64_SPEED_P6)
-	// the P6 package (VP64SpeedP6.h, ticket 5325): this finder's kept unit inputs of one unit path search (PF1) and its
+	// the P6 package (VP64SpeedP6.h): this finder's kept unit inputs of one unit path search (PF1) and its
 	// per-plot end-turn terms (PF1). Owned by the finder object; live only inside one search, which neither lets go of
 	// the game-core lock nor raises a hook (the package's guard).
 	VP64P6::FinderData& VP64P6Data() const { return m_kVP64P6; }
@@ -586,7 +586,7 @@ protected:
 	std::vector<CvAStarNode*> m_openNodes;
 	std::vector<CvAStarNode*> m_closedNodes;
 #if defined(VP64_SPEED_OPENLIST)
-	// the open-list package (ticket 5329): the open list as a binary heap of packed entries (in the verify build beside
+	// the open-list package: the open list as a binary heap of packed entries (in the verify build beside
 	// m_openNodes, which is played). Owned by the finder object; live only inside one search
 	VP64OpenHeap m_vp64Open;
 #endif

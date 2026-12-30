@@ -1,8 +1,8 @@
-// VP64SpeedTrade.inl: the trade package of the x64 speedup work (c5-64bit-patch, ticket 4808; defines and design in
+// VP64SpeedTrade.inl: the trade package of the x64 speedup work (the project's repository; defines and design in
 // VP64SpeedTrade.h and research/08-performance/speedup-trade.md of that repository). Included at the end of CvAStar.cpp
 // inside `#if defined(VP64_SPEED_TRADE) || defined(VP64_SPEED_TRADE_TR7) || defined(VP64_SPEED_TRADE_TR8)`.
 //
-// TR3 (VP64_SPEED_TRADE), from the prototype (a) of epic 0437 (fork branch x64-proto-0437 5a6c1a25d, ticket 4673):
+// TR3 (VP64_SPEED_TRADE), from an earlier prototype:
 // CvGameTrade::UpdateTradePathCache rebuilds a player's whole trade-path cache after every invalidation, two
 // GetMultiplePaths searches per origin city. Per (player, path type, origin plot) this file keeps the last search's
 // result together with what that search read: a fingerprint of the search's own inputs (SPathFinderUserData, the player

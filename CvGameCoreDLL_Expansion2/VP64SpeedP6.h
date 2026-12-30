@@ -1,5 +1,5 @@
-// VP64SpeedP6.h: the P6 package of the x64 speedup work, "path finder kept values" (c5-64bit-patch, ticket 5325,
-// epic 0562). x64 fork only. Seen only inside `#if defined(VP64_SPEED_P6)`: with the define off this file is not
+// VP64SpeedP6.h: the P6 package of the x64 speedup work, "path finder kept values".
+// x64 fork only. Seen only inside `#if defined(VP64_SPEED_P6)`: with the define off this file is not
 // included and the DLL is the base's (perf/speed-p5-55).
 //
 // Every item is exact: the game with the define on is the game with it off. All three work only in the unit path
@@ -37,7 +37,7 @@
 //   VP64_SPEED_P6_SPOIL=n     negative control for the verify run: each item's n-th fast answer is made wrong.
 //   VP64_SPEED_P6_SPOIL_EVERY=n  negative control for the identity job: every n-th fast answer wrong, no verify.
 // Design, exactness, the statics list and the results: research/08-performance/speedup-second-tier-plan.md, the P6
-// section (c5-64bit-patch).
+// section.
 #pragma once
 #ifndef VP64_SPEED_P6_H
 #define VP64_SPEED_P6_H

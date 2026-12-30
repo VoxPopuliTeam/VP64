@@ -1,4 +1,4 @@
-// VP64SpeedP3.h: the tactical-AI package of the x64 speedup work (c5-64bit-patch, tickets 4809 and 5321, epics 0504/0562).
+// VP64SpeedP3.h: the tactical-AI package of the x64 speedup work.
 // x64 fork only. Include it ONLY inside `#if defined(VP64_SPEED_P3)`: with the define off it must not be seen.
 // CvTacticalAI.h includes it for VX4's type; a .cpp that counts or checks includes VP64SpeedVerify.h before it.
 //

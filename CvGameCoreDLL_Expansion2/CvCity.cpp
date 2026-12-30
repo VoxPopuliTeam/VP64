@@ -16269,7 +16269,7 @@ bool CvCity::HasAccessToArea(int iAreaID) const
 #line 16268
 			std::vector<int> allAreas = pPlot->getAllAdjacentAreas();
 #else
-			// VP64 (ticket 5181): read the returned list in place (the find below calls nothing that refills it)
+			// VP64: read the returned list in place (the find below calls nothing that refills it)
 			const std::vector<int>& allAreas = pPlot->getAllAdjacentAreas();
 #endif
 #line 16269
@@ -23129,7 +23129,7 @@ int CvCity::getYieldRateTimes100(YieldTypes eYield, bool bIgnoreTrade, bool bIgn
 #line 23121
 	CvString strLineDivision = CvString("----------------[NEWLINE]");
 #else
-	// VP64 (ticket 5181): 25 characters do not fit the string's inline buffer, so the CvString cost a heap block on
+	// VP64: 25 characters do not fit the string's inline buffer, so the CvString cost a heap block on
 	// every call, tooltip or not; the text is only ever appended to the tooltip
 	const char* const strLineDivision = "----------------[NEWLINE]";
 #endif

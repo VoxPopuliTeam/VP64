@@ -1,4 +1,4 @@
-// VP64MtAiC2.h: child C2 of the port of the "VP64 Multithreaded AI" build (ticket 5633): the
+// VP64MtAiC2.h: child C2 of the port of the "VP64 Multithreaded AI" build: the
 // trade path searches of CvGameTrade::UpdateTradePathCache in parallel (key AiParallelTrade, inventory row G2), off by
 // default. The build's trade bounds (key AiTradeBounds, row G3) are left out: timed, no gain shown. x64 fork only.
 // Seen only inside `#if defined(VP64_MT_AI_C2)`: with the define off this file is not included and the DLL is
@@ -16,7 +16,7 @@
 //   - the private finder runs its own copy of FindPathWithCurrentConfiguration's loop for a search without a
 //     destination; its callbacks are stock's trade callbacks over a snapshot, and before every batch the finder checks
 //     that CvStepFinder::Configure still sets the callbacks this copy models (else stock runs).
-//   - the trade package of ticket 4808 (VP64SpeedTrade.inl, TR3/TR4: a search whose inputs did not change returns its
+//   - the trade package (VP64SpeedTrade.inl, TR3/TR4: a search whose inputs did not change returns its
 //     kept result) stays in charge: a search it would answer from its store is not sent to a worker, and a search a
 //     worker answered is stored there with the plots its callbacks touched, as stock's search would have been. The
 //     build sent every search to the workers and bypassed that store.

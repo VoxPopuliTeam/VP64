@@ -198,7 +198,7 @@ protected:
 };
 
 #if defined(VP64_MT_AI_C8)
-// VP64_MT_AI_C8 (c5-64bit-patch ticket 5640, item G22 of the "VP64 Multithreaded AI" port; adapted from OberjarlMagnus's
+// VP64_MT_AI_C8 (item G22 of the "VP64 Multithreaded AI" port; adapted from OberjarlMagnus's
 // build v0.1.0-beta, MidnightSaveArrays): a run of plain integers is written into the save as one block, with the
 // same bytes and the same writes reaching the target stream as one write per element. The block is taken only while
 // a VP64SaveBlocks::Scope has made this stream the active one (VP64MtAiC8.h), only for element types whose
@@ -230,7 +230,7 @@ namespace VP64SaveBlocks
 		return true;
 	}
 
-	// ticket 5758 (own code): a run of bools, each written as one byte 0 or 1, as Write(const bool&) does
+	// own code: a run of bools, each written as one byte 0 or 1, as Write(const bool&) does
 	template<typename Iterator>
 	inline void WriteBools(FDataStream& stream, Iterator it, size_t count)
 	{

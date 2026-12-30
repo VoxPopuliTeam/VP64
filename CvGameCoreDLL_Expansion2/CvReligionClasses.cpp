@@ -6651,7 +6651,7 @@ int CvReligionAI::GetNumCitiesToSpreadReligionTo(ReligionTypes eReligion, int& i
 }
 
 #if defined(VP64_SPEED_MISSIONARY)
-// Ticket 0965 (c5-64bit-patch, research/08-performance/turn-time-0965.md): the missionary target choice searches a path
+// VP64: the missionary target choice searches a path
 // to its candidates in score order until one is found. A search that fails has no turn limit, so it ends only when the
 // unit's whole reachable region is closed; every later candidate is searched from the same plot, with the same flags,
 // on the same map (nothing moves inside this call). A later candidate none of whose plots a path can end on (the city's

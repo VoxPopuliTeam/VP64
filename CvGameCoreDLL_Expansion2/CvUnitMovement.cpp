@@ -375,7 +375,7 @@ int CvUnitMovement::GetCostsForMove(const CvUnit* pUnit, const CvPlot* pFromPlot
 #include "VP64SpeedP6.h"
 
 //	---------------------------------------------------------------------------
-// P6, PF1's GetCostsForMove part (VP64SpeedP6.h, ticket 5325): GetCostsForMove line for line, for the unit path finder
+// P6, PF1's GetCostsForMove part (VP64SpeedP6.h): GetCostsForMove line for line, for the unit path finder
 // only, with the unit, owner, team, trait and game-option inputs read once per search (MoveKeep, filled in
 // UnitPathInitialize), the two isValidRoute(pUnit) answers taken from the nodes' caches of this search and the plot
 // distance the caller has. Per-type answers (ignore terrain or feature cost in or from a type) are asked on first use

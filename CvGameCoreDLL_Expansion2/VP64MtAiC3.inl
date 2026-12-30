@@ -1,4 +1,4 @@
-// VP64MtAiC3.inl: child C3 of the "VP64 Multithreaded AI" port (ticket 5634), included at the end of
+// VP64MtAiC3.inl: child C3 of the "VP64 Multithreaded AI" port, included at the end of
 // CvAStar.cpp inside `#if defined(VP64_MT_AI_C3)` (it names that file's army step cost callbacks to know which one
 // CvStepFinder::Configure installed). What it does, where it came from and why it cannot change a game: VP64MtAiC3.h.
 #include "VP64MtAiC3.h"
@@ -780,7 +780,7 @@ void PathBatch::CheckEnd()
 #endif
 }
 // ---------------------------------------------------------------------------------------------------------------------
-// the hooks (VP64MtAiHooks.h, ticket 5892): stock code reaches PathBatch and Release only through this table, which is
+// the hooks (VP64MtAiHooks.h): stock code reaches PathBatch and Release only through this table, which is
 // published at load only when the key or the test counters folder is set
 namespace
 {

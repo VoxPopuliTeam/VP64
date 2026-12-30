@@ -4879,7 +4879,7 @@ bool CvTacticalAI::FindParatroopersWithinStrikingDistance(CvPlot* pTarget, bool 
 	return m_CurrentMoveUnits.size()>0;
 }
 #if defined(VP64_SPEED_P3)
-// A5 (c5-64bit-patch ticket 4809, research/08-performance/speedup-p3-tactical.md section 4): a unit search with
+// A5 (research/08-performance/speedup-p3-tactical.md section 4): a unit search with
 // MOVEFLAG_NO_EMBARK is skipped when the finder provably finds no path. For an eligible unit (below) the finder enters
 // only plots revealed to the unit's team (CvAStar.cpp PathValid: unrevealed plots are refused for AI non-explorers) on
 // which it needs no embarkation (canEnterTerrain with NO_EMBARK, or for a unit that can never embark, refuses those);
@@ -5915,7 +5915,7 @@ vector<int> TacticalAIHelpers::GetPlotsUnderRangedAttackFrom(const CvUnit* pUnit
 }
 
 #if defined(VP64_SPEED_P3)
-// TA2 (ticket 5321, research/08-performance/speedup-p3-tactical.md section 7): GetPlotDistanceToTarget looked the domain
+// TA2 (research/08-performance/speedup-p3-tactical.md section 7): GetPlotDistanceToTarget looked the domain
 // up in a hash map and the plot up by a binary search of the ReachablePlots index. UpdatePlotDistanceToTarget, the only
 // writer of gDistanceToTargetPlots besides its two clear()s, now also fills one array per domain (land, sea) with the
 // answer find() gives for every plot: the record's iPathLength, INT_MAX where there is none. Both ReachablePlots come
@@ -6849,7 +6849,7 @@ int TacticalAIHelpers::GetSimulatedDamageFromAttackOnUnit(const CvUnit* pDefende
 		return 0;
 #if defined(VP64_SPEED_P3_COUNT)
 	{
-		// DG8's count (ticket 5321): calls that repeat an earlier call's inputs in the same simulation window
+		// DG8's count: calls that repeat an earlier call's inputs in the same simulation window
 		unsigned long long k = 14695981039346656037ULL;
 		VP64P3FnvV(k, pDefender); VP64P3FnvV(k, pAttacker); VP64P3FnvV(k, pDefenderPlot); VP64P3FnvV(k, pAttackerPlot);
 		VP64P3FnvV(k, iAttackerDamage); VP64P3FnvV(k, bIgnoreUnitAdjacencyBoni); VP64P3FnvV(k, iExtraSelfDamage);
@@ -13001,7 +13001,7 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 
 		//be a good citizen and let the UI run in between ... stupid design
 #if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA17)
-		// TA17 (ticket 5321): on the headless host no ui thread waits for the lock: no hand-over (and so no
+		// TA17: on the headless host no ui thread waits for the lock: no hand-over (and so no
 		// LockYield either: the lock is never let go, so no other thread can change the game here)
 		if (iOldPauseCount != iNewPauseCount && VP64P3HeadlessHost())
 		{
@@ -13013,7 +13013,7 @@ vector<STacticalAssignment> TacticalAIHelpers::FindBestUnitAssignments(
 		if (iOldPauseCount!=iNewPauseCount && gDLL->HasGameCoreLock())
 		{
 #if defined(VP64_SPEED_TRADE)
-			VP64Trade::LockYield(); // the trade package (ticket 4808): the ui thread may change game state here
+			VP64Trade::LockYield(); // the trade package: the ui thread may change game state here
 #endif
 #line 12675
 			gDLL->ReleaseGameCoreLock();
@@ -13447,7 +13447,7 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 
 		//be a good citizen and let the UI run in between ... stupid design
 #if defined(VP64_SPEED_P3) && defined(VP64_SPEED_P3_TA17)
-		// TA17 (ticket 5321): as in FindBestUnitAssignments
+		// TA17: as in FindBestUnitAssignments
 		if (iOldPauseCount != iNewPauseCount && VP64P3HeadlessHost())
 		{
 			VP64_P3_COUNT("P3_TA17", "AddSupportMoves hand-over skipped");
@@ -13458,7 +13458,7 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 		if (iOldPauseCount != iNewPauseCount && gDLL->HasGameCoreLock())
 		{
 #if defined(VP64_SPEED_TRADE)
-			VP64Trade::LockYield(); // the trade package (ticket 4808): the ui thread may change game state here
+			VP64Trade::LockYield(); // the trade package: the ui thread may change game state here
 #endif
 #line 13107
 			gDLL->ReleaseGameCoreLock();
@@ -13514,14 +13514,14 @@ bool TacticalAIHelpers::AddSupportMoves(CvTacticalPosition& positionAfterCombatM
 }
 
 #if defined(VP64_SPEED_P3)
-// MB2 (c5-64bit-patch ticket 4809, research/08-performance/speedup-p3-tactical.md section 2): a hard reset (the
+// MB2 (research/08-performance/speedup-p3-tactical.md section 2): a hard reset (the
 // simulating player changed) keeps the pools' buffers as a soft reset does, unless the tactical pool's kept capacity
 // passes the cap; then it wipes as the pin does. Exact: every slot is re-initialised before it is read (initFromScratch
 // clears, initFromParent inherits, STacticalAssignment::init clears), so only capacity is kept, never contents read.
 // Two threads: the decision flag and the row file are written only here, inside FindBestUnitAssignments (game core).
 // The cap, VP64_SPEED_P3_MB2_CAP_MB (MiB, default 16), is read in VP64SpeedP3.h; the row file VP64P3Mb2.csv and
 // the counters only in a statistics build (VP64_SPEED_P3_STATS_ON there).
-// MB1 (ticket 5321, the note's section 7): when a hard reset does wipe (MB2 at its cap), each pool wipes only the slots
+// MB1 (the note's section 7): when a hard reset does wipe (MB2 at its cap), each pool wipes only the slots
 // handed out or peeked since its last wipe (vp64Touched, raised at every reset, soft or hard, to the slot count in use
 // plus the one peekNext may have given buffers to). A slot above that mark has not been touched since a wipe, so it is
 // already in the wiped state and wipe() would change nothing in it; slots are only read after an init.

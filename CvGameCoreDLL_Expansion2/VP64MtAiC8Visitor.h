@@ -1,5 +1,5 @@
-// VP64MtAiC8Visitor.h: child C8 of the port of the "VP64 Multithreaded AI" build (c5-64bit-patch epic 5628), own code of
-// ticket 5758, which replaces ticket 5646's per-value test. x64 fork only, behind the key SaveWriteBlocks (VP64MtAiC8.h).
+// VP64MtAiC8Visitor.h: child C8 of the port of the "VP64 Multithreaded AI" build, own code
+// that replaces an earlier per-value test. x64 fork only, behind the key SaveWriteBlocks (VP64MtAiC8.h).
 // Included by CvPlot.cpp alone, after CvPlot.h and CvGameCoreUtils.h, inside `#if defined(VP64_MT_AI_C8)`.
 //
 // CvBlockSaveVisitor writes one object into the buffer of an open save section: the same values in the same order as

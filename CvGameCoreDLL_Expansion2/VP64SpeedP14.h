@@ -1,5 +1,5 @@
-// VP64SpeedP14.h: the P14 package of the x64 speedup work, "path finder neighbour fills" (c5-64bit-patch, ticket 5326,
-// epic 0562). x64 fork only. Seen only inside `#if defined(VP64_SPEED_P14)` (CvAStar.cpp includes it): with the define
+// VP64SpeedP14.h: the P14 package of the x64 speedup work, "path finder neighbour fills".
+// x64 fork only. Seen only inside `#if defined(VP64_SPEED_P14)` (CvAStar.cpp includes it): with the define
 // off this file is not included and the DLL is the base's (perf/speed-p6).
 //
 // Every item is exact: the game with the define on is the game with it off. Both work only in the unit path finder
@@ -45,7 +45,7 @@
 //   VP64_SPEED_P14_SPOIL_EVERY=n  negative control for the identity job, no verify: every n-th deferred fill is skipped
 //                              and every n-th live node is treated as dead.
 // Design, exactness, the statics list and the results: research/08-performance/speedup-second-tier-plan.md, the P14
-// section (c5-64bit-patch).
+// section.
 #pragma once
 #ifndef VP64_SPEED_P14_H
 #define VP64_SPEED_P14_H

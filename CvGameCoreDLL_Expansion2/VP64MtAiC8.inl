@@ -1,4 +1,4 @@
-// VP64MtAiC8.inl: child C8 of the port of the "VP64 Multithreaded AI" build (c5-64bit-patch epic 5628, ticket 5640):
+// VP64MtAiC8.inl: child C8 of the port of the "VP64 Multithreaded AI" build:
 // save writing in blocks (item G22), behind its own key, off by default. x64 fork only. Included in CvGameCoreUtils.cpp
 // inside `#if defined(VP64_MT_AI_C8)`, after CvBufferedWriteStream::WriteIt; with the define off this file is not read
 // and the DLL is the base's.
@@ -9,7 +9,7 @@
 // CvSpanSerialization.h, CvPlot.cpp and CvDllMap/Player/Team.cpp), itself a derivative of the Vox Populi DLL and under
 // its licence (License.rtf). Reworked for this fork: one key from the patch's options instead of always on, stock in
 // multiplayer, one active-stream pointer for both kinds of block, test counters. The analysis against stock is in
-// c5-64bit-patch research/08-performance/mt-ai-c8.md.
+// research/08-performance/mt-ai-c8.md.
 //
 // Why the bytes and the target writes are the stock ones (VP64MtAiC8.h has the summary):
 // - Stock writes every integer of a run with FDataStream::Write(const T&), which makes exactly one WriteIt of
@@ -22,7 +22,7 @@
 //   Whole rows that fit are copied at once; a row that crosses the buffer's end is written value by value, which
 //   flushes at the same value as stock.
 
-// - Ticket 5758 (own code): a bool is one byte 0 or 1 in a run as in Write(const bool&); a replay entry is its turn and
+// - Own code: a bool is one byte 0 or 1 in a run as in Write(const bool&); a replay entry is its turn and
 //   its value, 4 bytes each; CvBufferedWriteStream::Append takes a value only when it fits whole (WriteIt's own limit).
 
 static_assert(CvBufferedWriteStream::APPEND_BUFFER_SIZE == BUFFERED_WRITE_STREAM_SIZE, "Append's limit is WriteIt's");
@@ -120,7 +120,7 @@ namespace VP64SaveBlocks
 			LARGE_INTEGER f;
 			QueryPerformanceFrequency(&f);
 			fprintf(pFile, "key SaveWriteBlocks %d\n", KeyOn() ? 1 : 0);
-			fprintf(pFile, "form section-5758\n");	// ticket 5758: the key once per section
+			fprintf(pFile, "form section-5758\n");	// the key once per section
 			fprintf(pFile, "scopes %lld open %lld\n", s_kCounters.llScopes, s_kCounters.llScopesOpen);
 			fprintf(pFile, "blocks %lld values %lld bytes %lld\n", s_kCounters.llBlocks, s_kCounters.llBlockValues, s_kCounters.llBlockBytes);
 			fprintf(pFile, "plots %lld rows_whole %lld rows_split %lld\n", s_kCounters.llPlotsRows, s_kCounters.llRowsWhole, s_kCounters.llRowsSplit);

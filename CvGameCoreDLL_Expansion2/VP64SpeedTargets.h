@@ -1,5 +1,5 @@
-// VP64SpeedTargets.h: the tactical target distances without the detour over two general searches (c5-64bit-patch, epic
-// 5628's finding of ticket 5635). Speed layer, x64 fork only, needs package P3 (its two distance arrays). Include it
+// VP64SpeedTargets.h: the tactical target distances without the detour over two general searches.
+// Speed layer, x64 fork only, needs package P3 (its two distance arrays). Include it
 // ONLY inside `#if defined(VP64_SPEED_TARGETS)`: with the define off it must not be seen.
 //
 // Origin: the capture and the floods are adapted from OberjarlMagnus's build "VP64 Multithreaded AI" v0.1.0-beta

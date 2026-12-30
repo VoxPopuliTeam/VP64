@@ -1,4 +1,4 @@
-// VP64MtAi.inl: child C1 of the "VP64 Multithreaded AI" port (ticket 5632), included at the end of
+// VP64MtAi.inl: child C1 of the "VP64 Multithreaded AI" port, included at the end of
 // CvGame.cpp inside `#if defined(VP64_MT_AI_C1)`, and by the host test (kept outside the fork) with
 // VP64_MT_AI_HOST_TEST. What it does, where it came from and what changed against the build: VP64MtAi.h.
 #include <cstdio>
@@ -41,7 +41,7 @@ namespace
 	};
 	const char* const s_szLanesEnv = "VP64_AI_WORKER_THREADS";	// [Performance] AiWorkerThreads after 5645
 
-	// ticket 5645 points these two readers at VP64Options.ini [Performance] (the environment stays as the tests' way)
+	// a later change points these two readers at VP64Options.ini [Performance] (the environment stays as the tests' way)
 	bool ReadSwitch(const char* szName)
 	{
 		char szValue[16] = {};
@@ -661,7 +661,7 @@ bool ItemOn(Item eItem)
 #endif
 #if !defined(VP64_MT_AI_HOST_TEST)
 // ---------------------------------------------------------------------------------------------------------------------
-// the hooks (VP64MtAiHooks.h, ticket 5892): CvGame::uninit reaches Stop only through this pointer, published at load
+// the hooks (VP64MtAiHooks.h): CvGame::uninit reaches Stop only through this pointer, published at load
 // only when the lanes, an item's key or the test counters folder is set
 // (A2: a constructor function, not an object with a dynamic initializer, so CvGame.cpp's static initializer stays as it was)
 namespace

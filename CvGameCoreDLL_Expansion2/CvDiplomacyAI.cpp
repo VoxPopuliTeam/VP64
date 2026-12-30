@@ -1333,7 +1333,7 @@ vector<PlayerTypes> CvDiplomacyAI::GetWarAllies(PlayerTypes eOtherPlayer, bool b
 	vector<PlayerTypes> vOurTeam = GET_TEAM(GetTeam()).getPlayers();
 	vector<PlayerTypes> vTheirTeam = GET_TEAM(GET_PLAYER(eOtherPlayer).getTeam()).getPlayers();
 #else
-	// VP64 (ticket 5181): read the teams' member lists in place; nothing in this const query changes a team's members
+	// VP64: read the teams' member lists in place; nothing in this const query changes a team's members
 	const vector<PlayerTypes>& vOurTeam = GET_TEAM(GetTeam()).getPlayers();
 	const vector<PlayerTypes>& vTheirTeam = GET_TEAM(GET_PLAYER(eOtherPlayer).getTeam()).getPlayers();
 #endif
@@ -1410,7 +1410,7 @@ vector<PlayerTypes> CvDiplomacyAI::GetWarAllies(PlayerTypes eOtherPlayer, bool b
 #line 1401
 			vector<PlayerTypes> vLoopTeam = GET_TEAM(GET_PLAYER(eLoopPlayer).getTeam()).getPlayers();
 #else
-			const vector<PlayerTypes>& vLoopTeam = GET_TEAM(GET_PLAYER(eLoopPlayer).getTeam()).getPlayers(); // VP64 (ticket 5181): in place
+			const vector<PlayerTypes>& vLoopTeam = GET_TEAM(GET_PLAYER(eLoopPlayer).getTeam()).getPlayers(); // VP64: in place
 #endif
 #line 1402
 			for (size_t i=0; i<vOurTeam.size(); i++)
@@ -1678,7 +1678,7 @@ vector<PlayerTypes> CvDiplomacyAI::GetWarAllies(PlayerTypes eOtherPlayer, bool b
 #line 1663
 			vector<PlayerTypes> vLoopTeam = GET_TEAM(GET_PLAYER(eLoopPlayer).getTeam()).getPlayers();
 #else
-			const vector<PlayerTypes>& vLoopTeam = GET_TEAM(GET_PLAYER(eLoopPlayer).getTeam()).getPlayers(); // VP64 (ticket 5181): in place
+			const vector<PlayerTypes>& vLoopTeam = GET_TEAM(GET_PLAYER(eLoopPlayer).getTeam()).getPlayers(); // VP64: in place
 #endif
 #line 1664
 			for (size_t i=0; i<vTheirTeam.size(); i++)
@@ -5132,7 +5132,7 @@ bool CvDiplomacyAI::IsUntrustworthy(PlayerTypes ePlayer) const
 #line 5111
 	vector<PlayerTypes> vOurTeam = GET_TEAM(GetTeam()).getPlayers();
 #else
-	const vector<PlayerTypes>& vOurTeam = GET_TEAM(GetTeam()).getPlayers(); // VP64 (ticket 5181): in place
+	const vector<PlayerTypes>& vOurTeam = GET_TEAM(GetTeam()).getPlayers(); // VP64: in place
 #endif
 #line 5112
 	for (size_t i=0; i<vOurTeam.size(); i++)
@@ -7296,7 +7296,7 @@ bool CvDiplomacyAI::IsCapitalCapturedBy(PlayerTypes ePlayer, bool bCurrently, bo
 #line 7269
 		vector<PlayerTypes> vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers();
 #else
-		const vector<PlayerTypes>& vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers(); // VP64 (ticket 5181): in place
+		const vector<PlayerTypes>& vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers(); // VP64: in place
 #endif
 #line 7270
 		for (size_t i=0; i<vTheirTeam.size(); i++)
@@ -7368,7 +7368,7 @@ bool CvDiplomacyAI::IsHolyCityCapturedBy(PlayerTypes ePlayer, bool bCurrently, b
 #line 7335
 		vector<PlayerTypes> vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers();
 #else
-		const vector<PlayerTypes>& vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers(); // VP64 (ticket 5181): in place
+		const vector<PlayerTypes>& vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers(); // VP64: in place
 #endif
 #line 7336
 		for (size_t i=0; i<vTheirTeam.size(); i++)
@@ -22917,7 +22917,7 @@ bool CvDiplomacyAI::AvoidExchangesWithPlayer(PlayerTypes ePlayer, bool bWarOnly,
 	vector<PlayerTypes> vOurTeam = GET_TEAM(GetTeam()).getPlayers();
 	vector<PlayerTypes> vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers();
 #else
-	// VP64 (ticket 5181): read the teams' member lists in place; nothing here changes a team's members
+	// VP64: read the teams' member lists in place; nothing here changes a team's members
 	const vector<PlayerTypes>& vOurTeam = GET_TEAM(GetTeam()).getPlayers();
 	const vector<PlayerTypes>& vTheirTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPlayers();
 #endif

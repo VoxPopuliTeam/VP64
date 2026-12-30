@@ -1,4 +1,4 @@
-// VP64SpeedP7.h: speed package P7 (epic 0562, ticket 5324), homeland, builder and military AI, for the 64-bit build.
+// VP64SpeedP7.h: speed package P7, homeland, builder and military AI, for the 64-bit build.
 // Included by CvHomelandAI.cpp, CvBuilderTaskingAI.cpp and CvMilitaryAI.cpp, inside #if defined(VP64_SPEED_P7), after
 // VP64SpeedVerify.h. With the define off nothing of it is seen and the DLL is the one without the package.
 //

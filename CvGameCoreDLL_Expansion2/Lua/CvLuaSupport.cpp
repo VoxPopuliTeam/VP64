@@ -432,7 +432,7 @@ bool LuaSupport::CallHook(ICvEngineScriptSystem1* pkScriptSystem, const char* sz
 	bool bHadLock = gDLL->HasGameCoreLock();
 #if defined(VP64_SPEED_TRADE)
 	if(bHadLock)
-		VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
+		VP64Trade::LockYield(); // the trade package: another thread may change game state while we wait
 #endif
 #line 433
 	if(bHadLock)
@@ -453,7 +453,7 @@ bool LuaSupport::CallTestAll(ICvEngineScriptSystem1* pkScriptSystem, const char*
 	bool bHadLock = gDLL->HasGameCoreLock();
 #if defined(VP64_SPEED_TRADE)
 	if(bHadLock)
-		VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
+		VP64Trade::LockYield(); // the trade package: another thread may change game state while we wait
 #endif
 #line 449
 	if(bHadLock)
@@ -474,7 +474,7 @@ bool LuaSupport::CallTestAny(ICvEngineScriptSystem1* pkScriptSystem, const char*
 	bool bHadLock = gDLL->HasGameCoreLock();
 #if defined(VP64_SPEED_TRADE)
 	if(bHadLock)
-		VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
+		VP64Trade::LockYield(); // the trade package: another thread may change game state while we wait
 #endif
 #line 465
 	if(bHadLock)
@@ -495,7 +495,7 @@ bool LuaSupport::CallAccumulator(_In_ ICvEngineScriptSystem1* pkScriptSystem, _I
 	bool bHadLock = gDLL->HasGameCoreLock();
 #if defined(VP64_SPEED_TRADE)
 	if(bHadLock)
-		VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
+		VP64Trade::LockYield(); // the trade package: another thread may change game state while we wait
 #endif
 #line 481
 	if(bHadLock)
@@ -516,7 +516,7 @@ bool LuaSupport::CallAccumulator(_In_ ICvEngineScriptSystem1* pkScriptSystem, _I
 	bool bHadLock = gDLL->HasGameCoreLock();
 #if defined(VP64_SPEED_TRADE)
 	if(bHadLock)
-		VP64Trade::LockYield(); // the trade package (ticket 4808): another thread may change game state while we wait
+		VP64Trade::LockYield(); // the trade package: another thread may change game state while we wait
 #endif
 #line 497
 	if(bHadLock)

@@ -1,4 +1,4 @@
-// VP64SpeedSmallHeap.h: the marker of VP64_SPEED_SMALLHEAP (ticket 5181), small heap blocks the 64-bit build no longer
+// VP64SpeedSmallHeap.h: the marker of VP64_SPEED_SMALLHEAP, small heap blocks the 64-bit build no longer
 // makes at the call sites that made the most of them in an AI turn. Nothing includes this file: tools/x64-dll/build.py
 // gives a source the define when its MARKER_DEFINES lists this header; without the define the DLL is the pin's, and the
 // x86 build never defines it.

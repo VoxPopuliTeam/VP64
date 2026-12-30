@@ -148,7 +148,7 @@ public:
 #line 147
 	vector<CvPlot*> GetPlots() const;
 #else
-	const vector<CvPlot*>& GetPlots() const; // VP64 (ticket 5181): no copy per call
+	const vector<CvPlot*>& GetPlots() const; // VP64: no copy per call
 #endif
 #line 148
 

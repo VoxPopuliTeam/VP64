@@ -1,5 +1,5 @@
-// VP64SpeedP5.h: the P5 package of the x64 speedup work, "path finder and units, quick" (c5-64bit-patch, ticket 5322,
-// epic 0562). x64 fork only. Seen only inside `#if defined(VP64_SPEED_P5)`: with the define off this file is not
+// VP64SpeedP5.h: the P5 package of the x64 speedup work, "path finder and units, quick".
+// x64 fork only. Seen only inside `#if defined(VP64_SPEED_P5)`: with the define off this file is not
 // included and the DLL is the base's.
 //
 // Every item is exact: the game with the define on is the game with it off.
@@ -52,7 +52,7 @@
 //   VP64_SPEED_P5_SPOIL=n     negative control for the verify run: each item's n-th fast answer is made wrong.
 //   VP64_SPEED_P5_SPOIL_EVERY=n  negative control for the identity job: every n-th fast answer wrong, no verify.
 // Design, the census and the two-thread answers: research/08-performance/speedup-second-tier-plan.md section 8
-// (c5-64bit-patch).
+// of the project's notes.
 #pragma once
 #ifndef VP64_SPEED_P5_H
 #define VP64_SPEED_P5_H

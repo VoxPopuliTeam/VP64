@@ -10,7 +10,7 @@
 #include "CvGameCoreUtils.h"
 #if defined(VP64_MT_AI_C3)
 // C3 of the multithreaded AI port (VP64MtAiC3.h): the path length map built in parallel, reached only through
-// VP64MtAiHooks.h's table (no direct call from stock code into the port: ticket 5892)
+// VP64MtAiHooks.h's table (no direct call from stock code into the port)
 #include "VP64MtAiHooks.h"
 #endif
 #line 11

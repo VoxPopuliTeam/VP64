@@ -29,7 +29,7 @@
 #include "CvTradeClasses.h"
 #if defined(VP64_MT_AI_C2)
 // C2 of the multithreaded AI port (VP64MtAiC2.h): trade path searches in parallel, reached only through
-// VP64MtAiHooks.h's table (no direct call from stock code into the port: ticket 5892)
+// VP64MtAiHooks.h's table (no direct call from stock code into the port)
 #include "VP64MtAiHooks.h"
 #endif
 #line 30
@@ -530,7 +530,7 @@ void CvGameTrade::UpdateTradePathCache(PlayerTypes ePlayer1)
 	}
 
 #if defined(VP64_SPEED_TRADE)
-	// the trade package (ticket 4808): the searches of this loop may reuse their last result (core thread only)
+	// the trade package: the searches of this loop may reuse their last result (core thread only)
 	VP64Trade::Begin(ePlayer1);
 #endif
 #line 526
@@ -5348,7 +5348,7 @@ void CvPlayerTrade::UpdateFurthestPossibleTradeRoute(DomainTypes eDomain, CvCity
 	if (m_pPlayer->isMinorCiv())
 		return;
 #if defined(VP64_SPEED_TRADE_TR7)
-	// TR7 (ticket 4808): only a destination in the origin city's row of this thread's trade-path cache can have a valid
+	// TR7: only a destination in the origin city's row of this thread's trade-path cache can have a valid
 	// path length (GetValidTradeRoutePathLength answers from that row, which UpdateTradePathCache has just filled, and
 	// every length it returns is at most iMaxRange in normalized units, so the loop's break never skips a longer one):
 	// walk the row instead of every city of every player; the result is the longest length, whatever the order.
@@ -5564,7 +5564,7 @@ int CvPlayerTrade::GetTradeRouteSpeed(DomainTypes eDomain) const
 int CvPlayerTrade::GetTradeRouteTurnMod(CvCity* pOriginCity) const
 {
 #if defined(VP64_SPEED_TRADE_TR8)
-	// TR8 (ticket 4808): only a building the city has adds to the sum. The stock loop takes, per building class, the
+	// TR8: only a building the city has adds to the sum. The stock loop takes, per building class, the
 	// city's building of that class and adds its modifiers times GetNumBuilding; a building with GetNumBuilding > 0 is
 	// always in GetAllBuildingsHere (real or free count above 0, kept by SetNumRealBuildingTimed, SetNumFreeBuilding and
 	// Read, without duplicates). So walk that list, keep a building only when it is the city's building of its class,

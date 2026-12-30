@@ -3768,7 +3768,7 @@ const vector<CvPlot*>& CvPlayerAI::GetTopCitadelPlotsCached()
 	return m_vCurrentCitadelTargets;
 }
 #if defined(VP64_SPEED_P3)
-// TA14 (c5-64bit-patch ticket 4809, research/08-performance/speedup-p3-tactical.md section 1): the citadel scan's result
+// TA14 (research/08-performance/speedup-p3-tactical.md section 1): the citadel scan's result
 // is never read; its one side effect on the game is the lazy rebuild of the closest-city map by plots, which its first
 // GetClosestCityByPlots makes when the map is dirty. This replays GetBestCultureBombPlots(eUnit, {}, false) up to that
 // call (the same builds, the same plots in the same order, the same tests before it) and returns its plot, or NULL when

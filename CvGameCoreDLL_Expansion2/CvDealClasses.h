@@ -212,7 +212,7 @@ public:
 #line 211
 	bool ContainsItemTypes(vector<TradeableItems> vItemTypes, PlayerTypes eFrom = NO_PLAYER);
 #else
-	bool ContainsItemTypes(const vector<TradeableItems>& vItemTypes, PlayerTypes eFrom = NO_PLAYER); // VP64 (ticket 5181)
+	bool ContainsItemTypes(const vector<TradeableItems>& vItemTypes, PlayerTypes eFrom = NO_PLAYER); // VP64
 #endif
 #line 212
 
