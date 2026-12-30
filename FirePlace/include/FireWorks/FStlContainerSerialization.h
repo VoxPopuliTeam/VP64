@@ -188,7 +188,7 @@ FDataStream & operator<<(FDataStream & saveTo, const stdext::hash_map<KeyType, E
 	return saveTo;
 }
 
-// Unordered containers are written in sorted key order (D18): hash-table order differs between STLs.
+// Unordered containers are written in sorted key order: hash-table order differs between STLs.
 // Same bytes per element as before; the readers do not depend on the order.
 template<typename KeyType, typename ElementType>
 FDataStream & operator<<(FDataStream & saveTo, const std::tr1::unordered_map<KeyType, ElementType> & readFrom)
